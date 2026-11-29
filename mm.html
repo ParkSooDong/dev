@@ -13417,6 +13417,15 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             return `<button type="button" class="fbbtn dbbtn" data-i="${index}">DB${index + 1}</button>`;
         }).join("");
         html = html.replace('<span id="dbButtonsSlot"></span>', dbButtons);
+        // 메모장(별도 화면)과 달력 안의 DB 칸이 PC 저장분을 같이 쓰므로, 다른 화면에서 PC 내용이 바뀌었으면 칸을 클릭해 들어올 때 최신 내용으로 다시 읽고,
+        // 포커스가 빠질 때는 저장 대기 중인 내용을 먼저 저장해 서로 덮어쓰지 않게 합니다.
+        if (name === "memo") {
+            html = html.replace('const localKey = () => KEY + "-local";', m => m + '\n' + [
+                'let NEWMM_pcRaw = null;',
+                'document.addEventListener("focusin", () => { if (useFb) return; try { const r = localStorage.getItem(localKey()); if (r === NEWMM_pcRaw) return; NEWMM_pcRaw = r; const o = JSON.parse(r); if (o && typeof o.memo === "string" && o.memo !== memoAll.value) memoAll.value = o.memo; } catch (e) { } }, true);',
+                'window.addEventListener("blur", () => { if (!useFb && localT) saveLocal(); });'
+            ].join('\n'));
+        }
         // 달력의 DB 작은 편집칸(여유 칸 수만큼)은 메모장 앱을 그대로 재사용하되, 각 칸의 DB 번호를 고정하고, 마지막 연결/로컬 상태를 이어서 시작합니다.
         if (options && Number.isInteger(options.dbSlotIndex)) {
             const slotIndex = Math.max(0, Math.min(41, options.dbSlotIndex));
@@ -13424,14 +13433,8 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             // 연결/로컬 상태는 강제로 로컬로 되돌리지 않고, 마지막으로 저장된 상태(saved.fb)로 시작합니다. ([기본값으로 초기화] 때만 로컬로 돌아가요)
             html = html.replace('const KEY = "memo-state";', `const KEY = "memo-dbslot-${slotIndex + 1}";`);
             html = html.replace('const stateKey = () => dbIdx === 0 ? KEY : KEY + "-" + (dbIdx + 1);', 'const stateKey = () => KEY;');
-            // 모든 DB 칸이 PC 저장분 하나(memo-dbslot-pc-local)를 공유합니다. 칸마다 따로 두던 memo-dbslot-N-local 은 더 이상 쓰지 않아요.
-            // 처음엔 빈 상태로 시작하고, 칸을 클릭해 들어올 때 다른 칸에서 바뀐 PC 내용이 있으면 최신 내용으로 다시 읽어요.
-            html = html.replace('const localKey = () => KEY + "-local";', () => [
-                'const localKey = () => { const k = "memo-dbslot-pc-local"; try { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify({ memo: "" })); } catch (e) { } return k; };',
-                'let NEWMM_pcRaw = null;',
-                'document.addEventListener("focusin", () => { if (useFb) return; try { const r = localStorage.getItem(localKey()); if (r === NEWMM_pcRaw) return; NEWMM_pcRaw = r; const o = JSON.parse(r); if (o && typeof o.memo === "string" && o.memo !== memoAll.value) memoAll.value = o.memo; } catch (e) { } }, true);',
-                'window.addEventListener("blur", () => { if (!useFb && localT) saveLocal(); });'
-            ].join("\n"));
+            // DB 칸의 PC 저장분은 별도 화면의 메모장과 같은 것(memo-state-local)을 씁니다. 칸마다 따로 두던 memo-dbslot-N-local 은 더 이상 쓰지 않아요.
+            html = html.replace('const localKey = () => KEY + "-local";', () => 'const localKey = () => { const k = "memo-state-local"; try { if (localStorage.getItem(k) === null) localStorage.setItem(k, JSON.stringify({ memo: "" })); } catch (e) { } return k; };');
             const slotCss = `
         #dbGrp .dbloc, #dbGrp .dbbtn:not(.dbloc) { display:none !important; }
         body.dbslot-mini { display:block !important; position:relative !important; padding:0 !important; margin:0 !important; gap:0 !important; overflow:hidden !important; }
