@@ -2958,8 +2958,8 @@ function dbSlotIsConnected(item) {
 }
 function syncDbSlotButton(item) {
     const connected = dbSlotIsConnected(item);
-    item.connect.textContent = "PC";
-    item.connect.setAttribute("aria-pressed", String(!connected));
+    item.connect.textContent = connected ? "DB" + (item.index + 1) : "PC";
+    item.connect.setAttribute("aria-pressed", "true");
     item.connect.title = connected ? "현재 DB" + (item.index + 1) + " 사용 중 — 누르면 PC에 저장합니다" : "현재 PC 사용 중 — 누르면 DB" + (item.index + 1) + "에 연결합니다";
     item.label.classList.toggle("on", connected);
     if (item.pcBtn) {
@@ -3054,6 +3054,7 @@ function closeDbSlotZoom(item) {
     item.el.classList.remove("zoom");
     document.body.classList.remove("dbslot-zoom-open");
     item.label.textContent = String(item.index + 1);
+    item.label.after(item.connect);
     item.expand.textContent = "⤢";
     item.expand.title = "DB" + (item.index + 1) + " 메모 확대";
     item.expand.setAttribute("aria-label", "DB" + (item.index + 1) + " 메모 확대");
@@ -3087,6 +3088,7 @@ function openDbSlotZoom(item) {
     document.body.classList.add("dbslot-zoom-open");
     item.el.classList.add("zoom");
     item.label.textContent = "DB" + (item.index + 1) + " 메모장";
+    item.connect.remove(); // 확대 화면에는 PC 버튼을 두지 않고 PC·DB 선택줄만 둡니다
     item.expand.textContent = "×";
     item.expand.title = "DB" + (item.index + 1) + " 메모 축소";
     item.expand.setAttribute("aria-label", "DB" + (item.index + 1) + " 메모 축소");
