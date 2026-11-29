@@ -1042,6 +1042,21 @@ document.getElementById("resetAll").addEventListener("click", () => {
     }
     catch (e) { }
     saveLocal();
+    try { /* 달력 메모의 DB 1~N 칸도 연결 상태만 '로컬'로 되돌림 (각 칸의 이 PC 메모 사본은 그대로) */
+        for (let n = 1; 43 > n; n++) {
+            const raw = localStorage.getItem("memo-dbslot-" + n);
+            if (!raw)
+                continue;
+            const o = JSON.parse(raw);
+            if (o && o.fb) {
+                o.fb = false;
+                o.d = false;
+                o.at = 0;
+                localStorage.setItem("memo-dbslot-" + n, JSON.stringify(o));
+            }
+        }
+    }
+    catch (e) { }
     location.reload();
 }); /* NEWMM_SHARED_CODE:attachments */\u003c/script>
 
@@ -1784,6 +1799,20 @@ document.getElementById("resetAll").addEventListener("click", () => {
 #calNav.dayzoom #calTitle {
   width: 10.8em;
 }
+#calNav button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+#calNav #calMemo {
+  margin-left: 3px;
+  font-size: .85em;
+  white-space: nowrap;
+}
+#calNav #calMemo[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--card);
+  border-color: var(--ink);
+}
 #calTitle:hover {
   border-color: var(--line);
 }
@@ -1900,7 +1929,7 @@ document.getElementById("resetAll").addEventListener("click", () => {
 \u003c/style>
 \u003c/head>
 \u003cbody>
-\u003cheader>\u003ch1>달력 메모\u003c/h1>\u003cspan id="dbGrp">\u003cbutton type="button" id="fbBtn" class="fbbtn dbbtn dbloc" aria-pressed="true" title="Local PC 사용: 메모를 이 PC의 브라우저에만 저장해요">Local PC 사용\u003c/button>\u003cspan id="dbButtonsSlot">\u003c/span>\u003cbutton type="button" class="fbbtn dbpause" id="dbPause" aria-pressed="false" title="실시간 저장을 잠시 멈춥니다">저장 일시정지\u003c/button>\u003c/span>\u003cspan id="st" role="status">\u003c/span>\u003cspan id="cnt">\u003c/span>\u003cspan id="calNav">\u003cbutton type="button" id="calLeg" hidden title="예전 가·나·다 메모를 커서가 있는 날짜 칸으로 가져와요">예전 메모 가져오기\u003c/button>\u003cbutton type="button" id="calToday" title="오늘이 있는 달로 이동">오늘\u003c/button>\u003cbutton type="button" id="calPrevY" aria-label="전년 동월" title="전년 동월">«\u003c/button>\u003cbutton type="button" id="calPrev" aria-label="이전 달" title="이전 달">◀\u003c/button>\u003cinput type="text" id="calTitle" autocomplete="off" spellcheck="false" aria-label="연·월 입력 (예: 2026.11)" title="연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월">\u003cbutton type="button" id="calNext" aria-label="다음 달" title="다음 달">▶\u003c/button>\u003cbutton type="button" id="calNextY" aria-label="다음해 동월" title="다음해 동월">»\u003c/button>\u003c/span>\u003cdiv class="tr">\u003cdiv class="tm pink" id="tm" role="timer" aria-live="off">\u003cbutton type="button" id="tmBtn" class="fbbtn tmbtn" aria-expanded="true" title="클릭하면 목표 시각·남은 시간을 펼치거나 숨겨요">타이머\u003c/button>\u003cdiv class="tmwrap" id="tmw">\u003cdiv class="tmin" id="tmin">\u003cinput id="tt" value="18:00" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-label="목표 시각 (시:분)">\u003cspan class="rm">남은 시간 \u003cspan id="rem">--:--:--\u003c/span>\u003c/span>\u003c/div>\u003c/div>\u003c/div>\u003cbutton type="button" id="resetAll" class="fbbtn" title="Firebase 사용 여부, 타이머 시각, 메모를 기본값으로 되돌려요">기본값으로 초기화\u003c/button>\u003c/div>\u003c/header>
+\u003cheader>\u003ch1>달력 메모\u003c/h1>\u003cspan id="dbGrp">\u003cbutton type="button" id="fbBtn" class="fbbtn dbbtn dbloc" aria-pressed="true" title="Local PC 사용: 메모를 이 PC의 브라우저에만 저장해요">Local PC 사용\u003c/button>\u003cspan id="dbButtonsSlot">\u003c/span>\u003cbutton type="button" class="fbbtn dbpause" id="dbPause" aria-pressed="false" title="실시간 저장을 잠시 멈춥니다">저장 일시정지\u003c/button>\u003c/span>\u003cspan id="st" role="status">\u003c/span>\u003cspan id="cnt">\u003c/span>\u003cspan id="calNav">\u003cbutton type="button" id="calLeg" hidden title="예전 가·나·다 메모를 커서가 있는 날짜 칸으로 가져와요">예전 메모 가져오기\u003c/button>\u003cbutton type="button" id="calToday" title="오늘이 있는 달로 이동">오늘\u003c/button>\u003cbutton type="button" id="calPrevY" aria-label="전년 동월" title="전년 동월">«\u003c/button>\u003cbutton type="button" id="calPrev" aria-label="이전 달" title="이전 달">◀\u003c/button>\u003cinput type="text" id="calTitle" autocomplete="off" spellcheck="false" aria-label="연·월 입력 (예: 2026.11)" title="연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월">\u003cbutton type="button" id="calNext" aria-label="다음 달" title="다음 달">▶\u003c/button>\u003cbutton type="button" id="calNextY" aria-label="다음해 동월" title="다음해 동월">»\u003c/button>\u003cbutton type="button" id="calMemo" aria-pressed="false" title="켜면 ◀ ▶ 가 메모가 있는 가장 가까운 날(7x6 달력에서는 달)로 건너뛰어요">메모만\u003c/button>\u003c/span>\u003cdiv class="tr">\u003cdiv class="tm pink" id="tm" role="timer" aria-live="off">\u003cbutton type="button" id="tmBtn" class="fbbtn tmbtn" aria-expanded="true" title="클릭하면 목표 시각·남은 시간을 펼치거나 숨겨요">타이머\u003c/button>\u003cdiv class="tmwrap" id="tmw">\u003cdiv class="tmin" id="tmin">\u003cinput id="tt" value="18:00" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-label="목표 시각 (시:분)">\u003cspan class="rm">남은 시간 \u003cspan id="rem">--:--:--\u003c/span>\u003c/span>\u003c/div>\u003c/div>\u003c/div>\u003cbutton type="button" id="resetAll" class="fbbtn" title="Firebase 사용 여부, 타이머 시각, 메모를 기본값으로 되돌려요">기본값으로 초기화\u003c/button>\u003c/div>\u003c/header>
 \u003c!-- NEWMM_SHARED_HTML:editorChrome -->
 \u003cdiv class="edwrap" id="edwrap">\u003cdiv id="calgrid">\u003c/div>\u003c/div>
 \u003c!-- NEWMM_SHARED_PICKER -->
@@ -2640,17 +2669,101 @@ function calNavSync() {
     calTitle.classList.remove("bad");
     document.getElementById("calNav").classList.toggle("dayzoom", z);
     const set = (id, label) => { const b = document.getElementById(id); b.title = label; b.setAttribute("aria-label", label); };
-    set("calPrev", z ? "전날" : "이전 달");
-    set("calNext", z ? "다음날" : "다음 달");
-    set("calPrevY", z ? "전달 같은 날" : "전년 동월");
-    set("calNextY", z ? "다음달 같은 날" : "다음해 동월");
+    const mo = calMemoOnly;
+    set("calPrev", z ? (mo ? "메모가 있는 이전 날" : "전날") : (mo ? "메모가 있는 이전 달" : "이전 달"));
+    set("calNext", z ? (mo ? "메모가 있는 다음 날" : "다음날") : (mo ? "메모가 있는 다음 달" : "다음 달"));
+    set("calPrevY", z ? (mo ? "메모가 있는 이전 달 같은 날" : "전달 같은 날") : "전년 동월");
+    set("calNextY", z ? (mo ? "메모가 있는 다음 달 같은 날" : "다음달 같은 날") : "다음해 동월");
+    // 메모만 모드에서는 바깥쪽 « » 를 쓰지 않아요 (일 단위 ◀ ▶ 로 메모를 찾아 이동)
+    ["calPrevY", "calNextY"].forEach(id => {
+        const b = document.getElementById(id);
+        b.disabled = mo;
+        if (mo)
+            b.title = "메모만 모드에서는 사용할 수 없어요 (◀ ▶ 로 메모가 있는 곳을 찾아가요)";
+    });
+    const mb = document.getElementById("calMemo");
+    if (mb)
+        mb.setAttribute("aria-pressed", String(mo));
     calTitle.title = z ? "날짜를 입력하고 Enter: 2026.11.28 / 2026-11-28 / 2026년 11월 28일" : "연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월";
 }
-document.getElementById("calPrev").addEventListener("click", () => { if (zoomI >= 0) calZoomStep(-1, 0); else calGo(-1); });
-document.getElementById("calNext").addEventListener("click", () => { if (zoomI >= 0) calZoomStep(1, 0); else calGo(1); });
+// ===== '메모만' 건너뛰기: 켜면 하루/한 달 이동이 메모가 있는 가장 가까운 날/달로 이동 (끄면 기존 동작) =====
+let calMemoOnly = false;
+function memoDayKeys() {
+    const set = new Set();
+    store.forEach((v, k) => { if (v)
+        set.add(k); });
+    titles.forEach((v, k) => { if (v)
+        set.add(k); });
+    return set;
+}
+function memoMonthKeys() {
+    const set = new Set();
+    memoDayKeys().forEach(k => set.add(k.slice(0, 7)));
+    monthStore.forEach((v, k) => { if (v && (v.title || v.body))
+        set.add(k); });
+    return set;
+}
+// set 안에서 cur 보다 dir 방향으로 가장 가까운 키 (날짜 키는 0을 채운 형식이라 문자열 비교가 곧 날짜 비교)
+function memoNear(set, cur, dir) {
+    let best = null;
+    set.forEach(k => {
+        if (dir > 0 ? k > cur : cur > k) {
+            if (best === null || (dir > 0 ? best > k : k > best))
+                best = k;
+        }
+    });
+    return best;
+}
+function calStepDay(dir) {
+    if (!calMemoOnly) {
+        calZoomStep(dir, 0);
+        return;
+    }
+    syncStore();
+    const k = memoNear(memoDayKeys(), EDS[zoomI].dataset.date, dir);
+    if (!k) {
+        toast(dir > 0 ? "이후에 메모가 있는 날이 없어요" : "이전에 메모가 있는 날이 없어요");
+        return;
+    }
+    const p = k.split("-").map(Number);
+    calZoomTo(p[0], p[1] - 1, p[2]);
+}
+function calStepMonthZoomed(dir) {
+    if (!calMemoOnly) {
+        calZoomStep(0, dir);
+        return;
+    }
+    syncStore();
+    const cur = EDS[zoomI].dataset.date, k = memoNear(memoMonthKeys(), cur.slice(0, 7), dir);
+    if (!k) {
+        toast(dir > 0 ? "이후에 메모가 있는 달이 없어요" : "이전에 메모가 있는 달이 없어요");
+        return;
+    }
+    const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)), dim = new Date(y, m, 0).getDate();
+    calZoomTo(y, m - 1, Math.min(Number(cur.slice(8, 10)), dim)); // 같은 일자(없으면 말일)로
+}
+function calStepMonth(dir) {
+    if (!calMemoOnly) {
+        calGo(dir);
+        return;
+    }
+    syncStore();
+    const k = memoNear(memoMonthKeys(), monthKey(), dir);
+    if (!k) {
+        toast(dir > 0 ? "이후에 메모가 있는 달이 없어요" : "이전에 메모가 있는 달이 없어요");
+        return;
+    }
+    calGo((Number(k.slice(0, 4)) - calY) * 12 + (Number(k.slice(5, 7)) - 1 - calM));
+}
+document.getElementById("calMemo").addEventListener("click", () => {
+    calMemoOnly = !calMemoOnly;
+    calNavSync();
+});
+document.getElementById("calPrev").addEventListener("click", () => { if (zoomI >= 0) calStepDay(-1); else calStepMonth(-1); });
+document.getElementById("calNext").addEventListener("click", () => { if (zoomI >= 0) calStepDay(1); else calStepMonth(1); });
 document.getElementById("calToday").addEventListener("click", () => calGo(0));
-document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI >= 0) calZoomStep(0, -1); else calGo(-12); });
-document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calZoomStep(0, 1); else calGo(12); });
+document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(-1); else calGo(-12); });
+document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(1); else calGo(12); });
 /* 연·월 직접 입력: 4자리 연도와 1~2자리 월만 있으면 사이·앞뒤에 어떤 글자가 와도 해당 월로 이동 (2026.11 / 2026-11 / 2026년 11월 / 202611 / 11월 2026년) */
 function calParseYM(str) {
     const text = String(str);
@@ -2913,14 +3026,9 @@ function positionDbSlots() {
 function closeDbSlotZoom(item) {
     if (!item || !item.el.classList.contains("zoom"))
         return;
+    // iframe 을 DOM 에서 옮기면 브라우저가 안의 페이지를 다시 불러와 DB 연결이 끊기므로,
+    // 확대·축소 모두 제자리에서 position:fixed 로만 바꿉니다 (연결 상태·편집 내용 유지).
     item.el.classList.remove("zoom");
-    // 확대 중에는 달력의 제목/툴바까지 덮도록 body 바로 아래로 옮겼다가,
-    // 축소할 때 원래 달력 그리드의 정확한 위치로 되돌립니다.
-    if (item.zoomPlaceholder && item.zoomPlaceholder.parentNode) {
-        item.zoomPlaceholder.parentNode.insertBefore(item.el, item.zoomPlaceholder);
-        item.zoomPlaceholder.remove();
-        item.zoomPlaceholder = null;
-    }
     document.body.classList.remove("dbslot-zoom-open");
     item.label.textContent = String(item.index + 1);
     item.expand.textContent = "⤢";
@@ -2942,13 +3050,7 @@ function openDbSlotZoom(item) {
         setMonthZoom(false, false);
     if (alwaysZoom)
         setAlwaysZoom(false, false);
-    // 달력 메모의 제목/툴바가 있는 화면 최상단 레이어에서 DB만 전체 화면으로 표시합니다.
-    // 그리드 안의 조상 요소(transform/overflow)에 확대가 제한되지 않도록 body로 이동합니다.
-    if (!item.zoomPlaceholder && item.el.parentNode) {
-        item.zoomPlaceholder = document.createComment("DB" + (item.index + 1) + " slot position");
-        item.el.parentNode.insertBefore(item.zoomPlaceholder, item.el);
-    }
-    document.body.appendChild(item.el);
+    // 달력 메모의 제목/툴바가 있는 화면 최상단 레이어에서 DB만 전체 화면으로 표시합니다 (position:fixed, 제자리).
     document.body.classList.add("dbslot-zoom-open");
     item.el.classList.add("zoom");
     item.label.textContent = "DB" + (item.index + 1) + " 메모장";
@@ -3043,6 +3145,12 @@ dbSlotUrls.forEach((url, index) => {
                 title.textContent = "DB" + (index + 1) + " 메모장";
             connect.disabled = false;
             frame.contentWindow.__NEWMM_ACTIVE__ = !!window.__NEWMM_ACTIVE__;
+            // 마지막이 '연결' 상태였다면 3초 주기를 기다리지 않고 바로 이어서 연결합니다.
+            try {
+                if (frame.contentWindow.__NEWMM_ACTIVE__ && typeof frame.contentWindow.__NEWMM_RESUME_POLL__ === "function")
+                    frame.contentWindow.__NEWMM_RESUME_POLL__();
+            }
+            catch (_) { }
             syncDbSlotButton(item);
         }
         catch (_) {
@@ -3253,6 +3361,21 @@ document.getElementById("resetAll").addEventListener("click", () => {
     }
     catch (e) { }
     saveLocal();
+    try { /* 달력 메모의 DB 1~N 칸도 연결 상태만 '로컬'로 되돌림 (각 칸의 이 PC 메모 사본은 그대로) */
+        for (let n = 1; 43 > n; n++) {
+            const raw = localStorage.getItem("memo-dbslot-" + n);
+            if (!raw)
+                continue;
+            const o = JSON.parse(raw);
+            if (o && o.fb) {
+                o.fb = false;
+                o.d = false;
+                o.at = 0;
+                localStorage.setItem("memo-dbslot-" + n, JSON.stringify(o));
+            }
+        }
+    }
+    catch (e) { }
     location.reload();
 }); /* NEWMM_SHARED_CODE:attachments */\u003c/script>
 
@@ -3895,10 +4018,34 @@ let dirty = !!(saved && useFb && saved.d), knownAt = (saved && useFb && +saved.a
 let ready = false, saving = false, again = false, connecting = false, firstTry = false, idleT = null, maxT = null, localT = null, savePaused = false;
 if (saved && typeof saved.memo === "string")
     memoAll.value = saved.memo;
+/* 로컬도 DB1~N 처럼 따로 저장공간을 가집니다: 로컬 사용 중이면 로컬 저장공간의 내용으로 시작해요
+   (아직 없으면 예전 방식으로 저장돼 있던 위 사본을 그대로 쓰고, 바로 로컬 저장공간으로 옮겨요) */
+const localKey = () => KEY + "-local";
+if (!useFb) {
+    try {
+        const loc = JSON.parse(localStorage.getItem(localKey()));
+        if (loc && typeof loc.memo === "string")
+            memoAll.value = loc.memo;
+    }
+    catch (e) { }
+}
 function saveLocal() {
     clearTimeout(localT);
     localT = null;
-    return window.parent.NEWMM_SHARED_DOM.persistLocalState(localStorage, stateKey(), { fb: useFb, memo: memoAll.value, at: knownAt, d: dirty }, useFb, say);
+    const persist = window.parent.NEWMM_SHARED_DOM.persistLocalState;
+    if (useFb)
+        return persist(localStorage, stateKey(), { fb: true, memo: memoAll.value, at: knownAt, d: dirty }, true, say);
+    // 로컬 사용 중: 메모는 로컬 저장공간에 따로 보관하고, DB 사본에는 '로컬 사용 중' 표시만 남겨요 (DB 사본의 내용은 그대로)
+    const ok = persist(localStorage, localKey(), { memo: memoAll.value }, false, say);
+    let o = null;
+    try {
+        o = JSON.parse(localStorage.getItem(stateKey()));
+    }
+    catch (e) { }
+    o = o && typeof o === "object" ? o : {};
+    o.fb = false;
+    persist(localStorage, stateKey(), o, false, say);
+    return ok;
 }
 function renderFb() { return window.parent.NEWMM_SHARED_DOM.renderDbButtons({ refreshSplit: window.refreshSplit, fbBtn, useFb, dbGrp, document, dbBtns, dbIdx, dbUrls: DB_URLS, isSet }); }
 function clearTimers() { window.parent.NEWMM_SHARED_DOM.clearTimeoutPair(idleT, maxT); idleT = maxT = null; }
@@ -4191,19 +4338,35 @@ async function connect() {
     }
 }
 function setFb(on) {
+    if (on !== useFb)
+        saveLocal(); // 지금 쓰던 곳(로컬 또는 DB)의 내용을 각자의 저장공간에 먼저 보관
     useFb = on;
     renderFb();
     clearTimers();
     ready = false;
     if (!on) {
+        // DB → 로컬: DB 내용을 덮어쓰지 않고, 로컬 저장공간에 있던 내용을 불러와요
+        let loc = null;
+        try {
+            loc = JSON.parse(localStorage.getItem(localKey()));
+        }
+        catch (e) { }
+        memoAll.value = loc && typeof loc.memo === "string" ? loc.memo : "";
         dirty = false;
         knownAt = 0;
         localNote();
         saveLocal();
         return;
     }
-    knownAt = 0;
-    dirty = false;
+    // 로컬 → DB: 로컬 내용은 로컬 저장공간에 남겨 두고, 선택한 DB 의 이 PC 사본으로 바꾼 뒤 연결해요
+    let ds = null;
+    try {
+        ds = JSON.parse(localStorage.getItem(stateKey()));
+    }
+    catch (e) { }
+    memoAll.value = ds && typeof ds.memo === "string" ? ds.memo : "";
+    knownAt = (ds && +ds.at) || 0;
+    dirty = !!(ds && ds.d);
     saveLocal();
     if (!dbSet) {
         say(needUrlMsg(), "err");
@@ -4213,12 +4376,31 @@ function setFb(on) {
     firstTry = true;
     connect();
 }
+// DB → 로컬: DB 에 아직 못 보낸 수정이 있으면 먼저 DB 에 저장하고(실패해도 이 PC 의 DB 사본에 남아요), 그 뒤 로컬 내용으로 바꿔요
+async function leaveDbForLocal() {
+    if (switching)
+        return;
+    switching = true;
+    try {
+        clearTimers();
+        while (saving)
+            await new Promise(r => setTimeout(r, 100));
+        if (useFb && ready && dirty)
+            await save();
+    }
+    catch (e) { }
+    finally {
+        switching = false;
+    }
+    if (useFb)
+        setFb(false);
+}
 function pickDb(i) {
     if (switching)
         return;
     if (i \u003c 0) {
         if (useFb)
-            setFb(false);
+            leaveDbForLocal();
         return;
     }
     if (!DB_URLS[i] || !isSet(DB_URLS[i]))
@@ -13167,11 +13349,11 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             return `<button type="button" class="fbbtn dbbtn" data-i="${index}">DB${index + 1}</button>`;
         }).join("");
         html = html.replace('<span id="dbButtonsSlot"></span>', dbButtons);
-        // 달력의 DB 작은 편집칸(여유 칸 수만큼)은 메모장 앱을 그대로 재사용하되, 각 칸의 DB 번호를 고정하고 기본은 로컬로 시작합니다.
+        // 달력의 DB 작은 편집칸(여유 칸 수만큼)은 메모장 앱을 그대로 재사용하되, 각 칸의 DB 번호를 고정하고, 마지막 연결/로컬 상태를 이어서 시작합니다.
         if (options && Number.isInteger(options.dbSlotIndex)) {
             const slotIndex = Math.max(0, Math.min(41, options.dbSlotIndex));
             html = html.replace(/let dbIdx = 0;[^\n]*\n\s*try\s*\{[\s\S]*?localStorage\.getItem\(DBSEL\)[\s\S]*?\n\s*\}\s*catch\s*\(e\)\s*\{\s*\}/, `let dbIdx = ${slotIndex}; // DB 슬롯은 해당 번호에 고정`);
-            html = html.replace('let useFb = !!(saved && saved.fb === true);', 'let useFb = false;');
+            // 연결/로컬 상태는 강제로 로컬로 되돌리지 않고, 마지막으로 저장된 상태(saved.fb)로 시작합니다. ([기본값으로 초기화] 때만 로컬로 돌아가요)
             html = html.replace('const KEY = "memo-state";', `const KEY = "memo-dbslot-${slotIndex + 1}";`);
             html = html.replace('const stateKey = () => dbIdx === 0 ? KEY : KEY + "-" + (dbIdx + 1);', 'const stateKey = () => KEY;');
             const slotCss = `
