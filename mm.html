@@ -2939,7 +2939,9 @@ dbSlotStyle.textContent = [
     ".dbslot.zoom .dbslot-head { position:sticky !important; top:0 !important; z-index:2147483001 !important; display:flex !important; flex:none !important; min-height:42px; padding:5px 8px; font-size:13px; background:var(--card) !important; }",
     ".dbslot.zoom .dbslot-head button.dbslot-expand { display:inline-flex !important; visibility:visible !important; opacity:1 !important; flex:0 0 42px !important; width:42px !important; min-width:42px !important; height:36px !important; font-size:25px !important; touch-action:manipulation; }",
     "@media (max-width:700px) { .dbslot.zoom .dbslot-head { min-height:42px; } .dbslot.zoom .dbslot-head b { display:block !important; visibility:visible !important; } .dbslot.zoom .dbslot-head button.dbslot-expand { display:inline-flex !important; visibility:visible !important; opacity:1 !important; } }",
-    ".dbslot.zoom .dbslot-head button { padding:3px 10px; font-size:12px; }"
+    ".dbslot.zoom .dbslot-head button { padding:3px 10px; font-size:12px; }",
+    ".dbslot-nav { display:none; align-items:center; gap:4px; min-width:0; margin-left:10px; overflow-x:auto; }",
+    ".dbslot.zoom .dbslot-nav { display:flex !important; }"
 ].join("\\n");
 document.head.appendChild(dbSlotStyle);
 function dbSlotIsConnected(item) {
@@ -3040,6 +3042,10 @@ function closeDbSlotZoom(item) {
     catch (_) { }
     dbSlotZoomed = null;
     calGrid.classList.toggle("zooming", zoomI >= 0 || monthZoom || alwaysZoom);
+    try {
+        positionDbSlots(); // 확대로만 열렸던 칸은 이번 달 기준 자리로 되돌리거나 다시 숨겨요
+    }
+    catch (_) { }
 }
 function openDbSlotZoom(item) {
     if (dbSlotZoomed && dbSlotZoomed !== item)
@@ -3050,6 +3056,11 @@ function openDbSlotZoom(item) {
         setMonthZoom(false, false);
     if (alwaysZoom)
         setAlwaysZoom(false, false);
+    // 이번 달에 자리가 없어 숨겨져 있던 DB 칸도 확대 화면으로는 열 수 있게 하고, 아직 안 만들었으면 지금 만듭니다.
+    item.el.hidden = false;
+    item.el.style.display = "";
+    if (item.load)
+        item.load();
     // 달력 메모의 제목/툴바가 있는 화면 최상단 레이어에서 DB만 전체 화면으로 표시합니다 (position:fixed, 제자리).
     document.body.classList.add("dbslot-zoom-open");
     item.el.classList.add("zoom");
@@ -3062,6 +3073,7 @@ function openDbSlotZoom(item) {
     }
     catch (_) { }
     dbSlotZoomed = item;
+    dbSlotItems.forEach(other => other.navBtns && other.navBtns.forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.i) === item.index))));
     calGrid.classList.add("zooming");
     try {
         item.frame.contentWindow.dispatchEvent(new Event("resize"));
@@ -3171,6 +3183,28 @@ dbSlotUrls.forEach((url, index) => {
             el.appendChild(message);
         }
     };
+});
+// 확대 화면 머리줄에 주소가 설정된 모든 DB 버튼을 두어, 확대한 채로 다른 DB 로 바로 이동합니다 (일반 7x6 칸에서는 숨김)
+dbSlotItems.forEach(item => {
+    const head = item.el.querySelector(".dbslot-head");
+    if (!head)
+        return;
+    const nav = document.createElement("span");
+    nav.className = "dbslot-nav";
+    item.navBtns = [];
+    dbSlotItems.forEach(target => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = "DB" + (target.index + 1);
+        b.dataset.i = String(target.index);
+        b.title = "DB" + (target.index + 1) + " 메모로 이동 (확대 유지)";
+        b.setAttribute("aria-pressed", String(target === item));
+        b.addEventListener("click", () => { if (target !== item)
+            openDbSlotZoom(target); });
+        nav.appendChild(b);
+        item.navBtns.push(b);
+    });
+    head.insertBefore(nav, item.expand);
 });
 const renderCalBeforeDbSlots = renderCal;
 renderCal = function () { const result = renderCalBeforeDbSlots.apply(this, arguments); positionDbSlots(); return result; };
