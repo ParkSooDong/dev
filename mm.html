@@ -50,13 +50,11 @@
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
-    "", // DB2: 비워 두면 DB2를 만들지 않음
-    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
-    "", // DB4: 비워 두면 DB4를 만들지 않음
-    "", // DB5: 비워 두면 만들지 않음
-    "", // DB6: 비워 두면 만들지 않음
-    "" // DB7: 비워 두면 만들지 않음
+  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
+  "https://pesdee00-2026-01-default-rtdb.asia-southeast1.firebasedatabase.app",     // DB2
+  "https://pesdee00-2027-01-default-rtdb.asia-southeast1.firebasedatabase.app",      // DB3
+  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app",        // DB4
+  "https://pesdee01-mm-default-rtdb.asia-southeast1.firebasedatabase.app"            // DB5
 ];
 // 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
 // 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
@@ -2929,10 +2927,10 @@ dbSlotStyle.textContent = [
     ".dbslot[hidden] { display:none !important; }",
     ".dbslot-head { flex:none; display:flex; align-items:center; gap:0; min-width:0; padding:2px 4px 2px 6px; border-bottom:1px solid rgba(118,85,201,.38); background:rgba(118,85,201,.09); font-size:10px; font-weight:700; color:var(--ink); }",
     ".dbslot-head b { flex:none; min-width:0; margin:0; padding:0; }",
-    ".dbslot-head button.dbslot-connect { margin-left:0 !important; padding-left:2px; padding-right:2px; flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:clip; font-size:9px; }",
-    ".dbslot:not(.zoom) .dbslot-head { padding-left:3px; padding-right:2px; }",
-    ".dbslot:not(.zoom) .dbslot-head b { flex:0 1 auto; overflow:hidden; font-size:9px; }",
-    ".dbslot:not(.zoom) .dbslot-head button.dbslot-expand { flex:0 0 28px; width:28px; min-width:28px; margin-left:auto; }",
+    ".dbslot-head button.dbslot-connect { margin-left:0 !important; padding-left:2px; padding-right:2px; flex:none !important; min-width:0; font-size:9px; }",
+    ".dbslot:not(.zoom) .dbslot-head { padding-left:2px; padding-right:1px; }",
+    ".dbslot:not(.zoom) .dbslot-head b { flex:0 1 auto !important; min-width:0 !important; overflow:hidden; font-size:9px; }",
+    ".dbslot:not(.zoom) .dbslot-head button.dbslot-expand { flex:0 0 22px !important; width:22px !important; min-width:22px !important; margin-left:auto; }",
     ".dbslot-head button.dbslot-expand { margin-left:auto; display:inline-flex; align-items:center; justify-content:center; flex:0 0 30px; width:30px; min-width:30px; height:28px; padding:0 !important; font-size:20px !important; line-height:1; color:var(--ink); position:relative; z-index:2; }",
     ".dbslot-head button { flex:none; min-width:0; margin:0; padding:1px 6px; border:1px solid var(--line); border-radius:5px; background:transparent; color:var(--ink); font:inherit; font-size:10px; line-height:1.35; cursor:pointer; white-space:nowrap; }",
     ".dbslot-head button[aria-pressed=true] { background:var(--ink); color:var(--bg); border-color:var(--ink); }",
