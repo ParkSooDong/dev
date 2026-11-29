@@ -2941,7 +2941,8 @@ dbSlotStyle.textContent = [
     "@media (max-width:700px) { .dbslot.zoom .dbslot-head { min-height:42px; } .dbslot.zoom .dbslot-head b { display:block !important; visibility:visible !important; } .dbslot.zoom .dbslot-head button.dbslot-expand { display:inline-flex !important; visibility:visible !important; opacity:1 !important; } }",
     ".dbslot.zoom .dbslot-head button { padding:3px 10px; font-size:12px; }",
     ".dbslot-nav { display:none; align-items:center; gap:4px; min-width:0; margin-left:10px; overflow-x:auto; }",
-    ".dbslot.zoom .dbslot-nav { display:flex !important; }"
+    ".dbslot.zoom .dbslot-nav { display:flex !important; padding-left:10px; border-left:1px solid rgba(118,85,201,.38); }",
+    ".dbslot-nav button[aria-pressed=true] { background:#7655c9; color:#fff; border-color:#7655c9; }"
 ].join("\\n");
 document.head.appendChild(dbSlotStyle);
 function dbSlotIsConnected(item) {
