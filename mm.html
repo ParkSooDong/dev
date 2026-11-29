@@ -13419,11 +13419,13 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         html = html.replace('<span id="dbButtonsSlot"></span>', dbButtons);
         // 메모장(별도 화면)과 달력 안의 DB 칸이 PC 저장분을 같이 쓰므로, 다른 화면에서 PC 내용이 바뀌었으면 칸을 클릭해 들어올 때 최신 내용으로 다시 읽고,
         // 포커스가 빠질 때는 저장 대기 중인 내용을 먼저 저장해 서로 덮어쓰지 않게 합니다.
+        // 또 다른 칸·탭이 PC 내용을 저장하면(storage 이벤트), 지금 입력 중이 아닌 PC 모드 칸은 바로 그 내용으로 갱신해요.
         if (name === "memo") {
             html = html.replace('const localKey = () => KEY + "-local";', m => m + '\n' + [
                 'let NEWMM_pcRaw = null;',
                 'document.addEventListener("focusin", () => { if (useFb) return; try { const r = localStorage.getItem(localKey()); if (r === NEWMM_pcRaw) return; NEWMM_pcRaw = r; const o = JSON.parse(r); if (o && typeof o.memo === "string" && o.memo !== memoAll.value) memoAll.value = o.memo; } catch (e) { } }, true);',
-                'window.addEventListener("blur", () => { if (!useFb && localT) saveLocal(); });'
+                'window.addEventListener("blur", () => { if (!useFb && localT) saveLocal(); });',
+                'window.addEventListener("storage", e => { if (useFb || e.newValue === null || e.key !== localKey()) return; if (document.hasFocus() || localT) return; try { const o = JSON.parse(e.newValue); NEWMM_pcRaw = e.newValue; if (o && typeof o.memo === "string" && o.memo !== memoAll.value) memoAll.value = o.memo; } catch (er) { } });'
             ].join('\n'));
         }
         // 달력의 DB 작은 편집칸(여유 칸 수만큼)은 메모장 앱을 그대로 재사용하되, 각 칸의 DB 번호를 고정하고, 마지막 연결/로컬 상태를 이어서 시작합니다.
