@@ -1744,10 +1744,11 @@ if(saved){
   if(["png","svg"].includes(saved.f))$("f").value=saved.f;
   if(typeof saved.memo==="string")memoAll.value=saved.memo;
 }
+let editAt=(saved&&+saved.ts)||0;   /* 이 PC 에서 메모를 마지막으로 편집한 시각 */
 function applyTheme(){const m=$("m").value;document.documentElement.setAttribute("data-theme",m);
   document.querySelector('meta[name="color-scheme"]').setAttribute("content",m==="dark"?"dark":"only light");
   document.querySelector('meta[name="supported-color-schemes"]').setAttribute("content",m==="dark"?"dark":"light")}
-function saveState(){try{localStorage.setItem(KEY,JSON.stringify({w:$("w").value,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,memo:memoAll.value,fb:useFb,at:knownAt,d:dirty,cells:cells.map(c=>c.inp.value)}));$("memoMsg").textContent=""}catch(e){$("memoMsg").textContent=" ⚠ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. 메모의 이미지를 줄여 주세요."}}
+function saveState(){try{localStorage.setItem(KEY,JSON.stringify({w:$("w").value,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,memo:memoAll.value,fb:useFb,at:knownAt,d:dirty,ts:editAt,cells:cells.map(c=>c.inp.value)}));$("memoMsg").textContent=""}catch(e){$("memoMsg").textContent=" ⚠ 브라우저 저장 공간이 가득 차서 저장하지 못했어요. 메모의 이미지를 줄여 주세요."}}
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function fname(i,mode,ext){
   const safe=v=>v.replace(/[^\w-]+/g,"_");
@@ -1842,7 +1843,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&mpane.classList.con
    주소를 추가/삭제하면 화면의 DB 버튼 수도 자동으로 바뀝니다.
    YOUR-PROJECT 기본 주소는 버튼은 표시하되 비활성화됩니다. ▼▼ */
 const DB_URLS = [
-  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1 (처음 기본값)
+  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
 ];
 /* ▲▲ 예: "https://my-memo-12345-default-rtdb.asia-southeast1.firebasedatabase.app" ▲▲ */
 const DBSEL="bc9-db";   /* 마지막으로 고른 DB 번호(0부터)를 이 PC(브라우저)에 기억 */
@@ -2038,11 +2039,16 @@ async function connect(){
     }
     if(!useFb||g!==gen)return;
     const local=memoAll.value,has=rt!==null;
+    const fmtT=t=>t?new Date(t).toLocaleString("ko-KR"):"기록 없음";
+    const fmtB=n=>n.toLocaleString("ko-KR")+"바이트 ("+(n/1048576).toFixed(2)+" MB)";
     if(!has){ if(local)dirty=true; }                              /* DB 가 비어 있음 → 이 PC 메모를 올림 */
     else if(rt===local){knownAt=Math.max(knownAt,d.updatedAt);dirty=false}
     else if(!local){memoAll.value=rt;knownAt=d.updatedAt;dirty=false;saveState()}
     else if(!dirty&&knownAt>0&&d.updatedAt>knownAt){memoAll.value=rt;knownAt=d.updatedAt;saveState()}   /* 다른 기기에서 수정됨 */
-    else if(confirm("DB에 저장된 메모와 이 PC의 메모가 달라요.\n\n[확인] DB의 메모로 바꾸기\n[취소] 이 PC의 메모를 DB에 덮어쓰기")){
+    else if(confirm(dbName()+"에 저장된 메모와 이 PC의 메모가 달라요.\n\n"+
+      "[이 PC] "+fmtB(utf8Len(local))+" · 마지막 수정 "+fmtT(editAt)+"\n"+
+      "[서버 "+dbName()+"] "+fmtB(utf8Len(rt))+" · 저장 시각 "+fmtT(d.updatedAt)+"\n\n"+
+      "[확인] "+dbName()+"의 메모로 바꾸기\n[취소] 이 PC의 메모를 "+dbName()+"에 덮어쓰기")){
       memoAll.value=rt;knownAt=d.updatedAt;dirty=false;saveState();
     }else{knownAt=Math.max(knownAt,d.updatedAt);dirty=true}
     if(plain)dirty=true;                                          /* 구버전(평문) DB → 암호화해서 다시 저장 */
@@ -2087,7 +2093,7 @@ async function switchDb(i){
     if(ready&&dirty)await saveRemote();            /* 지금 DB 에 마지막 저장 (실패해도 이 PC 사본에 남아 있어요) */
     if(!useFb)return;
     clearTimers();
-    try{localStorage.setItem(stashKey(dbIdx),JSON.stringify({memo:memoAll.value,at:knownAt,d:dirty}))}catch(e){}   /* 지금 DB 의 이 PC 사본 보관 */
+    try{localStorage.setItem(stashKey(dbIdx),JSON.stringify({memo:memoAll.value,at:knownAt,d:dirty,ts:editAt}))}catch(e){}   /* 지금 DB 의 이 PC 사본 보관 */
     gen++;connecting=false;ready=false;            /* 이전 DB 의 진행 중 작업은 버림 */
     dbIdx=i;applyDb();
     try{localStorage.setItem(DBSEL,String(i))}catch(e){}
@@ -2095,7 +2101,7 @@ async function switchDb(i){
     try{pw=localStorage.getItem(pwKey())||null}catch(e){}
     let m=null;try{m=JSON.parse(localStorage.getItem(stashKey(i)))}catch(e){}
     memoAll.value=m&&typeof m.memo==="string"?m.memo:"";   /* 선택한 DB 의 이 PC 사본 (처음 쓰는 DB 면 빈 메모) */
-    knownAt=(m&&+m.at)||0;dirty=!!(m&&m.d);
+    knownAt=(m&&+m.at)||0;dirty=!!(m&&m.d);editAt=(m&&+m.ts)||0;
     renderFb();saveState();
     say(dbName()+" 불러오는 중…");firstTry=true;memoAll.disabled=false;
   }finally{switching=false}
@@ -2117,6 +2123,7 @@ async function saveOnceFromShortcut(){
   }
 }
 onEd("input",()=>{
+  editAt=Date.now();
   if(useFb){dirty=true;if(ready){say(savePaused?"자동 저장 일시정지 · Ctrl+S로 지금 저장":saving?"저장 중… (이후 변경은 이어서 저장해요)":"저장 대기 중…");schedule()}}
   clearTimeout(stT);stT=setTimeout(saveState,300);   /* 이 PC 사본은 입력을 멈추면 바로 저장 */
 });
