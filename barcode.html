@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000091482119037ce4bf011c919%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3D173e289f3b7f57e2b6f26ca0cc09fd4f45e7ebfdc5517951c181834a52bb7457%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000c45c820980ca19f565482035%26fn%3Dbarcode_fixed.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3Da065c6a9082dd1d711ff8f49a5165a928e1360fae60c8e5ed7321a3aa78c0a1b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -11053,12 +11053,21 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         html = html.replace("</head>", `<style id="barcode-memo-layout-fix">
           /* Keep editor toolbar and the A/B/C selection buttons interactive; do not let the editor panes spill over them. */
           #edwrap{min-height:0;overflow:hidden;}
-          #edgut{align-self:stretch;min-height:0;position:relative;z-index:5;}
+          #edgut{align-self:stretch;min-height:0;position:relative;z-index:1000;pointer-events:auto;}
+          #edgut button,#edgut select,#edgut input{pointer-events:auto;touch-action:manipulation;}
+          header,#tbar,.tb,.fbar,#tm,#resetAll{position:relative;z-index:1001;pointer-events:auto;}
+          #edsplit{z-index:1;}
+          #memo,#memo2{z-index:2;pointer-events:auto;}
+          .edwrap.cmpm #edsplit{z-index:1;}
+          .edwrap.cmpm .cmphd{z-index:3;pointer-events:auto;}
           #edsplit{min-height:0;min-width:0;overflow:hidden;position:relative;}
           #edsplit>.rich{min-width:0;min-height:0;overflow:auto!important;position:relative;}
           @media(max-width:720px){
             #edwrap{min-height:0;overflow:hidden;}
-            #edgut{position:relative;z-index:10;}
+            #edgut{position:relative;z-index:1000;pointer-events:auto;}
+            header,#tbar,.tb,.fbar,#tm,#resetAll{position:relative;z-index:1001;pointer-events:auto;}
+            #edsplit{z-index:1;}
+            #memo,#memo2{z-index:2;pointer-events:auto;}
             #edsplit{min-width:0;min-height:0;overflow:hidden;}
             #edsplit>.rich{overflow:auto!important;}
             #edgut .lb{pointer-events:auto;touch-action:manipulation;}
