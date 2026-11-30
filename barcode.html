@@ -6,9 +6,9 @@
    아래 배열에 DB 주소를 입력하면 입력 배열 순서대로 DB 버튼이 자동 생성됩니다.
    빈 문자열은 DB로 만들지 않습니다. (DB1, DB2 순서를 유지하려면 중간 빈칸을 유지하세요.)
    최대 42개까지 입력 가능합니다. */
-const DB_URLS = [
+const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
-]
+];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string" ? DB_URL_INPUTS[index].trim() : "";
     if (!url || /YOUR-PROJECT/i.test(url)) return null;
