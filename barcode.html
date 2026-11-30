@@ -56,7 +56,8 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-</head>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000072448211ae7121bdf56f779d%26fn%3Dbarcode_fixed.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3Ddb94d0179844f39503fee933c399618ad34bd1f5aeebd81b2e7c14538b700154%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
 <div class="bhd"><h1>미니 <span id="kind" role="button" tabindex="0" title="클릭하면 바코드/QR 전환">바코드</span> 3×3</h1><span id="bcMsg" role="status"></span></div>
@@ -78,6 +79,7 @@ button{font:inherit}
 const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
 ];
+
 // 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
 // 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
 window.NEWMM_HOLIDAY_CUSTOM = {
@@ -166,7 +168,7 @@ const memoAll = {
     const layH = gid("layH"), layV = gid("layV");
     const MP = !!mp, EQ = [100 / 3, 100 / 3, 100 / 3];
     /* 기본 비율: memo 파일은 세로 10:80:10(1:8:1) / barcode 파일은 세로 60:20:20(6:2:2), 가로 균등 */
-    const DEFV = MP ? [60, 20, 20] : [10, 80, 10], DEFH = MP ? EQ : [35, 35, 30], KP = "memo-lay2-";
+    const DEFV = MP ? EQ : [10, 80, 10], DEFH = MP ? EQ : [35, 35, 30], KP = "memo-lay2-";
     const ctx = () => mp ? (mp.classList.contains("max") ? "x" : "n") : "m"; // m: memo 파일 / n: barcode 세 줄 모드 / x: barcode 확대
     const scope = () => { try {
         return useFb ? "d" + (dbIdx + 1) : "pc";
@@ -1047,10 +1049,9 @@ document.addEventListener("keydown", e => {
 })();
 /* ===== 기본값으로 초기화: Firebase 사용 여부·타이머 시각·메모를 처음 상태로 ===== */
 document.getElementById("resetAll").addEventListener("click", () => {
-    if (!confirm("Firebase 사용 여부와 타이머 목표 시각을 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
+    if (!confirm("메모와 바코드의 변경 내용(본문, 표, 이미지, 툴바 설정 및 분할 상태 포함)을 기본값으로 초기화할까요?\\n\\n(되돌릴 수 없어요)"))
         return;
-    if (memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기"))
-        ed1.innerHTML = ed2.innerHTML = ed3.innerHTML = "";
+    ed1.innerHTML = ed2.innerHTML = ed3.innerHTML = "";
     resetting = true;
     useFb = false;
     dirty = false;
@@ -1060,6 +1061,7 @@ document.getElementById("resetAll").addEventListener("click", () => {
         localStorage.removeItem(TKEY);
         localStorage.removeItem("memo-font");
         localStorage.removeItem("memo-split");
+        localStorage.removeItem("newmm-view");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
     catch (e) { }
@@ -11380,7 +11382,7 @@ $("s").addEventListener("input",()=>{applyShop();drawAll();saveState()});
 $("y").addEventListener("input",()=>{yEdited=true;applyYear();drawAll();saveState()});
 $("f").addEventListener("change",saveState);
 /* 메모 화면(iframe)을 확대하면 iframe 칸을 화면 전체로 넓혀요 */
-window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on)};
+window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on);};
 })();
 </script>
 </body>
