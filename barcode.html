@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000072448211ae7121bdf56f779d%26fn%3Dbarcode_fixed.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3Ddb94d0179844f39503fee933c399618ad34bd1f5aeebd81b2e7c14538b700154%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000da508206842f49f4d73512ca%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3D2a8738423bf059bd73b3a5511148239c5079dc1d3becb8f90275d21f8791bb6f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -79,7 +79,6 @@ button{font:inherit}
 const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
 ];
-
 // 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
 // 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
 window.NEWMM_HOLIDAY_CUSTOM = {
@@ -118,7 +117,7 @@ window.NEWMM_APPS = { "memo": `\u003c!DOCTYPE html>
 \u003cstyle id="timer-fixed-15px-css">/* NEWMM_SHARED_STYLE_6 */\u003c/style>
 \u003c/head>
 \u003cbody>
-\u003cheader>\u003ch1>메모장\u003c/h1>\u003cspan id="dbGrp">\u003cbutton type="button" id="fbBtn" class="fbbtn dbbtn dbloc" aria-pressed="true" title="PC: 메모를 이 PC의 브라우저에만 저장해요">PC\u003c/button>\u003cspan id="dbButtonsSlot">\u003c/span>\u003cbutton type="button" class="fbbtn dbpause" id="dbPause" aria-pressed="false" title="실시간 저장을 잠시 멈춥니다">저장 일시정지\u003c/button>\u003c/span>\u003cspan id="st" role="status">\u003c/span>\u003cspan id="cnt">\u003c/span>\u003cdiv class="tr">\u003cdiv class="tm pink" id="tm" role="timer" aria-live="off">\u003cbutton type="button" id="tmBtn" class="fbbtn tmbtn" aria-expanded="true" title="클릭하면 목표 시각·남은 시간을 펼치거나 숨겨요">타이머\u003c/button>\u003cdiv class="tmwrap" id="tmw">\u003cdiv class="tmin" id="tmin">\u003cinput id="tt" value="18:00" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-label="목표 시각 (시:분)">\u003cspan class="rm">남은 시간 \u003cspan id="rem">--:--:--\u003c/span>\u003c/span>\u003c/div>\u003c/div>\u003c/div>\u003cbutton type="button" id="resetAll" class="fbbtn" title="Firebase 사용 여부, 타이머 시각, 메모를 기본값으로 되돌려요">기본값으로 초기화\u003c/button>\u003c/div>\u003c/header>
+\u003cheader>\u003ch1>메모장\u003c/h1>\u003cspan id="dbGrp">\u003cbutton type="button" id="fbBtn" class="fbbtn dbbtn dbloc" aria-pressed="true" title="PC: 메모를 이 PC의 브라우저에만 저장해요">PC\u003c/button>\u003cspan id="dbButtonsSlot">\u003c/span>\u003cbutton type="button" class="fbbtn dbpause" id="dbPause" aria-pressed="false" title="실시간 저장을 잠시 멈춥니다">저장 일시정지\u003c/button>\u003c/span>\u003cspan id="st" role="status">\u003c/span>\u003cspan id="cnt">\u003c/span>\u003cdiv class="tr">\u003cdiv class="tm pink" id="tm" role="timer" aria-live="off">\u003cbutton type="button" id="tmBtn" class="fbbtn tmbtn" aria-expanded="true" title="클릭하면 목표 시각·남은 시간을 펼치거나 숨겨요">타이머\u003c/button>\u003cdiv class="tmwrap" id="tmw">\u003cdiv class="tmin" id="tmin">\u003cinput id="tt" value="18:00" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="HH:MM" aria-label="목표 시각 (시:분)">\u003cspan class="rm">남은 시간 \u003cspan id="rem">--:--:--\u003c/span>\u003c/span>\u003c/div>\u003c/div>\u003c/div>\u003cbutton type="button" id="resetAll" class="fbbtn" title="메모 본문·표·이미지·툴바 설정 및 바코드 설정을 기본값으로 초기화해요">기본값으로 초기화\u003c/button>\u003c/div>\u003c/header>
 \u003c!-- NEWMM_SHARED_HTML:editorChrome -->
 \u003cdiv class="edwrap" id="edwrap">\u003cdiv class="edgut" id="edgut">\u003cbutton type="button" class="lb a" id="lbA" title="가 영역 (클릭: 이 메모로 이동 / 더블클릭: 가를 80%로, 한 번 더 더블클릭: 기본 비율)" aria-label="가 영역">가\u003c/button>\u003cdiv class="sp">\u003c/div>\u003cbutton type="button" class="lb b" id="lbB" title="나 영역 (클릭: 이 메모로 이동 / 더블클릭: 나를 80%로, 한 번 더 더블클릭: 기본 비율)" aria-label="나 영역">나\u003c/button>\u003cdiv class="sp">\u003c/div>\u003cbutton type="button" class="lb c" id="lbC" title="다 영역 (클릭: 이 메모로 이동 / 더블클릭: 다를 80%로, 한 번 더 더블클릭: 기본 비율)" aria-label="다 영역">다\u003c/button>\u003c/div>\u003cdiv class="edsplit" id="edsplit">\u003cdiv class="cmphd l">가 · 원본\u003c/div>\u003cdiv class="cmphd r">나 · 변경본\u003c/div>\u003cdiv id="memo" class="rich" contenteditable="true" role="textbox" aria-multiline="true" data-ph="가 영역(첫 번째 메모)입니다. 메모해 보세요. 자동으로 저장돼요. (엑셀 셀 범위·캡처 이미지도 붙여넣을 수 있어요)" aria-label="메모">\u003c/div>
 \u003cdiv class="splitter" id="spl" role="separator" aria-orientation="horizontal" aria-label="가·나 영역 크기 조절 (드래그, 방향키, 더블클릭: 기본 비율)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0" title="드래그해서 크기 조절 (더블클릭: 기본 비율)">\u003c/div>
@@ -1049,9 +1048,13 @@ document.addEventListener("keydown", e => {
 })();
 /* ===== 기본값으로 초기화: Firebase 사용 여부·타이머 시각·메모를 처음 상태로 ===== */
 document.getElementById("resetAll").addEventListener("click", () => {
-    if (!confirm("메모와 바코드의 변경 내용(본문, 표, 이미지, 툴바 설정 및 분할 상태 포함)을 기본값으로 초기화할까요?\\n\\n(되돌릴 수 없어요)"))
-        return;
+    if (!confirm("메모와 바코드의 변경 내용을 기본값으로 초기화할까요? (본문, 표, 이미지, 툴바 설정, 분할 상태 포함)\n\n되돌릴 수 없습니다.")) return;
     ed1.innerHTML = ed2.innerHTML = ed3.innerHTML = "";
+    try {
+      const keys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k && (/^memo-state(?:-local)?$/.test(k)||/^memo-lay2-/.test(k)||/^memo-(?:pw|db|toolbar|tool|layout|split|format|size|font|color)/i.test(k)||/^bc9-(?:settings|state)/.test(k)))keys.push(k);}
+      keys.forEach(k=>localStorage.removeItem(k)); localStorage.setItem("memo-state-local",JSON.stringify({memo:""})); localStorage.removeItem("bc9-settings"); saved=null;
+    } catch(e) {}
+
     resetting = true;
     useFb = false;
     dirty = false;
@@ -11046,6 +11049,15 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
                 continue;
             html = html.replace(`\u003c!-- NEWMM_SHARED_${key.toUpperCase()} -->`, () => `\u003cscript>${code}\u003c/script>`);
         }
+        // 메모 영역의 제목·편집 칸 정렬을 고정하고, 영역별 스크롤을 edsplit 통합 스크롤로 처리합니다.
+        html = html.replace("</head>", `<style id="barcode-memo-layout-fix">
+          #edwrap{min-height:0;overflow:hidden}
+          #edsplit{min-height:0;min-width:0;overflow:auto;scrollbar-gutter:stable;}
+          #edsplit>.rich{overflow:visible!important;min-width:0;min-height:0;}
+          #edgut{align-self:stretch;min-height:0;}
+          #edsplit.lh>.rich{overflow:visible!important;}
+          @media(max-width:720px){#edwrap{min-height:0}#edsplit{overflow:auto;overscroll-behavior:contain;}}
+        </style></head>`);
         // 템플릿에 명시한 DB 버튼 전용 슬롯만 채웁니다. 기존 버튼을 정규식으로 찾아 제거하지 않습니다.
         const dbButtons = window.NEWMM_DB_URLS.map((url, index) => {
             if (!url)
