@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000c45c820980ca19f565482035%26fn%3Dbarcode_fixed.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3Da065c6a9082dd1d711ff8f49a5165a928e1360fae60c8e5ed7321a3aa78c0a1b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000013588209ba08cdadf372c81b%26fn%3Dbarcode_fixed_click_scroll.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3Dff9e3d4b04304a4686bd3f9a6027f41f20ca7b0b01690a94a8a74afdf1cbab68%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -11049,30 +11049,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
                 continue;
             html = html.replace(`\u003c!-- NEWMM_SHARED_${key.toUpperCase()} -->`, () => `\u003cscript>${code}\u003c/script>`);
         }
-        // 메모 영역의 제목·편집 칸 정렬을 고정하고, 영역별 스크롤을 edsplit 통합 스크롤로 처리합니다.
-        html = html.replace("</head>", `<style id="barcode-memo-layout-fix">
-          /* Keep editor toolbar and the A/B/C selection buttons interactive; do not let the editor panes spill over them. */
-          #edwrap{min-height:0;overflow:hidden;}
-          #edgut{align-self:stretch;min-height:0;position:relative;z-index:1000;pointer-events:auto;}
-          #edgut button,#edgut select,#edgut input{pointer-events:auto;touch-action:manipulation;}
-          header,#tbar,.tb,.fbar,#tm,#resetAll{position:relative;z-index:1001;pointer-events:auto;}
-          #edsplit{z-index:1;}
-          #memo,#memo2{z-index:2;pointer-events:auto;}
-          .edwrap.cmpm #edsplit{z-index:1;}
-          .edwrap.cmpm .cmphd{z-index:3;pointer-events:auto;}
-          #edsplit{min-height:0;min-width:0;overflow:hidden;position:relative;}
-          #edsplit>.rich{min-width:0;min-height:0;overflow:auto!important;position:relative;}
-          @media(max-width:720px){
-            #edwrap{min-height:0;overflow:hidden;}
-            #edgut{position:relative;z-index:1000;pointer-events:auto;}
-            header,#tbar,.tb,.fbar,#tm,#resetAll{position:relative;z-index:1001;pointer-events:auto;}
-            #edsplit{z-index:1;}
-            #memo,#memo2{z-index:2;pointer-events:auto;}
-            #edsplit{min-width:0;min-height:0;overflow:hidden;}
-            #edsplit>.rich{overflow:auto!important;}
-            #edgut .lb{pointer-events:auto;touch-action:manipulation;}
-          }
-        </style></head>`);
+        // 이전 임시 CSS 레이어 패치 제거: 기존 편집기 레이아웃/터치 이벤트/통합 스크롤 규칙을 그대로 사용합니다.
         // 템플릿에 명시한 DB 버튼 전용 슬롯만 채웁니다. 기존 버튼을 정규식으로 찾아 제거하지 않습니다.
         const dbButtons = window.NEWMM_DB_URLS.map((url, index) => {
             if (!url)
