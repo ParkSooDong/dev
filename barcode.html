@@ -57,7 +57,7 @@ button{font:inherit}
 }
 </style>
 
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796053563569&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000005c548209b77d19510a78b5dd%26fn%3Dbarcode_mobile_pc_split_alignment_fixed.html%26cd%3Dattachment%26ts%3D498904%26p%3Dfs%26cid%3D1%26sig%3D6c2b5ae725cca815215819f1d8dabea12641acd940954adaf3358be385d92a59%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796053563569&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000077d4821199a6d3a4c15d5584%26fn%3Dbarcode_toolbar_visible_pc_alignment_fixed.html%26cd%3Dattachment%26ts%3D498904%26p%3Dfs%26cid%3D1%26sig%3Db67a2197ccb70f452c3f772e8229a1bc194a1f0807d95ca38aa8ef8cc334388c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796053563569&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -11098,36 +11098,33 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         // 메모 분할 이름표와 편집칸은 같은 track 비율·같은 구분선 크기를 사용합니다.
         // 모바일은 메모 영역의 높이를 늘려 3개 칸이 실제로 읽고 입력 가능한 크기를 확보합니다.
         html = html.replace('</head>', `<style id="newmm-split-track-fix">
-          /* PC: 제목 표시줄과 편집기 그리드가 동일한 트랙·분할선 크기로 정렬 */
-          #edwrap:not(.cmpm) { align-items:stretch !important; min-height:0 !important; gap:6px !important; }
-          #edgut, #edsplit { min-height:0 !important; margin:0 !important; padding:0 !important; align-content:stretch !important; }
-          #edgut { flex:none !important; width:34px !important; gap:0 !important; }
-          #edgut .lb, #edgut .sp, #edsplit > .rich, #edsplit > .splitter { min-width:0 !important; min-height:0 !important; margin:0 !important; box-sizing:border-box !important; }
-          #edgut .sp, #edsplit > .splitter { height:10px !important; width:10px !important; flex:none !important; }
-          #edgut .lb { border-radius:7px !important; }
-          #edsplit > .rich { width:auto !important; height:auto !important; align-self:stretch !important; }
-          /* horizontal (labels top, panes side-by-side): matching column tracks */
-          #edwrap.lh { gap:6px !important; }
-          #edwrap.lh #edgut { height:26px !important; width:auto !important; }
-          #edwrap.lh #edgut .sp, #edwrap.lh #edsplit > .splitter { width:10px !important; height:10px !important; }
-          @media (max-width:720px) {
-            /* Mobile: scroll the whole label+editor assembly; each of 3 panes remains usable */
-            body:not(.has-max) #edwrap:not(.cmpm) { flex:none !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow:visible !important; }
-            body:not(.has-max) #edwrap.lv { align-items:stretch !important; }
-            body:not(.has-max) #edgut, body:not(.has-max) #edsplit { height:auto !important; min-height:0 !important; overflow:visible !important; }
-            body:not(.has-max) #edgut { grid-template-rows:240px 10px 240px 10px 240px !important; }
-            body:not(.has-max) #edsplit { grid-template-rows:240px 10px 240px 10px 240px !important; }
-            body:not(.has-max) #edgut .lb, body:not(.has-max) #edsplit > .rich { height:240px !important; min-height:240px !important; }
-            body:not(.has-max) #edgut .sp, body:not(.has-max) #edsplit > .splitter { height:10px !important; min-height:10px !important; }
-            body:not(.has-max) #edwrap.lv { flex-direction:row !important; }
-            body:not(.has-max) #edwrap.lv #edgut { width:34px !important; }
-            body:not(.has-max) #edwrap.lh { flex-direction:column !important; }
-            body:not(.has-max) #edwrap.lh #edgut { grid-template-columns:34% 10px 33% 10px 33% !important; grid-template-rows:26px !important; height:26px !important; }
-            body:not(.has-max) #edwrap.lh #edsplit { grid-template-columns:34% 10px 33% 10px 33% !important; grid-template-rows:minmax(220px,1fr) !important; min-height:220px !important; }
-            body:not(.has-max) #edwrap.lh #edgut .lb { min-height:26px !important; height:26px !important; }
-            body:not(.has-max) #edwrap.lh #edsplit > .rich { min-width:180px !important; }
-          }
-        </style></head>`);
+/* Keep labels and editor panes on matching grid tracks on desktop. */
+#edwrap:not(.cmpm) { align-items:stretch !important; min-height:0 !important; gap:6px !important; }
+#edgut, #edsplit { min-height:0 !important; margin:0 !important; padding:0 !important; align-content:stretch !important; align-items:stretch !important; }
+#edgut { flex:none !important; width:34px !important; gap:0 !important; }
+#edgut .lb, #edgut .sp, #edsplit > .rich, #edsplit > .splitter { min-width:0 !important; min-height:0 !important; margin:0 !important; box-sizing:border-box !important; }
+#edgut .lb, #edsplit > .rich { height:auto !important; align-self:stretch !important; }
+#edgut .sp, #edsplit > .splitter { height:10px !important; width:10px !important; flex:none !important; }
+#edgut .lb { border-radius:7px !important; }
+#edwrap.lh { gap:6px !important; }
+#edwrap.lh #edgut { height:26px !important; width:auto !important; }
+#edwrap.lh #edgut .sp, #edwrap.lh #edsplit > .splitter { width:10px !important; height:10px !important; }
+@media (max-width:720px) {
+  /* Limit the editor assembly itself; don't push the toolbar off-screen. */
+  body:not(.has-max) #edwrap:not(.cmpm) { flex:0 1 42vh !important; height:42vh !important; min-height:220px !important; max-height:42vh !important; overflow:hidden !important; }
+  body:not(.has-max) #edwrap.lv { align-items:stretch !important; flex-direction:row !important; }
+  body:not(.has-max) #edgut, body:not(.has-max) #edsplit { height:100% !important; min-height:0 !important; max-height:100% !important; overflow:hidden !important; }
+  body:not(.has-max) #edgut { width:34px !important; grid-template-rows:minmax(0,1fr) 10px minmax(0,1fr) 10px minmax(0,1fr) !important; }
+  body:not(.has-max) #edsplit { grid-template-rows:minmax(0,1fr) 10px minmax(0,1fr) 10px minmax(0,1fr) !important; }
+  body:not(.has-max) #edgut .lb, body:not(.has-max) #edsplit > .rich { height:auto !important; min-height:0 !important; max-height:none !important; }
+  body:not(.has-max) #edgut .sp, body:not(.has-max) #edsplit > .splitter { height:10px !important; min-height:10px !important; }
+  body:not(.has-max) #edwrap.lh { flex-direction:column !important; }
+  body:not(.has-max) #edwrap.lh #edgut { grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr) 10px minmax(0,1fr) !important; grid-template-rows:26px !important; height:26px !important; }
+  body:not(.has-max) #edwrap.lh #edsplit { grid-template-columns:minmax(0,1fr) 10px minmax(0,1fr) 10px minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) !important; min-height:0 !important; height:calc(42vh - 32px) !important; }
+  body:not(.has-max) #edwrap.lh #edgut .lb { min-height:26px !important; height:26px !important; }
+  body:not(.has-max) #edwrap.lh #edsplit > .rich { min-width:0 !important; }
+}
+</style></head>`);
         return html;
     }
     window.NEWMM_COMPOSE_APP = (name, options) => composeApp(name, options);
