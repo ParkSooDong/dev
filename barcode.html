@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000010888211b35f19d73b771219%26fn%3Dbarcode_repaired.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3D7baa1ec8a9aec1b7fb73523bcd148f3a5ece9528ea9313ead6f887d29797789a%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000e45482118d7027bae83aa38d%26fn%3Dbarcode_mobile_layout_reset_fixed%25281%2529.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3D15aa8238d48fbde73f71185782aa420dfa02e7f1fd415bf74feb1857e5ae12d0%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -1063,6 +1063,11 @@ document.getElementById("resetAll").addEventListener("click", () => {
         localStorage.removeItem("memo-split");
         localStorage.removeItem("newmm-view");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
+        /* reset: 분할 상태를 모든 PC/DB/화면모드별 저장 키에서 제거 */
+        const layoutKeys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k && k.startsWith("memo-lay2-")) layoutKeys.push(k);}
+        layoutKeys.forEach(k=>localStorage.removeItem(k));
+        /* 바코드 기본 화면: 가로 3열, 35:35:30 */
+        localStorage.setItem("memo-lay2-pc-m", JSON.stringify({m:"h",V:[10,80,10],H:[35,35,30]}));
     }
     catch (e) { }
     saveLocal();
@@ -11094,20 +11099,20 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
       `;
             html = html.replace('</head>', `<style id="newmm-db-slot-css">${slotCss}</style></head>`);
         }
-        // 안정적인 메모 입력/버튼 터치: 편집 영역이나 스크롤 컨테이너가 상단 버튼을 덮지 않도록 레이어를 제한합니다.
-        html = html.replace('</head>', `<style id="memo-touch-scroll-repair">
-          /* 편집기의 상단 도구/가나다 버튼은 별도 레이어로 유지하되, 빈 투명 레이어가 클릭을 가로채지 않게 합니다. */
-          #edwrap { min-width:0; min-height:0; overflow:hidden; }
-          #edgut { position:relative; z-index:5; min-width:0; min-height:0; }
-          #edgut .lb, #edgut button, #tbar button, .tb button, .fbar button, header button { pointer-events:auto; touch-action:manipulation; }
-          #edsplit { min-width:0; min-height:0; position:relative; }
-          #edsplit > .rich { min-width:0; min-height:0; }
-          /* 가·나·다 스크롤은 공통 편집부에 모으고, 개별 영역이 툴바 영역을 덮지 않게 */
+        /* 모바일 편집부: 버튼과 입력 영역의 겹침 방지, 제목표/입력 영역의 정렬, 공통 스크롤 */
+        html = html.replace('</head>', `<style id="barcode-mobile-editor-fix">
+          #edwrap { min-width:0; min-height:0; }
+          #edgut, #edgut .lb { position:relative; z-index:4; pointer-events:auto; touch-action:manipulation; }
+          #edgut button, #tbar button, .tb button, .fbar button, header button, #resetAll, #tmBtn { pointer-events:auto; touch-action:manipulation; }
+          #edsplit { position:relative; z-index:1; min-width:0; min-height:0; }
           @media (max-width:720px) {
-            #edwrap { overflow:hidden; }
-            #edgut { flex:none; }
-            #edsplit { overflow-y:auto; overscroll-behavior:contain; }
-            #edsplit > .rich { overscroll-behavior:contain; }
+            #edwrap { flex-direction:column; gap:4px; overflow:hidden; }
+            #edwrap.lh .edgut { display:grid; grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr) 0 minmax(0,1fr)!important; grid-auto-flow:column; width:100%; height:auto; min-height:30px; gap:2px; }
+            #edwrap.lh .edgut .sp { display:none; }
+            #edwrap.lh .edgut .lb { min-height:28px; width:100%; }
+            #edsplit { overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+            #edsplit > .rich { min-width:0; min-height:120px; overflow:visible!important; height:auto; }
+            #edgut, #edsplit, #edgut * { transform:none; }
           }
         </style></head>`);
         return html;
