@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000ef108211814a14eef19752a3%26fn%3Dbarcode_mobile_3row_and_pc3col_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3Db06a9278752e0ba255219dfbbd34f116108323ed73ce65da5c4ddd8f3c91e3f5%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000006208211884b8077561daf32%26fn%3Dbarcode_mobile_spacing_pc_alignment_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D04e3aaa4ad775c9ae461aca145e783f0b5bb326fe2ce570bca39d35eb3e759ac%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -11117,6 +11117,20 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             #memo3 { grid-row:5 !important; }
             #edsplit .splitter { width:100% !important; height:6px !important; cursor:row-resize !important; touch-action:none !important; }
             #edgut, #edgut *, #tbar, #tbar *, header, header *, #resetAll, #tmBtn { pointer-events:auto !important; }
+          }
+        </style><style id="mobile-usable-three-row-spacing">
+          @media (max-width:720px) {
+            /* Mobile: expand each memo pane to a readable minimum height; the shared editor scrolls. */
+            #edsplit { grid-template-rows:260px 8px 260px 8px 260px !important; overflow-y:auto !important; overflow-x:hidden !important; }
+            #edgut { grid-template-rows:260px 8px 260px 8px 260px !important; overflow-y:auto !important; overflow-x:hidden !important; scrollbar-width:none !important; }
+            #edgut::-webkit-scrollbar { display:none !important; }
+            #edgut .lb { min-height:260px !important; height:260px !important; font-size:16px !important; }
+            #edgut .sp { min-height:8px !important; height:8px !important; }
+            #edsplit > .rich { min-height:260px !important; height:260px !important; overflow:auto !important; }
+            #edsplit .splitter { min-height:8px !important; height:8px !important; }
+          }
+          @media (min-width:721px) {
+            #edgut .lb, #edsplit > .rich { box-sizing:border-box !important; }
           }
         </style></head>`);
         return html;
