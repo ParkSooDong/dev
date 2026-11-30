@@ -56,7 +56,35 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000021808211b4c2186cc41ac583%26fn%3Dbarcode_pc_vertical_split_alignment_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D909e7b419fdce4c6f0607fcaa14ed6c9f0bd4e1a4439d7f88b0d04d45b5030d2%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+
+<style id="split-label-content-track-sync-fix">
+/* PC 세로 분할: 이름표와 편집 영역이 동일한 5개 grid track을 사용하도록 고정 */
+@media (min-width:721px) {
+  body:not(.has-max) #edwrap:not(.lh):not(.cmpm) { align-items:stretch !important; }
+  body:not(.has-max) #edgut {
+    display:grid !important; flex:none !important; align-self:stretch !important;
+    grid-template-rows:minmax(0,1fr) 10px minmax(0,8fr) 10px minmax(0,1fr) !important;
+    height:auto !important; min-height:0 !important;
+  }
+  body:not(.has-max) #edsplit {
+    display:grid !important; align-self:stretch !important;
+    grid-template-rows:minmax(0,1fr) 10px minmax(0,8fr) 10px minmax(0,1fr) !important;
+    min-height:0 !important; height:auto !important;
+  }
+  body:not(.has-max) #edgut .lb.a {grid-row:1 !important;}
+  body:not(.has-max) #edgut .sp:nth-of-type(1) {grid-row:2 !important;}
+  body:not(.has-max) #edgut .lb.b {grid-row:3 !important;}
+  body:not(.has-max) #edgut .sp:nth-of-type(2) {grid-row:4 !important;}
+  body:not(.has-max) #edgut .lb.c {grid-row:5 !important;}
+  body:not(.has-max) #edsplit #memo {grid-row:1 !important;}
+  body:not(.has-max) #edsplit #spl {grid-row:2 !important;}
+  body:not(.has-max) #edsplit #memo2 {grid-row:3 !important;}
+  body:not(.has-max) #edsplit #spl2 {grid-row:4 !important;}
+  body:not(.has-max) #edsplit #memo3 {grid-row:5 !important;}
+  body:not(.has-max) #edgut .lb, body:not(.has-max) #edsplit>.rich {min-height:0 !important; box-sizing:border-box !important; margin:0 !important;}
+}
+</style>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001fa0820999c3d1db31681db5%26fn%3Dbarcode_label_track_aligned.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D392fc582c9486eb5068c840f3ceb15a27fb650d4513bb9f42fca231f25b7418d%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -167,7 +195,7 @@ const memoAll = {
     const layH = gid("layH"), layV = gid("layV");
     const MP = !!mp, EQ = [100 / 3, 100 / 3, 100 / 3];
     /* 기본 비율: memo 파일은 세로 10:80:10(1:8:1) / barcode 파일은 세로 60:20:20(6:2:2), 가로 균등 */
-    const DEFV = MP ? EQ : [10, 80, 10], DEFH = EQ.slice(), KP = "memo-lay2-";
+    const DEFV = MP ? EQ : [10, 80, 10], DEFH = MP ? EQ : [35, 35, 30], KP = "memo-lay2-";
     const ctx = () => mp ? (mp.classList.contains("max") ? "x" : "n") : "m"; // m: memo 파일 / n: barcode 세 줄 모드 / x: barcode 확대
     const scope = () => { try {
         return useFb ? "d" + (dbIdx + 1) : "pc";
@@ -220,8 +248,8 @@ const memoAll = {
         wrap.classList.toggle("lh", m === "h");
         box.style.gridTemplateRows = m === "v" ? trk(a, 0) : "minmax(0,1fr)";
         box.style.gridTemplateColumns = m === "h" ? trk(a, 0) : "minmax(0,1fr)";
-        gut.style.gridTemplateRows = m === "v" ? trk(a, 0) : "minmax(0,1fr)"; // 이름표와 편집 영역은 같은 grid track 비율/최소값을 사용해 정렬을 일치시킴
-        gut.style.gridTemplateColumns = m === "h" ? trk(a, 0) : "minmax(0,1fr)";
+        gut.style.gridTemplateRows = m === "v" ? trk(a, 28) : "minmax(0,1fr)"; // 이름표: 영역이 0 이어도 보이도록 최소 28px
+        gut.style.gridTemplateColumns = m === "h" ? trk(a, 28) : "minmax(0,1fr)";
         a.forEach((x, i) => wrap.classList.toggle("c" + (i + 1), x === 0)); // 0 이면 접힌 쪽을 완전히 숨김
         const big = m === "v" ? a.indexOf(Math.max(...a)) : -1; // (barcode 확대 전, 세로 분할) 가장 큰 쪽 메모를 보여줌
         [0, 1, 2].forEach(i => wrap.classList.toggle("big" + i, i === big));
@@ -229,7 +257,7 @@ const memoAll = {
     };
     window.refreshSplit = apply;
     window.clearLayoutPrefs = () => { try {
-        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = MP ? /-[nx]$/ : /-[nx]$/;
+        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = MP ? /-[nx]$/ : /-m$/;
         for (let i = 0; i \u003c localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && k.indexOf(KP) === 0 && re.test(k))
@@ -1063,11 +1091,6 @@ document.getElementById("resetAll").addEventListener("click", () => {
         localStorage.removeItem("memo-split");
         localStorage.removeItem("newmm-view");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
-        /* reset the barcode normal view to equal horizontal 3 columns */
-        localStorage.setItem("memo-lay2-pc-n", JSON.stringify({m:"h",V:[10,80,10],H:[33.333333,33.333333,33.333333] }));
-        /* Barcode: clear all saved normal/max layout variants so the 3-column default can take effect */
-        const barcodeLayoutKeys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k && k.startsWith("memo-lay2-") && /-(n|x)$/.test(k)) barcodeLayoutKeys.push(k);}
-        barcodeLayoutKeys.forEach(k=>localStorage.removeItem(k));
     }
     catch (e) { }
     saveLocal();
@@ -11099,47 +11122,6 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
       `;
             html = html.replace('</head>', `<style id="newmm-db-slot-css">${slotCss}</style></head>`);
         }
-        /* Mobile layout: keep A/B/C labels aligned with their own editors, stack three usable editor rows, and preserve a single scroll container. */
-        html = html.replace('</head>', `<style id="barcode-mobile-three-row-layout">
-          @media (max-width:720px) {
-            html, body { height:100%; min-height:100%; overflow:hidden; }
-            body { min-height:0; }
-            #edwrap:not(.cmpm) { display:grid !important; grid-template-columns:42px minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) !important; min-height:0 !important; height:100% !important; width:100% !important; overflow:hidden !important; gap:4px !important; }
-            #edgut { grid-column:1 !important; grid-row:1 !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr) !important; align-self:stretch !important; width:42px !important; height:100% !important; min-height:0 !important; overflow:hidden !important; position:relative !important; z-index:5 !important; pointer-events:auto !important; }
-            #edgut .lb { display:flex !important; grid-column:1 !important; width:100% !important; height:auto !important; min-height:0 !important; align-items:center !important; justify-content:center !important; writing-mode:horizontal-tb !important; pointer-events:auto !important; touch-action:manipulation !important; }
-            #edgut .lb.a { grid-row:1 !important; } #edgut .sp:nth-of-type(1) { grid-row:2 !important; display:block !important; }
-            #edgut .lb.b { grid-row:3 !important; } #edgut .sp:nth-of-type(2) { grid-row:4 !important; display:block !important; }
-            #edgut .lb.c { grid-row:5 !important; }
-            #edsplit { grid-column:2 !important; grid-row:1 !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr) !important; width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; max-height:100% !important; overflow:auto !important; overscroll-behavior:contain !important; scrollbar-gutter:stable !important; position:relative !important; z-index:1 !important; }
-            #edsplit > .rich { grid-column:1 !important; min-width:0 !important; min-height:90px !important; height:auto !important; max-height:none !important; overflow:visible !important; position:relative !important; }
-            #memo { grid-row:1 !important; } #spl { grid-row:2 !important; display:block !important; }
-            #memo2 { grid-row:3 !important; } #spl2 { grid-row:4 !important; display:block !important; }
-            #memo3 { grid-row:5 !important; }
-            #edsplit .splitter { width:100% !important; height:6px !important; cursor:row-resize !important; touch-action:none !important; }
-            #edgut, #edgut *, #tbar, #tbar *, header, header *, #resetAll, #tmBtn { pointer-events:auto !important; }
-          }
-        </style><style id="mobile-usable-three-row-spacing">
-          @media (max-width:720px) {
-            /* Mobile: expand each memo pane to a readable minimum height; the shared editor scrolls. */
-            #edsplit { grid-template-rows:260px 8px 260px 8px 260px !important; overflow-y:auto !important; overflow-x:hidden !important; }
-            #edgut { grid-template-rows:260px 8px 260px 8px 260px !important; overflow-y:auto !important; overflow-x:hidden !important; scrollbar-width:none !important; }
-            #edgut::-webkit-scrollbar { display:none !important; }
-            #edgut .lb { min-height:260px !important; height:260px !important; font-size:16px !important; }
-            #edgut .sp { min-height:8px !important; height:8px !important; }
-            #edsplit > .rich { min-height:260px !important; height:260px !important; overflow:auto !important; }
-            #edsplit .splitter { min-height:8px !important; height:8px !important; }
-          }
-          @media (min-width:721px) {
-            #edgut .lb, #edsplit > .rich { box-sizing:border-box !important; }
-          }
-        </style></head>`);
-
-        html = html.replace('</head>', `<style id="split-label-track-alignment-fix">
-          @media (min-width:721px) {
-            #edgut { align-items:stretch !important; }
-            #edgut .lb { min-width:0 !important; min-height:0 !important; margin:0 !important; box-sizing:border-box !important; }
-          }
-        </style></head>`);
         return html;
     }
     window.NEWMM_COMPOSE_APP = (name, options) => composeApp(name, options);
