@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" data-theme="light">
 <head>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000008d1c8211ae8d2ee86233c5ef%26fn%3Dbarcode.html%26cd%3Dattachment%26ts%3D498900%26p%3Dfs%26cid%3D1%26sig%3D5c20a4d20dc78fb5630b99647ac83b8d987851badefc69b1946922ebe9ba883f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000d1608211bf521e49ec38a037%26ts%3D498900%26p%3Dfs%26cid%3D1%26sig%3Df68a7ea84a9fd6e360ae6407747f60ff5b77a9121e7a2c391cf1d7b7e18723aa%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796030016800&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script>/* ===== memo.html과 동일한 DB 주소 설정 =====
    아래 배열에 DB 주소를 입력하면 입력 배열 순서대로 DB 버튼이 자동 생성됩니다.
    빈 문자열은 DB로 만들지 않습니다. (DB1, DB2 순서를 유지하려면 중간 빈칸을 유지하세요.)
@@ -1865,7 +1865,8 @@ applyDb();
 const dbName=()=>"DB"+(dbIdx+1);
 const needUrlMsg=()=>dbName()+" 주소(DB_URLS)를 먼저 설정해 주세요";
 const stateKey=()=>dbIdx===0?KEY:KEY+"-"+(dbIdx+1);
-const localKey=()=>KEY+"-local";\nconst stashKey=i=>i===0?KEY:KEY+"-"+(i+1);   /* 지금 선택되지 않은 DB 의 이 PC 메모 사본 보관 칸 (지금 DB 의 사본은 기존 bc9-state 에 그대로 저장) */
+const localKey=()=>KEY+"-local";
+const stashKey=i=>i===0?KEY:KEY+"-"+(i+1);   /* 지금 선택되지 않은 DB 의 이 PC 메모 사본 보관 칸 (지금 DB 의 사본은 기존 bc9-state 에 그대로 저장) */
 let gen=0,switching=false;   /* gen: DB 를 바꾸면 올라가는 번호 (바꾸기 전 DB 의 진행 중 작업을 버리기 위함) */
 const memoEl=$("memo"),mst=$("mst"),fbBtn=$("fbBtn"),dbGrp=$("dbGrp");
 /* DB_URLS 항목 수만큼 DB1~DBn 버튼을 생성합니다. YOUR-PROJECT 주소도 버튼은 만들되 아래 renderFb에서 비활성화합니다. */
