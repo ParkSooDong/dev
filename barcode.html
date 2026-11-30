@@ -58,34 +58,40 @@ button{font:inherit}
 </style>
 
 <style id="split-label-content-track-sync-fix">
-/* PC 세로 분할: 이름표와 편집 영역이 동일한 5개 grid track을 사용하도록 고정 */
+/* PC 세로 분할: 이름표 열과 편집 열을 동일한 높이의 5-track grid로 배치 */
 @media (min-width:721px) {
-  body:not(.has-max) #edwrap:not(.lh):not(.cmpm) { align-items:stretch !important; }
+  body:not(.has-max) #edwrap:not(.lh):not(.cmpm) {
+    display:grid !important; grid-template-columns:34px minmax(0,1fr) !important;
+    grid-template-rows:minmax(0,1fr) !important; align-items:stretch !important;
+    min-height:0 !important; height:100% !important; gap:6px !important;
+  }
   body:not(.has-max) #edgut {
-    display:grid !important; flex:none !important; align-self:stretch !important;
+    grid-column:1 !important; grid-row:1 !important;
+    display:grid !important; align-self:stretch !important; height:100% !important; min-height:0 !important;
     grid-template-rows:minmax(0,1fr) 10px minmax(0,8fr) 10px minmax(0,1fr) !important;
-    height:auto !important; min-height:0 !important;
+    grid-template-columns:minmax(0,1fr) !important; margin:0 !important;
   }
   body:not(.has-max) #edsplit {
-    display:grid !important; align-self:stretch !important;
+    grid-column:2 !important; grid-row:1 !important;
+    display:grid !important; align-self:stretch !important; height:100% !important; min-height:0 !important;
     grid-template-rows:minmax(0,1fr) 10px minmax(0,8fr) 10px minmax(0,1fr) !important;
-    min-height:0 !important; height:auto !important;
+    grid-template-columns:minmax(0,1fr) !important; margin:0 !important;
   }
-  body:not(.has-max) #edgut .lb.a {grid-row:1 !important;}
-  body:not(.has-max) #edgut .sp:nth-of-type(1) {grid-row:2 !important;}
-  body:not(.has-max) #edgut .lb.b {grid-row:3 !important;}
-  body:not(.has-max) #edgut .sp:nth-of-type(2) {grid-row:4 !important;}
-  body:not(.has-max) #edgut .lb.c {grid-row:5 !important;}
-  body:not(.has-max) #edsplit #memo {grid-row:1 !important;}
-  body:not(.has-max) #edsplit #spl {grid-row:2 !important;}
-  body:not(.has-max) #edsplit #memo2 {grid-row:3 !important;}
-  body:not(.has-max) #edsplit #spl2 {grid-row:4 !important;}
-  body:not(.has-max) #edsplit #memo3 {grid-row:5 !important;}
+  body:not(.has-max) #edgut .lb.a {grid-row:1 !important; grid-column:1 !important;}
+  body:not(.has-max) #edgut .sp:nth-of-type(1) {grid-row:2 !important; grid-column:1 !important;}
+  body:not(.has-max) #edgut .lb.b {grid-row:3 !important; grid-column:1 !important;}
+  body:not(.has-max) #edgut .sp:nth-of-type(2) {grid-row:4 !important; grid-column:1 !important;}
+  body:not(.has-max) #edgut .lb.c {grid-row:5 !important; grid-column:1 !important;}
+  body:not(.has-max) #edsplit #memo {grid-row:1 !important; grid-column:1 !important;}
+  body:not(.has-max) #edsplit #spl {grid-row:2 !important; grid-column:1 !important;}
+  body:not(.has-max) #edsplit #memo2 {grid-row:3 !important; grid-column:1 !important;}
+  body:not(.has-max) #edsplit #spl2 {grid-row:4 !important; grid-column:1 !important;}
+  body:not(.has-max) #edsplit #memo3 {grid-row:5 !important; grid-column:1 !important;}
   body:not(.has-max) #edgut .lb, body:not(.has-max) #edsplit>.rich {min-height:0 !important; box-sizing:border-box !important; margin:0 !important;}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001fa0820999c3d1db31681db5%26fn%3Dbarcode_label_track_aligned.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D392fc582c9486eb5068c840f3ceb15a27fb650d4513bb9f42fca231f25b7418d%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796053563569&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000005c188206bc07581cae07ad43%26fn%3Dbarcode_pc_split_alignment_reworked.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D46c50fc475926abd367ac5b1d476b372deccb132049e6e655fc10907592e9f60%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796053563569&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
 <div class="bhd"><h1>미니 <span id="kind" role="button" tabindex="0" title="클릭하면 바코드/QR 전환">바코드</span> 3×3</h1><span id="bcMsg" role="status"></span></div>
