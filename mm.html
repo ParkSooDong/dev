@@ -4083,6 +4083,7 @@ try {
 catch (e) { }
 let useFb = !!(saved && saved.fb === true);
 let dirty = !!(saved && useFb && saved.d), knownAt = (saved && useFb && +saved.at) || 0;
+let editAt = (saved && useFb && +saved.ts) || 0; // 이 PC에서 마지막으로 편집한 시각
 let ready = false, saving = false, again = false, connecting = false, firstTry = false, idleT = null, maxT = null, localT = null, savePaused = false;
 if (saved && typeof saved.memo === "string")
     memoAll.value = saved.memo;
@@ -4102,7 +4103,7 @@ function saveLocal() {
     localT = null;
     const persist = window.parent.NEWMM_SHARED_DOM.persistLocalState;
     if (useFb)
-        return persist(localStorage, stateKey(), { fb: true, memo: memoAll.value, at: knownAt, d: dirty }, true, say);
+        return persist(localStorage, stateKey(), { fb: true, memo: memoAll.value, at: knownAt, d: dirty, ts: editAt }, true, say);
     // 로컬 사용 중: 메모는 로컬 저장공간에 따로 보관하고, DB 사본에는 '로컬 사용 중' 표시만 남겨요 (DB 사본의 내용은 그대로)
     const ok = persist(localStorage, localKey(), { memo: memoAll.value }, false, say);
     let o = null;
@@ -4359,6 +4360,8 @@ async function connect() {
         if (!useFb || g !== gen)
             return;
         const local = memoAll.value, has = rt !== null;
+        const fmtT = t => t ? new Date(t).toLocaleString("ko-KR") : "기록 없음";
+        const fmtB = n => n.toLocaleString("ko-KR") + "바이트 (" + (n / 1048576).toFixed(2) + " MB)";
         if (!has) {
             if (local)
                 dirty = true;
@@ -4376,7 +4379,10 @@ async function connect() {
             memoAll.value = rt;
             knownAt = d.updatedAt;
         } // 다른 기기에서 수정됨
-        else if (confirm("DB에 저장된 메모와 이 PC의 메모가 달라요.\\n\\n[확인] DB의 메모로 바꾸기\\n[취소] 이 PC의 메모를 DB에 덮어쓰기")) {
+        else if (confirm(dbName() + "에 저장된 메모와 이 PC의 메모가 달라요.\\n\\n" +
+            "[이 PC] " + fmtB(utf8Len(local)) + " · 마지막 수정 " + fmtT(editAt) + "\\n" +
+            "[서버 " + dbName() + "] " + fmtB(utf8Len(rt)) + " · 저장 시각 " + fmtT(d.updatedAt) + "\\n\\n" +
+            "[확인] " + dbName() + "의 메모로 바꾸기\\n[취소] 이 PC의 메모를 " + dbName() + "에 덮어쓰기")) {
             memoAll.value = rt;
             knownAt = d.updatedAt;
             dirty = false;
@@ -4435,6 +4441,7 @@ function setFb(on) {
     memoAll.value = ds && typeof ds.memo === "string" ? ds.memo : "";
     knownAt = (ds && +ds.at) || 0;
     dirty = !!(ds && ds.d);
+    editAt = (ds && +ds.ts) || 0;
     saveLocal();
     if (!dbSet) {
         say(needUrlMsg(), "err");
@@ -4539,6 +4546,7 @@ async function switchDb(i) {
         memoAll.value = s && typeof s.memo === "string" ? s.memo : ""; // 선택한 DB 의 이 PC 사본 (처음 쓰는 DB 면 빈 메모)
         knownAt = (s && +s.at) || 0;
         dirty = !!(s && s.d);
+        editAt = (s && +s.ts) || 0;
         renderFb();
         saveLocal();
         say(dbName() + " 불러오는 중…");
@@ -4594,6 +4602,7 @@ async function saveOnceFromShortcut() {
 onEd("input", () => {
     if (useFb) {
         dirty = true;
+        editAt = Date.now();
         if (ready) {
             say(savePaused ? "자동 저장 일시정지 · Ctrl+S로 지금 저장" : saving ? "저장 중… (이후 변경은 이어서 저장해요)" : "저장 대기 중…");
             schedule();
