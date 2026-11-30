@@ -56,7 +56,7 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000e45482118d7027bae83aa38d%26fn%3Dbarcode_mobile_layout_reset_fixed%25281%2529.html%26cd%3Dattachment%26ts%3D498902%26p%3Dfs%26cid%3D1%26sig%3D15aa8238d48fbde73f71185782aa420dfa02e7f1fd415bf74feb1857e5ae12d0%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000ef108211814a14eef19752a3%26fn%3Dbarcode_mobile_3row_and_pc3col_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3Db06a9278752e0ba255219dfbbd34f116108323ed73ce65da5c4ddd8f3c91e3f5%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -167,7 +167,7 @@ const memoAll = {
     const layH = gid("layH"), layV = gid("layV");
     const MP = !!mp, EQ = [100 / 3, 100 / 3, 100 / 3];
     /* 기본 비율: memo 파일은 세로 10:80:10(1:8:1) / barcode 파일은 세로 60:20:20(6:2:2), 가로 균등 */
-    const DEFV = MP ? EQ : [10, 80, 10], DEFH = MP ? EQ : [35, 35, 30], KP = "memo-lay2-";
+    const DEFV = MP ? EQ : [10, 80, 10], DEFH = EQ.slice(), KP = "memo-lay2-";
     const ctx = () => mp ? (mp.classList.contains("max") ? "x" : "n") : "m"; // m: memo 파일 / n: barcode 세 줄 모드 / x: barcode 확대
     const scope = () => { try {
         return useFb ? "d" + (dbIdx + 1) : "pc";
@@ -229,7 +229,7 @@ const memoAll = {
     };
     window.refreshSplit = apply;
     window.clearLayoutPrefs = () => { try {
-        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = MP ? /-[nx]$/ : /-m$/;
+        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = MP ? /-[nx]$/ : /-[nx]$/;
         for (let i = 0; i \u003c localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && k.indexOf(KP) === 0 && re.test(k))
@@ -1063,11 +1063,11 @@ document.getElementById("resetAll").addEventListener("click", () => {
         localStorage.removeItem("memo-split");
         localStorage.removeItem("newmm-view");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
-        /* reset: 분할 상태를 모든 PC/DB/화면모드별 저장 키에서 제거 */
-        const layoutKeys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k && k.startsWith("memo-lay2-")) layoutKeys.push(k);}
-        layoutKeys.forEach(k=>localStorage.removeItem(k));
-        /* 바코드 기본 화면: 가로 3열, 35:35:30 */
-        localStorage.setItem("memo-lay2-pc-m", JSON.stringify({m:"h",V:[10,80,10],H:[35,35,30]}));
+        /* reset the barcode normal view to equal horizontal 3 columns */
+        localStorage.setItem("memo-lay2-pc-n", JSON.stringify({m:"h",V:[10,80,10],H:[33.333333,33.333333,33.333333] }));
+        /* Barcode: clear all saved normal/max layout variants so the 3-column default can take effect */
+        const barcodeLayoutKeys=[]; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k && k.startsWith("memo-lay2-") && /-(n|x)$/.test(k)) barcodeLayoutKeys.push(k);}
+        barcodeLayoutKeys.forEach(k=>localStorage.removeItem(k));
     }
     catch (e) { }
     saveLocal();
@@ -11099,20 +11099,24 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
       `;
             html = html.replace('</head>', `<style id="newmm-db-slot-css">${slotCss}</style></head>`);
         }
-        /* 모바일 편집부: 버튼과 입력 영역의 겹침 방지, 제목표/입력 영역의 정렬, 공통 스크롤 */
-        html = html.replace('</head>', `<style id="barcode-mobile-editor-fix">
-          #edwrap { min-width:0; min-height:0; }
-          #edgut, #edgut .lb { position:relative; z-index:4; pointer-events:auto; touch-action:manipulation; }
-          #edgut button, #tbar button, .tb button, .fbar button, header button, #resetAll, #tmBtn { pointer-events:auto; touch-action:manipulation; }
-          #edsplit { position:relative; z-index:1; min-width:0; min-height:0; }
+        /* Mobile layout: keep A/B/C labels aligned with their own editors, stack three usable editor rows, and preserve a single scroll container. */
+        html = html.replace('</head>', `<style id="barcode-mobile-three-row-layout">
           @media (max-width:720px) {
-            #edwrap { flex-direction:column; gap:4px; overflow:hidden; }
-            #edwrap.lh .edgut { display:grid; grid-template-columns:minmax(0,1fr) 0 minmax(0,1fr) 0 minmax(0,1fr)!important; grid-auto-flow:column; width:100%; height:auto; min-height:30px; gap:2px; }
-            #edwrap.lh .edgut .sp { display:none; }
-            #edwrap.lh .edgut .lb { min-height:28px; width:100%; }
-            #edsplit { overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
-            #edsplit > .rich { min-width:0; min-height:120px; overflow:visible!important; height:auto; }
-            #edgut, #edsplit, #edgut * { transform:none; }
+            html, body { height:100%; min-height:100%; overflow:hidden; }
+            body { min-height:0; }
+            #edwrap:not(.cmpm) { display:grid !important; grid-template-columns:42px minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) !important; min-height:0 !important; height:100% !important; width:100% !important; overflow:hidden !important; gap:4px !important; }
+            #edgut { grid-column:1 !important; grid-row:1 !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr) !important; align-self:stretch !important; width:42px !important; height:100% !important; min-height:0 !important; overflow:hidden !important; position:relative !important; z-index:5 !important; pointer-events:auto !important; }
+            #edgut .lb { display:flex !important; grid-column:1 !important; width:100% !important; height:auto !important; min-height:0 !important; align-items:center !important; justify-content:center !important; writing-mode:horizontal-tb !important; pointer-events:auto !important; touch-action:manipulation !important; }
+            #edgut .lb.a { grid-row:1 !important; } #edgut .sp:nth-of-type(1) { grid-row:2 !important; display:block !important; }
+            #edgut .lb.b { grid-row:3 !important; } #edgut .sp:nth-of-type(2) { grid-row:4 !important; display:block !important; }
+            #edgut .lb.c { grid-row:5 !important; }
+            #edsplit { grid-column:2 !important; grid-row:1 !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; grid-template-rows:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr) !important; width:100% !important; height:100% !important; min-width:0 !important; min-height:0 !important; max-height:100% !important; overflow:auto !important; overscroll-behavior:contain !important; scrollbar-gutter:stable !important; position:relative !important; z-index:1 !important; }
+            #edsplit > .rich { grid-column:1 !important; min-width:0 !important; min-height:90px !important; height:auto !important; max-height:none !important; overflow:visible !important; position:relative !important; }
+            #memo { grid-row:1 !important; } #spl { grid-row:2 !important; display:block !important; }
+            #memo2 { grid-row:3 !important; } #spl2 { grid-row:4 !important; display:block !important; }
+            #memo3 { grid-row:5 !important; }
+            #edsplit .splitter { width:100% !important; height:6px !important; cursor:row-resize !important; touch-action:none !important; }
+            #edgut, #edgut *, #tbar, #tbar *, header, header *, #resetAll, #tmBtn { pointer-events:auto !important; }
           }
         </style></head>`);
         return html;
