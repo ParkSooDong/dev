@@ -56,8 +56,8 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000006208211884b8077561daf32%26fn%3Dbarcode_mobile_spacing_pc_alignment_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D04e3aaa4ad775c9ae461aca145e783f0b5bb326fe2ce570bca39d35eb3e759ac%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796048161435&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000021808211b4c2186cc41ac583%26fn%3Dbarcode_pc_vertical_split_alignment_fixed.html%26cd%3Dattachment%26ts%3D498903%26p%3Dfs%26cid%3D1%26sig%3D909e7b419fdce4c6f0607fcaa14ed6c9f0bd4e1a4439d7f88b0d04d45b5030d2%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796051677238&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
 <div class="bhd"><h1>미니 <span id="kind" role="button" tabindex="0" title="클릭하면 바코드/QR 전환">바코드</span> 3×3</h1><span id="bcMsg" role="status"></span></div>
@@ -220,8 +220,8 @@ const memoAll = {
         wrap.classList.toggle("lh", m === "h");
         box.style.gridTemplateRows = m === "v" ? trk(a, 0) : "minmax(0,1fr)";
         box.style.gridTemplateColumns = m === "h" ? trk(a, 0) : "minmax(0,1fr)";
-        gut.style.gridTemplateRows = m === "v" ? trk(a, 28) : "minmax(0,1fr)"; // 이름표: 영역이 0 이어도 보이도록 최소 28px
-        gut.style.gridTemplateColumns = m === "h" ? trk(a, 28) : "minmax(0,1fr)";
+        gut.style.gridTemplateRows = m === "v" ? trk(a, 0) : "minmax(0,1fr)"; // 이름표와 편집 영역은 같은 grid track 비율/최소값을 사용해 정렬을 일치시킴
+        gut.style.gridTemplateColumns = m === "h" ? trk(a, 0) : "minmax(0,1fr)";
         a.forEach((x, i) => wrap.classList.toggle("c" + (i + 1), x === 0)); // 0 이면 접힌 쪽을 완전히 숨김
         const big = m === "v" ? a.indexOf(Math.max(...a)) : -1; // (barcode 확대 전, 세로 분할) 가장 큰 쪽 메모를 보여줌
         [0, 1, 2].forEach(i => wrap.classList.toggle("big" + i, i === big));
@@ -11131,6 +11131,13 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
           }
           @media (min-width:721px) {
             #edgut .lb, #edsplit > .rich { box-sizing:border-box !important; }
+          }
+        </style></head>`);
+
+        html = html.replace('</head>', `<style id="split-label-track-alignment-fix">
+          @media (min-width:721px) {
+            #edgut { align-items:stretch !important; }
+            #edgut .lb { min-width:0 !important; min-height:0 !important; margin:0 !important; box-sizing:border-box !important; }
           }
         </style></head>`);
         return html;
