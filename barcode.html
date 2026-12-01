@@ -444,7 +444,7 @@ const memoAll = {
             if (!p || p === window || !p.__BC_FIT__ || isMax() || compare())
                 return;
             const top = wrap.getBoundingClientRect().top + (document.scrollingElement || document.documentElement).scrollTop;
-            p.__BC_FIT__(Math.ceil(top + (mode() === "v" ? 240 : 26 + 6 + 150) + 24));
+            p.__BC_FIT__(Math.ceil(top + 240 + 24)); /* 가로/세로 어느 쪽이든 같은 높이로 → 분할을 바꿀 때 화면이 밀리지 않아요 */
         }
         catch (e) { }
     };
