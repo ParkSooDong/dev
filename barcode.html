@@ -72,10 +72,15 @@ button{font:inherit}
 #dcGo{flex:1;font:inherit;font-size:15px;font-weight:700;padding:8px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 #dcBox .dcres{border:1.5px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.45}
 #dcBox .dcres b,#dcBox .dchh b{display:block;font-size:12px;color:var(--mute);font-weight:700}
+#dcRes span{white-space:pre-line}
 #dcBox .dcmsg{color:var(--mute);font-size:14px}
+#dcBox{gap:8px;padding:12px}#dcBody{gap:7px}#dcBox .dcg,#dcBox .dcp{padding:6px 10px;gap:4px}#dcBox .dcd input,#dcBox .dcp input{padding:4px 9px}#dcGo{padding:6px;font-size:14px}#dcBox .dcres{font-size:13.5px;line-height:1.4;gap:6px;padding:6px 10px}#dcHist button{font-size:12px;padding:3px 8px;line-height:1.3}
 #dcBox .dcerr{color:var(--err);font-size:14px}
 #dcBox .dchh{flex:none;display:flex;flex-direction:column;gap:4px;border-top:1.5px solid var(--line);padding-top:8px}
 #dcBox .dchh .dcht{display:flex;align-items:center;justify-content:space-between}
+#dcBox .dchh .dcht{gap:8px;flex-wrap:wrap}
+#dcBox .dcn{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);margin-right:auto}
+#dcBox #dcN{width:auto;font-size:12px;padding:2px 4px;border-radius:6px}
 #dcClr{font:inherit;font-size:12px;border:0;background:none;color:var(--mute);cursor:pointer;text-decoration:underline}
 #dcHist{display:flex;flex-direction:column;gap:4px}
 #dcHist button{font:inherit;text-align:left;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:4px 8px;cursor:pointer;font-size:12.5px;line-height:1.4}
@@ -11514,7 +11519,7 @@ $("f").addEventListener("change",saveState);
 /* 메모 화면(iframe)을 확대하면 iframe 칸을 화면 전체로 넓혀요 */
 /* [기본값으로 초기화]: 바코드 설정(작업자·사업장·년도·모드·저장 형식·바코드/QR·1~9번 값)을 처음 상태로 */
 window.__BC_RESET__=function(){
-  try{localStorage.removeItem(SKEY);localStorage.removeItem("bc-datecalc-hist")}catch(e){}
+  try{localStorage.removeItem(SKEY);localStorage.removeItem("bc-datecalc-hist");localStorage.removeItem("bc-datecalc-n");window.dispatchEvent(new Event("bc-datecalc-reset"))}catch(e){}
   kind="barcode";setKind();
   $("w").value=$("w").defaultValue;$("s").value=$("s").defaultValue;
   yEdited=false;$("y").value=new Date().getFullYear();
@@ -11538,7 +11543,7 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
 /* 날짜 계산기: ① 기준일 + 기간 → 과거·미래 날짜  ② 기준일 + 목표일 → 과거/미래까지의 기간. 최근 조회 5개는 아래에 계속 보여요 */
 (function(){
   const $=id=>document.getElementById(id);
-  const WD=["일","월","화","수","목","금","토"], HK="bc-datecalc-hist", DAY=864e5;
+  const WD=["일","월","화","수","목","금","토"], HK="bc-datecalc-hist", NK="bc-datecalc-n", DEFN=3, MAXN=10, DAY=864e5;
   const CF=new Intl.DateTimeFormat("en-u-ca-chinese",{timeZone:"UTC",year:"numeric",month:"numeric",day:"numeric"});
   const U=(y,m,d)=>new Date(Date.UTC(y,m-1,d));
   const lunarOf=d=>{const o={};CF.formatToParts(d).forEach(x=>o[x.type]=x.value);
@@ -11588,8 +11593,8 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
    +'<div id="dcTW" hidden>'+grp("t","목표일")+'</div>'
    +'<div class="dcgo"><button id="dcGo" type="button">계산</button></div>'
    +'<div class="dcres" id="dcRes" aria-live="polite"></div></div>'
-   +'<div class="dchh"><div class="dcht"><b>최근 조회 (최대 5개)</b><button id="dcClr" type="button">기록 지우기</button></div><div id="dcHist"></div></div>'
-   +'<p class="dcnote">이 계산기는 소비기한 계산, 사귄 날 계산, 태어난 날 계산에 편합니다.</p></div>';
+   +'<div class="dchh"><div class="dcht"><b>최근 조회</b><label class="dcn"><select id="dcN"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select>개 표시</label><button id="dcClr" type="button">계산 이력 삭제</button></div><div id="dcHist"></div></div>'
+   +'<p class="dcnote">이 계산기는 소비기한 계산, 사귄 날 계산, 태어난 날 계산에 편합니다.<br>조회 이력과 표시 개수는 이 PC의 이 브라우저에만 저장되며, [기본값으로 초기화] 또는 [계산 이력 삭제]를 하기 전까지 유지됩니다.</p></div>';
   document.body.appendChild(bg);
 
   const radio=n=>document.querySelector('input[name="'+n+'"]:checked').value;
@@ -11617,21 +11622,27 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
       const p=parsePeriod($("dcP").value);
       if(p===null)return msg("dcmsg","기간을 입력하세요. (예: 3년, 6개월, 4주, 1일)");
       if(p===false)return msg("dcerr","기간은 '3년', '6개월', '4주', '1일', '1년 6개월'처럼 숫자와 한글 단위로 입력하세요.");
-      const pt=$("dcP").value.trim(),past=shift(B.date,p,-1),fut=shift(B.date,p,1);
+      const pt=$("dcP").value.trim(),zero=!(p.y||p.mo||p.d),
+        pastH=shift(B.date,p,-1),futH=shift(B.date,p,1), // 한편넣기: 기준일은 세지 않음
+        pastY=zero?pastH:new Date(pastH.getTime()+DAY),futY=zero?futH:new Date(futH.getTime()-DAY); // 양편넣기: 기준일도 1일로 셈
       st.p=$("dcP").value;
-      rows=[["기준일",both(B.date)],["과거 ("+pt+" 전)",both(past)],["미래 ("+pt+" 후)",both(fut)]];
+      rows=[["기준일",both(B.date)],
+        ["과거 ("+pt+" 전)","한편넣기  "+both(pastH)+"\n양편넣기  "+both(pastY)],
+        ["미래 ("+pt+" 후)","한편넣기  "+both(futH)+"\n양편넣기  "+both(futY)]];
       inp="기준 "+inText(B)+" · "+pt;
-      last={st,inp,out:["과거 "+shortB(past),"미래 "+shortB(fut)]};
+      last={st,inp,out:["과거 한편 "+shortS(pastH)+" / 양편 "+shortS(pastY),"미래 한편 "+shortS(futH)+" / 양편 "+shortS(futY)]};
     }else{
       const T=readDate("t");
       if(T.empty)return msg("dcmsg","목표일(년·월·일)을 입력하세요.");
       if(T.err)return msg("dcerr","목표일: "+T.err);
       st.t=T.st;
-      const diff=Math.round((T.date-B.date)/DAY),tot=Math.abs(diff).toLocaleString("ko-KR");
-      let line,short;
-      if(diff===0){line="같은 날이에요 (0일)";short="같은 날"}
-      else{const pr=periodText(diff<0?between(T.date,B.date):between(B.date,T.date));
-        line=pr+" (총 "+tot+"일 "+(diff<0?"전":"후")+")";short=(diff<0?"과거까지 ":"미래까지 ")+pr+" · 총 "+tot+"일"}
+      const diff=Math.round((T.date-B.date)/DAY),E=diff<0?T.date:B.date,L=diff<0?B.date:T.date;
+      const fn=inc=>{ // inc=false: 한편넣기, true: 양편넣기(양끝 날짜를 모두 셈)
+        if(diff===0)return inc?"1일 (같은 날 포함)":"같은 날 (0일)";
+        const pr=periodText(between(E,new Date(L.getTime()+(inc?DAY:0)))),tot=(Math.abs(diff)+(inc?1:0)).toLocaleString("ko-KR");
+        return pr+" (총 "+tot+"일 "+(diff<0?"전":"후")+")"};
+      const line="한편넣기  "+fn(false)+"\n양편넣기  "+fn(true),
+        short=(diff<0?"과거까지 ":diff>0?"미래까지 ":"")+"한편 "+fn(false)+" / 양편 "+fn(true);
       rows=[["기준일",both(B.date)],["목표일",both(T.date)],[diff<0?"과거까지의 기간 (목표일이 기준일보다 앞)":diff>0?"미래까지의 기간 (목표일이 기준일보다 뒤)":"기간",line]];
       inp="기준 "+inText(B)+" → 목표 "+inText(T);
       last={st,inp,out:[short]};
@@ -11641,13 +11652,14 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
       b.textContent=k;s.textContent=v;w.append(b,s);res.appendChild(w)});
   };
 
-  const loadH=()=>{try{const a=JSON.parse(localStorage.getItem(HK)||"[]");return Array.isArray(a)?a.slice(0,5):[]}catch(e){return []}};
-  const saveH=a=>{try{localStorage.setItem(HK,JSON.stringify(a.slice(0,5)))}catch(e){}};
-  const renderH=()=>{const box=$("dcHist"),a=loadH();box.innerHTML="";
+  const loadH=()=>{try{const a=JSON.parse(localStorage.getItem(HK)||"[]");return Array.isArray(a)?a.slice(0,MAXN):[]}catch(e){return []}};
+  const saveH=a=>{try{localStorage.setItem(HK,JSON.stringify(a.slice(0,MAXN)))}catch(e){}};
+  const getN=()=>{try{const n=+localStorage.getItem(NK);return[1,3,5,10].indexOf(n)>=0?n:DEFN}catch(e){return DEFN}};
+  const renderH=()=>{const box=$("dcHist"),a=loadH().slice(0,getN());$("dcN").value=String(getN());box.innerHTML="";
     if(!a.length){const s=document.createElement("span");s.className="dcmsg";s.textContent="아직 조회 기록이 없어요. 계산 버튼(또는 Enter)을 누르면 저장돼요.";box.appendChild(s);return}
     a.forEach((h,i)=>{const b=document.createElement("button");b.type="button";b.dataset.i=i;
-      const l1=document.createElement("div"),l2=document.createElement("div");l1.className="hi";l1.textContent=h.inp;l2.textContent=h.out.join("  /  ");
-      b.append(l1,l2);box.appendChild(b)})};
+      const l1=document.createElement("div");l1.className="hi";l1.textContent=h.inp;b.appendChild(l1);
+      h.out.forEach(x=>{const l=document.createElement("div");l.textContent=x;b.appendChild(l)});box.appendChild(b)})};
   const setDate=(k,s)=>{$(k+"Y").value=s.y;$(k+"M").value=s.m;$(k+"D").value=s.d;
     document.querySelector('input[name="'+k+'Cal"][value="'+s.cal+'"]').checked=true;$(k+"Leap").checked=!!s.leap};
   const restore=st=>{document.querySelector('input[name="dcMode"][value="'+st.mode+'"]').checked=true;
@@ -11663,6 +11675,8 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
   $("dcX").addEventListener("click",close);
   $("dcGo").addEventListener("click",commit);
   $("dcClr").addEventListener("click",()=>{saveH([]);renderH()});
+  $("dcN").addEventListener("change",()=>{try{localStorage.setItem(NK,$("dcN").value)}catch(e){}renderH()});
+  window.addEventListener("bc-datecalc-reset",renderH);
   $("dcHist").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const h=loadH()[+b.dataset.i];if(h)restore(h.st)});
   bg.addEventListener("mousedown",e=>{if(e.target===bg)close()});
   window.addEventListener("keydown",e=>{
