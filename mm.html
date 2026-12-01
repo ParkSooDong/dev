@@ -626,11 +626,38 @@ const AREA_NM = ["가", "나", "다"];
         return openOpenShared(fname, parts, "저장된 영역 그대로 (가는 가에, 나는 나에, 다는 다에)");
     }
 })(); /* NEWMM_SHARED_CODE:maxElements */
+function syncMaxHeaderSpace() {
+    if (!pane.classList.contains("max"))
+        return;
+    const header = document.querySelector("body > header");
+    if (!header)
+        return;
+    // 확대하면 DB/저장 상태 헤더가 화면 위에 고정되어 메모를 덮어요. 브라우저(Edge/Whale 등)마다 헤더 높이가 달라질 수 있으니
+    // 고정 헤더의 실제 높이만큼 메모 패널 상단 공간을 확보해 툴바 1행이 가려지지 않게 합니다.
+    const headerRect = header.getBoundingClientRect();
+    const paneRect = pane.getBoundingClientRect();
+    const topSpace = Math.max(54, Math.ceil(headerRect.bottom - paneRect.top + 12));
+    pane.style.paddingTop = topSpace + "px";
+}
 function setMax(on) {
     pane.classList.toggle("max", on);
     document.body.classList.toggle("has-max", on);
+    if (on)
+        syncMaxHeaderSpace();
+    else
+        pane.style.paddingTop = "";
     ex.textContent = on ? "✕" : "⤢";
     ex.setAttribute("aria-label", on ? "축소" : "확대");
+    if (on)
+        requestAnimationFrame(syncMaxHeaderSpace); // 확대 직후 레이아웃이 끝난 뒤 한 번 더 맞춰요 (Whale 등)
+}
+// 확대 상태에서 창 크기 변경·헤더 줄바꿈·저장 상태 글자 변화가 있어도 겹침을 다시 계산합니다.
+window.addEventListener("resize", syncMaxHeaderSpace, { passive: true });
+window.addEventListener("orientationchange", () => requestAnimationFrame(syncMaxHeaderSpace), { passive: true });
+if (window.ResizeObserver) {
+    const maxHeader = document.querySelector("body > header");
+    if (maxHeader)
+        new ResizeObserver(syncMaxHeaderSpace).observe(maxHeader);
 } /* NEWMM_SHARED_CODE:maxClick */ // (포커스 유지는 툴바의 mousedown 처리가 담당)
 document.addEventListener("keydown", e => {
     if (e.key !== "Escape")
