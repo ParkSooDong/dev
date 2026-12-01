@@ -64,6 +64,7 @@ button{font:inherit}
 #dcBox .dcr label{flex-direction:row;align-items:center;gap:5px;color:var(--ink);font-size:14px}
 #dcBox .dcr input{width:auto}
 #dcBox .dcl{font-size:13px;color:var(--mute);min-width:44px}
+#dcBox .dcnow{font:inherit;font-size:12px;margin-left:auto;padding:2px 9px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}#dcBox .dcnow:active{background:var(--line)}
 #dcBox .dcg{display:flex;flex-direction:column;gap:6px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
 #dcBox .dcd{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
 #dcBox .dcd label,#dcBox .dcp{font-size:12px;color:var(--mute)}
@@ -11540,12 +11541,15 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
 })();
 </script>
 <script>
-/* 날짜 계산기: ① 기준일 + 기간 → 과거·미래 날짜  ② 기준일 + 목표일 → 과거/미래까지의 기간. 최근 조회 5개는 아래에 계속 보여요 */
+/* 날짜 계산기: ① 기준일시 + 기간 → 과거·미래 일시  ② 기준일시 + 목표일시 → 과거/미래까지의 기간. 최근 조회는 아래에 계속 보여요
+   시각(시·분·초)은 24시간제이고, 계산기를 열 때마다 기본값은 현재 시각이에요. 시각을 고쳐 쓰면 계산 이력에 함께 남고, 이력을 누르면 그 시각이 다시 들어가요.
+   과거·미래 모두 화면에 표시된 기준일시(날짜+시각)를 같은 기준점으로 삼아 계산해요. */
 (function(){
   const $=id=>document.getElementById(id);
   const WD=["일","월","화","수","목","금","토"], HK="bc-datecalc-hist", NK="bc-datecalc-n", DEFN=3, MAXN=10, DAY=864e5;
   const CF=new Intl.DateTimeFormat("en-u-ca-chinese",{timeZone:"UTC",year:"numeric",month:"numeric",day:"numeric"});
   const U=(y,m,d)=>new Date(Date.UTC(y,m-1,d));
+  const dayOf=d=>new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));
   const lunarOf=d=>{const o={};CF.formatToParts(d).forEach(x=>o[x.type]=x.value);
     return {y:+o.relatedYear,m:parseInt(o.month,10),leap:/bis/.test(o.month),d:+o.day}};
   const lunarToSolar=(y,m,leap,d)=>{const end=U(y+1,3,1);
@@ -11555,33 +11559,42 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
   const fmtS=d=>d.getUTCFullYear()+"년 "+(d.getUTCMonth()+1)+"월 "+d.getUTCDate()+"일("+WD[d.getUTCDay()]+")";
   const fmtL=d=>{const l=lunarOf(d);return "음력 "+l.y+"년 "+(l.leap?"윤":"")+l.m+"월 "+l.d+"일"};
   const both=d=>fmtS(d)+" ("+fmtL(d)+")";
+  const p2=n=>(n<10?"0":"")+n, hms=d=>p2(d.getUTCHours())+":"+p2(d.getUTCMinutes())+":"+p2(d.getUTCSeconds());
+  const bothT=d=>both(d)+" "+hms(d);
   const shortS=d=>d.getUTCFullYear()+"."+(d.getUTCMonth()+1)+"."+d.getUTCDate()+"("+WD[d.getUTCDay()]+")";
   const shortL=d=>{const l=lunarOf(d);return "음 "+l.y+"."+(l.leap?"윤":"")+l.m+"."+l.d};
   const shortB=d=>shortS(d)+" ("+shortL(d)+")";
-  const parsePeriod=s=>{const str=s.replace(/\s+/g,"");if(!str)return null;
-    const re=/(\d+)(개월|주일|년|달|월|주|일)/g;let m,used=0,y=0,mo=0,dd=0;
+  const parsePeriod=s=>{const str=s.replace(/[\s,，]+/g,"");if(!str)return null;
+    const re=/(\d+)(개월|주일|시간|년|달|월|주|일|분|초)/g;let m,used=0,y=0,mo=0,dd=0,h=0,mi=0,sc=0;
     while((m=re.exec(str))){if(m.index!==used)return false;used=re.lastIndex;const n=+m[1];
       if(m[2]==="년")y+=n;else if(m[2]==="개월"||m[2]==="달"||m[2]==="월")mo+=n;
-      else if(m[2]==="주"||m[2]==="주일")dd+=n*7;else dd+=n}
-    return used===str.length&&used>0?{y,mo,d:dd}:false};
-  const shift=(base,p,sign)=>{let y=base.getUTCFullYear(),mo=base.getUTCMonth()+sign*(p.y*12+p.mo),day=base.getUTCDate();
+      else if(m[2]==="주"||m[2]==="주일")dd+=n*7;else if(m[2]==="시간")h+=n;else if(m[2]==="분")mi+=n;else if(m[2]==="초")sc+=n;else dd+=n}
+    return used===str.length&&used>0?{y,mo,d:dd,h,mi,s:sc}:false};
+  /* 년·개월·일만 달력으로 옮기고, 기준의 시각(시·분·초)은 그대로 유지해요 */
+  const shift=(base,p,sign)=>{let y=base.getUTCFullYear(),mo=base.getUTCMonth()+sign*(p.y*12+p.mo),day=base.getUTCDate(),
+      tod=base.getTime()-Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),base.getUTCDate());
     y+=Math.floor(mo/12);mo=((mo%12)+12)%12;
     const last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
-    return new Date(Date.UTC(y,mo,Math.min(day,last))+sign*p.d*DAY)};
-  const between=(a,b)=>{ // a<=b : a + N년 M개월 K일 = b
+    return new Date(Date.UTC(y,mo,Math.min(day,last))+tod+sign*p.d*DAY)};
+  const between=(a,b)=>{ // a<=b : a + N년 M개월 K일 H시간 MI분 S초 = b (시각 포함)
     let months=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth();
     if(shift(a,{y:0,mo:months,d:0},1)>b)months--;
-    const days=Math.round((b-shift(a,{y:0,mo:months,d:0},1))/DAY);
-    return {y:Math.floor(months/12),mo:months%12,d:days}};
-  const periodText=p=>[p.y&&p.y+"년",p.mo&&p.mo+"개월",p.d&&p.d+"일"].filter(Boolean).join(" ")||"0일";
+    const rest=b-shift(a,{y:0,mo:months,d:0},1),days=Math.floor(rest/DAY),r=rest-days*DAY;
+    return {y:Math.floor(months/12),mo:months%12,d:days,h:Math.floor(r/36e5),mi:Math.floor((r%36e5)/6e4),s:Math.round((r%6e4)/1e3)}};
+  const periodText=p=>[p.y&&p.y+"년",p.mo&&p.mo+"개월",p.d&&p.d+"일",p.h&&p.h+"시간",p.mi&&p.mi+"분",p.s&&p.s+"초"].filter(Boolean).join(" ")||"0일";
+  const totalText=am=>[Math.floor(am/DAY)&&Math.floor(am/DAY).toLocaleString("ko-KR")+"일",Math.floor((am%DAY)/36e5)&&Math.floor((am%DAY)/36e5)+"시간",Math.floor((am%36e5)/6e4)&&Math.floor((am%36e5)/6e4)+"분",Math.round((am%6e4)/1e3)&&Math.round((am%6e4)/1e3)+"초"].filter(Boolean).join(" ")||"0초";
 
   const grp=(k,title)=>'<div class="dcg"><div class="dcr"><b class="dcl">'+title+'</b>'
    +'<label><input type="radio" name="'+k+'Cal" value="s" checked>양력</label>'
    +'<label><input type="radio" name="'+k+'Cal" value="l">음력</label>'
-   +'<label id="'+k+'LeapL" hidden><input type="checkbox" id="'+k+'Leap">윤달</label></div>'
+   +'<label id="'+k+'LeapL" hidden><input type="checkbox" id="'+k+'Leap">윤달</label>'
+   +'<button type="button" class="dcnow" id="'+k+'Now" title="시각을 지금 시각으로 되돌려요">현재 시각</button></div>'
    +'<div class="dcd"><label>년<input id="'+k+'Y" inputmode="numeric" maxlength="4" autocomplete="off"></label>'
    +'<label>월<input id="'+k+'M" inputmode="numeric" maxlength="2" autocomplete="off"></label>'
-   +'<label>일<input id="'+k+'D" inputmode="numeric" maxlength="2" autocomplete="off"></label></div></div>';
+   +'<label>일<input id="'+k+'D" inputmode="numeric" maxlength="2" autocomplete="off"></label></div>'
+   +'<div class="dcd"><label>시 (24시간제, 0~23)<input id="'+k+'Hr" inputmode="numeric" maxlength="2" autocomplete="off"></label>'
+   +'<label>분<input id="'+k+'Mn" inputmode="numeric" maxlength="2" autocomplete="off"></label>'
+   +'<label>초<input id="'+k+'Sc" inputmode="numeric" maxlength="2" autocomplete="off"></label></div></div>';
   const bg=document.createElement("div");bg.id="dcBg";bg.hidden=true;
   bg.innerHTML='<div id="dcBox" role="dialog" aria-modal="true" aria-labelledby="dcT">'
    +'<div class="dch"><h2 id="dcT">날짜 계산기</h2><button id="dcX" type="button" aria-label="닫기">✕</button></div>'
@@ -11589,12 +11602,12 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
    +'<div class="dcr"><label><input type="radio" name="dcMode" value="p" checked>기준일 + 기간</label>'
    +'<label><input type="radio" name="dcMode" value="t">기준일 + 목표일</label></div>'
    +grp("b","기준일")
-   +'<label class="dcp" id="dcPW">기간<input id="dcP" placeholder="예: 3년, 6개월, 4주, 1일" autocomplete="off"></label>'
+   +'<label class="dcp" id="dcPW">기간<input id="dcP" placeholder="예: 3년, 6개월, 4주, 1일, 1시간, 30분, 50초" autocomplete="off"></label>'
    +'<div id="dcTW" hidden>'+grp("t","목표일")+'</div>'
    +'<div class="dcgo"><button id="dcGo" type="button">계산</button></div>'
    +'<div class="dcres" id="dcRes" aria-live="polite"></div></div>'
    +'<div class="dchh"><div class="dcht"><b>최근 조회</b><label class="dcn"><select id="dcN"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select>개 표시</label><button id="dcClr" type="button">계산 이력 삭제</button></div><div id="dcHist"></div></div>'
-   +'<p class="dcnote">이 계산기는 소비기한 계산, 사귄 날 계산, 태어난 날 계산에 편합니다.<br>조회 이력과 표시 개수는 이 PC의 이 브라우저에만 저장되며, [기본값으로 초기화] 또는 [계산 이력 삭제]를 하기 전까지 유지됩니다.</p></div>';
+   +'<p class="dcnote">이 계산기는 소비기한 계산, 사귄 날 계산, 태어난 날 계산에 편합니다.<br>시각은 24시간제이며, 열 때마다 현재 시각이 기본값입니다. 과거·미래 모두 화면에 표시된 기준 시각을 같은 기준점으로 계산합니다.<br>조회 이력(입력한 시각 포함)과 표시 개수는 이 PC의 이 브라우저에만 저장되며, [기본값으로 초기화] 또는 [계산 이력 삭제]를 하기 전까지 유지됩니다.</p></div>';
   document.body.appendChild(bg);
 
   const radio=n=>document.querySelector('input[name="'+n+'"]:checked').value;
@@ -11608,7 +11621,21 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
       return s?{date:s,st}:{err:"존재하지 않는 음력 날짜예요."+(leap?" (그 해에 해당 윤달이 없을 수 있어요)":"")}}
     const s=U(y,m,d);
     return (m<1||m>12||s.getUTCMonth()!==m-1||s.getUTCDate()!==d)?{err:"존재하지 않는 양력 날짜예요."}:{date:s,st}};
-  const inText=(r,k)=>(r.st.cal==="l"?"음력 ":"")+r.st.y+"."+r.st.m+"."+r.st.d+(r.st.leap?" 윤달":"");
+  /* 시각(24시간제): 빈 칸은 0으로 보고, 24:00:00은 다음날 0시로 받아요 → {ms(0시부터의 밀리초), st} 또는 {err} */
+  const readTime=k=>{
+    const hs=$(k+"Hr").value.trim(),is=$(k+"Mn").value.trim(),ss=$(k+"Sc").value.trim(),st={h:hs,mi:is,s:ss};
+    if(![hs,is,ss].every(v=>v===""||/^\d{1,2}$/.test(v)))return {err:"시각은 숫자(시·분·초)로 입력하세요."};
+    const h=+hs,mi=+is,s=+ss;
+    if(h===24&&mi===0&&s===0)return {ms:DAY,st};
+    if(h>23)return {err:"시는 0~23 사이로 입력하세요. (24시간제, 24:00:00은 다음날 0시)"};
+    if(mi>59)return {err:"분은 0~59 사이로 입력하세요."};
+    if(s>59)return {err:"초는 0~59 사이로 입력하세요."};
+    return {ms:((h*60+mi)*60+s)*1e3,st}};
+  const tText=st=>p2(+st.h||0)+":"+p2(+st.mi||0)+":"+p2(+st.s||0);
+  const inText=(r,k)=>(r.st.cal==="l"?"음력 ":"")+r.st.y+"."+r.st.m+"."+r.st.d+(r.st.leap?" 윤달":"")+" "+tText(r.st);
+  const nowTime=k=>{const n=new Date();$(k+"Hr").value=p2(n.getHours());$(k+"Mn").value=p2(n.getMinutes());$(k+"Sc").value=p2(n.getSeconds())};
+  const setTime=(k,s)=>{if(s.h===undefined){nowTime(k);return} // 시각이 없던 예전 이력은 현재 시각으로
+    $(k+"Hr").value=s.h;$(k+"Mn").value=s.mi;$(k+"Sc").value=s.s};
 
   let last=null; // 마지막으로 성공한 계산 {st, inp, out}
   const calc=()=>{
@@ -11617,33 +11644,54 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
     const B=readDate("b");
     if(B.empty)return msg("dcmsg","기준일(년·월·일)을 입력하세요.");
     if(B.err)return msg("dcerr","기준일: "+B.err);
+    const BT=readTime("b");
+    if(BT.err)return msg("dcerr","기준 시각: "+BT.err);
+    Object.assign(B.st,BT.st);
+    B.dt=new Date(B.date.getTime()+BT.ms); // 기준일시 = 기준일 + 화면에 표시된 시각 (과거·미래 공통 기준점)
     let rows,inp,st={mode,b:B.st};
     if(mode==="p"){
       const p=parsePeriod($("dcP").value);
-      if(p===null)return msg("dcmsg","기간을 입력하세요. (예: 3년, 6개월, 4주, 1일)");
-      if(p===false)return msg("dcerr","기간은 '3년', '6개월', '4주', '1일', '1년 6개월'처럼 숫자와 한글 단위로 입력하세요.");
-      const pt=$("dcP").value.trim(),zero=!(p.y||p.mo||p.d),
-        pastH=shift(B.date,p,-1),futH=shift(B.date,p,1), // 한편넣기: 기준일은 세지 않음
+      if(p===null)return msg("dcmsg","기간을 입력하세요. (예: 3년, 6개월, 4주, 1일, 1시간, 30분, 50초)");
+      if(p===false)return msg("dcerr","기간은 '3년', '6개월', '4주', '1일', '1년 6개월', '1시간, 30분, 50초'처럼 숫자와 한글 단위(년·개월·주·일·시간·분·초)로 입력하세요.");
+      const pt=$("dcP").value.trim(),hasT=!!(p.h||p.mi||p.s),zero=!(p.y||p.mo||p.d||hasT),
+        pastH=shift(B.dt,p,-1),futH=shift(B.dt,p,1), // 한편넣기: 기준일은 세지 않음
         pastY=zero?pastH:new Date(pastH.getTime()+DAY),futY=zero?futH:new Date(futH.getTime()-DAY); // 양편넣기: 기준일도 1일로 셈
       st.p=$("dcP").value;
-      rows=[["기준일",both(B.date)],
-        ["과거 ("+pt+" 전)","한편넣기  "+both(pastH)+"\n양편넣기  "+both(pastY)],
-        ["미래 ("+pt+" 후)","한편넣기  "+both(futH)+"\n양편넣기  "+both(futY)]];
+      if(hasT){ // 시간 단위 포함: 과거·미래 모두 기준일시에서 같은 방식으로 빼고 더함
+        const ms=((p.h*60+p.mi)*60+p.s)*1e3,
+          pastT=new Date(pastH.getTime()-ms),
+          futT=new Date(futH.getTime()+ms);
+        rows=[["기준일시",bothT(B.dt)],
+          ["과거 ("+pt+" 전)\n기준: 기준일시 "+hms(B.dt)+"에서 뺌",bothT(pastT)],
+          ["미래 ("+pt+" 후)\n기준: 기준일시 "+hms(B.dt)+"에서 더함",bothT(futT)]];
+        inp="기준 "+inText(B)+" · "+pt;
+        last={st,inp,out:["과거 "+shortS(pastT)+" "+hms(pastT),"미래 "+shortS(futT)+" "+hms(futT)]};
+      }else{
+      rows=[["기준일시",bothT(B.dt)],
+        ["과거 ("+pt+" 전)\n기준: 기준일시의 시각 "+hms(B.dt)+" 그대로","한편넣기  "+bothT(pastH)+"\n양편넣기  "+bothT(pastY)],
+        ["미래 ("+pt+" 후)\n기준: 기준일시의 시각 "+hms(B.dt)+" 그대로","한편넣기  "+bothT(futH)+"\n양편넣기  "+bothT(futY)]];
       inp="기준 "+inText(B)+" · "+pt;
-      last={st,inp,out:["과거 한편 "+shortS(pastH)+" / 양편 "+shortS(pastY),"미래 한편 "+shortS(futH)+" / 양편 "+shortS(futY)]};
+      last={st,inp,out:["과거 한편 "+shortS(pastH)+" / 양편 "+shortS(pastY)+" "+hms(pastH),"미래 한편 "+shortS(futH)+" / 양편 "+shortS(futY)+" "+hms(futH)]};
+      }
     }else{
       const T=readDate("t");
       if(T.empty)return msg("dcmsg","목표일(년·월·일)을 입력하세요.");
       if(T.err)return msg("dcerr","목표일: "+T.err);
+      const TT=readTime("t");
+      if(TT.err)return msg("dcerr","목표 시각: "+TT.err);
+      Object.assign(T.st,TT.st);
+      T.dt=new Date(T.date.getTime()+TT.ms);
       st.t=T.st;
-      const diff=Math.round((T.date-B.date)/DAY),E=diff<0?T.date:B.date,L=diff<0?B.date:T.date;
+      const Bd=dayOf(B.dt),Td=dayOf(T.dt),diff=Math.round((Td-Bd)/DAY),E=diff<0?Td:Bd,L=diff<0?Bd:Td; // 한편·양편은 날짜만 셈
+      const ms=T.dt-B.dt,dir=ms<0?-1:ms>0?1:0,am=Math.abs(ms),timed=ms%DAY!==0;
       const fn=inc=>{ // inc=false: 한편넣기, true: 양편넣기(양끝 날짜를 모두 셈)
         if(diff===0)return inc?"1일 (같은 날 포함)":"같은 날 (0일)";
         const pr=periodText(between(E,new Date(L.getTime()+(inc?DAY:0)))),tot=(Math.abs(diff)+(inc?1:0)).toLocaleString("ko-KR");
         return pr+" (총 "+tot+"일 "+(diff<0?"전":"후")+")"};
-      const line="한편넣기  "+fn(false)+"\n양편넣기  "+fn(true),
-        short=(diff<0?"과거까지 ":diff>0?"미래까지 ":"")+"한편 "+fn(false)+" / 양편 "+fn(true);
-      rows=[["기준일",both(B.date)],["목표일",both(T.date)],[diff<0?"과거까지의 기간 (목표일이 기준일보다 앞)":diff>0?"미래까지의 기간 (목표일이 기준일보다 뒤)":"기간",line]];
+      const ex=ms===0?"같은 시각 (0초)":periodText(between(dir<0?T.dt:B.dt,dir<0?B.dt:T.dt))+" (총 "+totalText(am)+" "+(dir<0?"전":"후")+")";
+      const line="한편넣기  "+fn(false)+"\n양편넣기  "+fn(true)+(timed?"\n시각 포함  "+ex:""),
+        short=(dir<0?"과거까지 ":dir>0?"미래까지 ":"")+"한편 "+fn(false)+" / 양편 "+fn(true)+(timed?" / 시각포함 "+ex:"");
+      rows=[["기준일시",bothT(B.dt)],["목표일시",bothT(T.dt)],[(dir<0?"과거까지의 기간 (목표일시가 기준일시보다 앞)":dir>0?"미래까지의 기간 (목표일시가 기준일시보다 뒤)":"기간")+(timed?"\n한편·양편은 날짜만 세고, '시각 포함'은 시각까지 계산":""),line]];
       inp="기준 "+inText(B)+" → 목표 "+inText(T);
       last={st,inp,out:[short]};
     }
@@ -11663,17 +11711,21 @@ window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.
   const setDate=(k,s)=>{$(k+"Y").value=s.y;$(k+"M").value=s.m;$(k+"D").value=s.d;
     document.querySelector('input[name="'+k+'Cal"][value="'+s.cal+'"]').checked=true;$(k+"Leap").checked=!!s.leap};
   const restore=st=>{document.querySelector('input[name="dcMode"][value="'+st.mode+'"]').checked=true;
-    setDate("b",st.b);if(st.mode==="p")$("dcP").value=st.p||"";else setDate("t",st.t);calc()};
+    setDate("b",st.b);setTime("b",st.b);
+    if(st.mode==="p")$("dcP").value=st.p||"";else{setDate("t",st.t);setTime("t",st.t)}calc()};
   const commit=()=>{calc();if(!last)return;const a=loadH(),k=JSON.stringify(last.st);
     if(!a.length||JSON.stringify(a[0].st)!==k){a.unshift(last);saveH(a)}renderH()};
 
   const open=()=>{
     if(!$("bY").value){const n=new Date();$("bY").value=n.getFullYear();$("bM").value=n.getMonth()+1;$("bD").value=n.getDate()}
+    nowTime("b");nowTime("t"); // 열 때마다 시각 기본값은 현재 시각 (이력에서 불러온 시각은 이 창을 연 동안만 유지)
     bg.hidden=false;renderH();calc();setTimeout(()=>$("dcP").focus(),50)};
   const close=()=>{bg.hidden=true;$("dcOpen").focus()};
   $("dcOpen").addEventListener("click",open);
   $("dcX").addEventListener("click",close);
   $("dcGo").addEventListener("click",commit);
+  $("bNow").addEventListener("click",()=>{nowTime("b");calc()});
+  $("tNow").addEventListener("click",()=>{nowTime("t");calc()});
   $("dcClr").addEventListener("click",()=>{saveH([]);renderH()});
   $("dcN").addEventListener("change",()=>{try{localStorage.setItem(NK,$("dcN").value)}catch(e){}renderH()});
   window.addEventListener("bc-datecalc-reset",renderH);
