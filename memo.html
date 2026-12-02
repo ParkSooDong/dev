@@ -1483,12 +1483,55 @@ async function doSave(idx, kind, base) {
 }`,
     /* fileOpenDialog */
     "fileOpenDialog": `/* ===== 공통 파일 가져오기: 삽입 처리 + 가져오기 선택 창 ===== */
+function normLine(s) { return String(s).replace(/\\u00a0/g, " ").replace(/\\u200b/g, "").replace(/\\s+/g, " ").trim(); }
+function splitLines(h) {
+    const box = document.createElement("div");
+    box.innerHTML = h;
+    const out = [];
+    let cur = "", curT = "";
+    const flush = () => { if (cur !== "")
+        out.push({ html: cur, text: normLine(curT), block: false }); cur = ""; curT = ""; };
+    box.childNodes.forEach(n => {
+        if (n.nodeType === 1 && n.nodeName === "BR") {
+            flush();
+            return;
+        }
+        if (n.nodeType === 1 && /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE)$/.test(n.nodeName)) {
+            flush();
+            out.push({ html: n.outerHTML, text: normLine(n.textContent), block: true });
+            return;
+        }
+        cur += n.nodeType === 1 ? n.outerHTML : escH(n.textContent);
+        curT += n.textContent;
+    });
+    flush();
+    return out;
+}
+// 이어 붙일 때: 이미 있는 줄은 건너뛰고 새로 생긴 줄만 돌려줘요 (전부 같으면 빈 문자열)
+function mergeAdd(curVal, html) {
+    const ch = curVal.startsWith(RICH_PREFIX) ? curVal.slice(RICH_PREFIX.length) : escH(curVal).replace(/\\r?\\n/g, "<br>");
+    if (/<(table|img)/i.test(html))
+        return ch.indexOf(html) >= 0 ? "" : html; // 표·이미지는 줄 단위로 나누지 않고, 똑같이 들어 있을 때만 건너뛰어요
+    const have = new Map(); // 줄 내용 → 기존에 들어 있는 개수 (같은 줄이 여러 번 있으면 그 횟수만큼만 건너뛰어요)
+    splitLines(ch).forEach(l => { if (l.text)
+        have.set(l.text, (have.get(l.text) || 0) + 1); });
+    let out = "", prev = null;
+    splitLines(html).filter(l => { if (!l.text)
+        return false; const n = have.get(l.text) || 0; if (n > 0) {
+        have.set(l.text, n - 1);
+        return false;
+    } return true; }).forEach(l => { out += (prev && !prev.block && !l.block ? "<br>" : "") + l.html; prev = l; });
+    return out;
+}
 function put(ed, html, replace) {
     if (ed.value === "" || replace) {
         ed.value = RICH_PREFIX + html;
         ed.dispatchEvent(new Event("input", { bubbles: true }));
         return;
     } // 자동 저장 / DB 동기화가 이어서 동작
+    html = mergeAdd(ed.value, html);
+    if (!html)
+        return false; // 이미 같은 내용이 있어서 건너뛰어요
     ed.focus();
     const s = getSelection(), r = document.createRange();
     r.selectNodeContents(ed);
