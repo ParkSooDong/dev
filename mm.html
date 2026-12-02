@@ -3588,10 +3588,13 @@ const AREA_NM = CAL_LBL;
                 const title = titleEl ? clipTitle(titleEl.textContent.trim()) : "";
                 if (titleEl)
                     titleEl.remove();
-                return { i: date ? dIdx(date) : -1, html: ta.sanitize(section.innerHTML), title };
+                const dk = /^\\d{4}-\\d{2}-\\d{2}$/.test(date || "") ? date : "";
+                return { i: dk ? dIdx(dk) : -1, date: dk, label: section.getAttribute("data-label") || dk, html: ta.sanitize(section.innerHTML), title };
             },
             fromTextSection: (label, body) => ({
                 i: dIdx(label),
+                date: /^\\d{4}-\\d{2}-\\d{2}$/.test(label) ? label : "",
+                label,
                 html: escH(body.replace(/^\\r?\\n/, "").replace(/\\s+$/, "")).replace(/\\r?\\n/g, "\\u003cbr\\u003e")
             }),
             sanitize: html => ta.sanitize(html),
@@ -3600,11 +3603,45 @@ const AREA_NM = CAL_LBL;
         });
     }
     /* NEWMM_SHARED_CODE:fileOpenDialog */
+    const headHtml = t => '\u003cdiv style="font-weight:700">' + escH(t) + "\u003c/div>";
     function openOpen(fname, parts) {
-        return openOpenShared(fname, parts, "저장된 날짜 그대로 (지금 보이는 달에 있는 날짜만)", (p, rep) => {
-            if (hasBody(p.html))
-                put(EDS[p.i], p.html, rep);
-            setTitleFrom(p.i, p.title, rep);
+        parts.forEach(p => { if (p.i \u003c 0 && p.date) p.exists = !!(store.get(p.date) || titles.get(p.date)); });
+        let moved = 0, firstDate = "";
+        return openOpenShared(fname, parts, "저장된 날짜 그대로 (다른 달 날짜도 그 날짜에 저장)", (p, rep) => {
+            const k = p.date, vis = p.i >= 0;
+            const ot = vis ? CAL_TT[p.i].value : (titles.get(k) || "");
+            let html = hasBody(p.html) ? p.html : "";
+            if (p.title && ot && !rep && ot !== clipTitle(p.title))
+                html = headHtml(p.title) + html; // 이미 다른 제목이 있으면 가져온 제목을 본문 맨 위에 남겨요
+            if (vis) {
+                if (html)
+                    put(EDS[p.i], html, rep);
+                setTitleFrom(p.i, p.title, rep);
+                return;
+            }
+            const cur = store.get(k) || "";
+            if (html) {
+                const c = cur.startsWith(RICH_PREFIX) ? cur.slice(RICH_PREFIX.length) : escH(cur).replace(/\\r?\\n/g, "\u003cbr>");
+                const ad = !cur || rep ? html : mergeAdd(cur, html); // 이미 있는 줄은 건너뛰고 새 줄만 추가
+                if (ad)
+                    store.set(k, RICH_PREFIX + (!cur || rep ? ad : c + "\u003cbr>" + ad));
+            }
+            if (p.title && (rep || !ot))
+                titles.set(k, clipTitle(p.title));
+            moved++;
+            if (!firstDate)
+                firstDate = k;
+        }, s => {
+            if (!moved)
+                return;
+            syncStore(); // 지금 보이는 달의 칸 내용을 먼저 저장소에 반영한 뒤 다시 그려요
+            if (!s.some(p => p.i >= 0) && zoomI \u003c 0) {
+                const t = new Date(+firstDate.slice(0, 4), +firstDate.slice(5, 7) - 1, 1);
+                calY = t.getFullYear();
+                calM = t.getMonth();
+            }
+            renderCal();
+            monthMemoBody.dispatchEvent(new Event("input", { bubbles: true })); // 자동 저장 / DB 동기화
         });
     }
 })(); /* NEWMM_SHARED_CODE:maxElements */
@@ -3888,12 +3925,55 @@ async function doSave(idx, kind, base) {
 }`,
     /* fileOpenDialog */
     "fileOpenDialog": `/* ===== 공통 파일 가져오기: 삽입 처리 + 가져오기 선택 창 ===== */
+function normLine(s) { return String(s).replace(/\\u00a0/g, " ").replace(/\\u200b/g, "").replace(/\\s+/g, " ").trim(); }
+function splitLines(h) {
+    const box = document.createElement("div");
+    box.innerHTML = h;
+    const out = [];
+    let cur = "", curT = "";
+    const flush = () => { if (cur !== "")
+        out.push({ html: cur, text: normLine(curT), block: false }); cur = ""; curT = ""; };
+    box.childNodes.forEach(n => {
+        if (n.nodeType === 1 && n.nodeName === "BR") {
+            flush();
+            return;
+        }
+        if (n.nodeType === 1 && /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE)$/.test(n.nodeName)) {
+            flush();
+            out.push({ html: n.outerHTML, text: normLine(n.textContent), block: true });
+            return;
+        }
+        cur += n.nodeType === 1 ? n.outerHTML : escH(n.textContent);
+        curT += n.textContent;
+    });
+    flush();
+    return out;
+}
+// 이어 붙일 때: 이미 있는 줄은 건너뛰고 새로 생긴 줄만 돌려줘요 (전부 같으면 빈 문자열)
+function mergeAdd(curVal, html) {
+    const ch = curVal.startsWith(RICH_PREFIX) ? curVal.slice(RICH_PREFIX.length) : escH(curVal).replace(/\\r?\\n/g, "<br>");
+    if (/<(table|img)/i.test(html))
+        return ch.indexOf(html) >= 0 ? "" : html; // 표·이미지는 줄 단위로 나누지 않고, 똑같이 들어 있을 때만 건너뛰어요
+    const have = new Map(); // 줄 내용 → 기존에 들어 있는 개수 (같은 줄이 여러 번 있으면 그 횟수만큼만 건너뛰어요)
+    splitLines(ch).forEach(l => { if (l.text)
+        have.set(l.text, (have.get(l.text) || 0) + 1); });
+    let out = "", prev = null;
+    splitLines(html).filter(l => { if (!l.text)
+        return false; const n = have.get(l.text) || 0; if (n > 0) {
+        have.set(l.text, n - 1);
+        return false;
+    } return true; }).forEach(l => { out += (prev && !prev.block && !l.block ? "<br>" : "") + l.html; prev = l; });
+    return out;
+}
 function put(ed, html, replace) {
     if (ed.value === "" || replace) {
         ed.value = RICH_PREFIX + html;
         ed.dispatchEvent(new Event("input", { bubbles: true }));
         return;
     } // 자동 저장 / DB 동기화가 이어서 동작
+    html = mergeAdd(ed.value, html);
+    if (!html)
+        return false; // 이미 같은 내용이 있어서 건너뛰어요
     ed.focus();
     const s = getSelection(), r = document.createRange();
     r.selectNodeContents(ed);
@@ -3908,14 +3988,14 @@ function put(ed, html, replace) {
 function parseFileShared(f, txt, cfg) {
     const out = [];
     const add = p => {
-        const old = out.find(x => x.i === p.i);
+        const old = out.find(x => p.date ? x.date === p.date : (!x.date && x.i === p.i));
         if (old) {
             old.html += "\u003cbr>" + p.html;
             if (p.title && !old.title)
                 old.title = p.title;
         }
         else
-            out.push({ i: p.i, html: p.html, title: p.title || "" });
+            out.push({ i: p.i, html: p.html, title: p.title || "", date: p.date || "", label: p.label || "" });
     };
     if (/\\.html?$/i.test(f.name) || f.type === "text/html") {
         const doc = new DOMParser().parseFromString(txt, "text/html");
@@ -3936,18 +4016,20 @@ function parseFileShared(f, txt, cfg) {
         else
             add({ i: -1, html: cfg.escapeText(txt) });
     }
-    return out.filter(cfg.hasContent).sort((a, b) => a.i - b.i);
+    return out.filter(cfg.hasContent).sort((a, b) => (a.date && b.date) ? (a.date \u003c b.date ? -1 : a.date > b.date ? 1 : 0) : a.i - b.i);
 }
-function openOpenShared(fname, parts, ownLabel, onOwnImport) {
-    const tgt = ta, cur = Math.max(0, EDS.indexOf(tgt)), labeled = parts.every(p => p.i >= 0);
+function openOpenShared(fname, parts, ownLabel, onOwnImport, onOwnDone) {
+    const tgt = ta, cur = Math.max(0, EDS.indexOf(tgt)), labeled = parts.every(p => p.i >= 0 || p.date);
     const esc = s => escH(s);
+    const lbl = p => p.i >= 0 ? AREA_NM[p.i] : (p.label || p.date || "");
+    const hasHead = parts.some(p => p.date || p.title);
     show('\u003ch3>열기: ' + esc(fname) + "\u003c/h3>" +
         "\u003cfieldset>\u003clegend>파일에서 가져올 영역\u003c/legend>" +
-        (labeled ? (parts.length > 1 ? '\u003clabel>\u003cinput type="checkbox" data-all>전체\u003c/label>' : "") + parts.map((p, k) => '\u003clabel>\u003cinput type="checkbox" data-ar="' + k + '" checked>' + AREA_NM[p.i] + "\u003c/label>").join("")
+        (labeled ? (parts.length > 1 ? '\u003clabel>\u003cinput type="checkbox" data-all>전체\u003c/label>' : "") + parts.map((p, k) => '\u003clabel>\u003cinput type="checkbox" data-ar="' + k + '" checked>' + esc(lbl(p)) + (p.title ? " · " + esc(p.title) : "") + "\u003c/label>").join("")
             : '\u003clabel>\u003cinput type="checkbox" data-ar="0" checked disabled>파일 내용 전체 (영역 표시가 없는 파일)\u003c/label>') + "\u003c/fieldset>" +
         "\u003cfieldset>\u003clegend>넣을 위치\u003c/legend>" +
         '\u003clabel class="blk' + (labeled ? "" : " off") + '">\u003cinput type="radio" name="fdDst" value="own"' + (labeled ? " checked" : " disabled") + '>' + esc(ownLabel) + '\u003c/label>' +
-        '\u003clabel class="blk">\u003cinput type="radio" name="fdDst" value="cur"' + (labeled ? "" : " checked") + '>커서가 있는 [' + AREA_NM[cur] + '] 영역으로 (고른 영역을 모두 여기에)\u003c/label>\u003c/fieldset>' +
+        '\u003clabel class="blk">\u003cinput type="radio" name="fdDst" value="cur"' + (labeled ? "" : " checked") + '>커서가 있는 [' + AREA_NM[cur] + '] 영역으로 (고른 영역을 모두 여기에)\u003c/label>' + (hasHead ? '\u003clabel class="blk" data-hdl>\u003cinput type="checkbox" data-hd checked>날짜·제목 줄도 함께 붙이기\u003c/label>' : "") + '\u003c/fieldset>' +
         '\u003cfieldset data-ex>\u003clegend>이미 내용이 있는 영역은\u003c/legend>\u003clabel>\u003cinput type="radio" name="fdEx" value="add" checked>끝에 이어 붙이기\u003c/label>\u003clabel>\u003cinput type="radio" name="fdEx" value="rep">지우고 바꾸기 (되돌릴 수 없어요)\u003c/label>\u003c/fieldset>' +
         '\u003cdiv class="acts">\u003cbutton type="button" data-x>취소\u003c/button>\u003cbutton type="button" class="ok" data-ok>열기\u003c/button>\u003c/div>');
     const boxes = qa("[data-ar]"), all = q("[data-all]"), okB = q("[data-ok]");
@@ -3956,7 +4038,10 @@ function openOpenShared(fname, parts, ownLabel, onOwnImport) {
     const refresh = () => {
         if (all)
             all.checked = boxes.every(b => b.checked);
-        const s = sel(), eds = own() ? s.map(p => EDS[p.i]) : (s.length ? [tgt] : []);
+        const s = sel(), eds = own() ? s.map(p => p.i >= 0 ? EDS[p.i] : { value: p.exists ? "x" : "" }) : (s.length ? [tgt] : []);
+        const hdl = q("[data-hdl]");
+        if (hdl)
+            hdl.style.display = own() ? "none" : "";
         q("[data-ex]").hidden = !eds.some(e => e.value !== "");
         okB.disabled = !s.length;
     };
@@ -3977,11 +4062,15 @@ function openOpenShared(fname, parts, ownLabel, onOwnImport) {
                 onOwnImport(p, rep);
             else
                 put(EDS[p.i], p.html, rep); });
+            if (onOwnDone)
+                onOwnDone(s, rep);
             close();
-            say("열었어요: " + fname + " → " + s.map(p => AREA_NM[p.i]).join("·") + " 영역", "ok");
+            say("열었어요: " + fname + " → " + s.map(lbl).join("·") + " 영역", "ok");
         }
         else {
-            put(tgt, s.map(p => p.html).join("\u003cbr>"), rep);
+            const hd = q("[data-hd]"), withHd = !!(hd && hd.checked);
+            const head = p => { if (!withHd || !(p.date || p.title)) return ""; const l = p.label || p.date || ""; return '\u003cdiv style="font-weight:700">' + esc(l + (p.title ? (l ? " · " : "") + p.title : "")) + "\u003c/div>"; };
+            put(tgt, s.map(p => head(p) + p.html).join("\u003cbr>"), rep);
             close();
             say("열었어요: " + fname + " → " + AREA_NM[cur] + " 영역", "ok");
         }
