@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000fdb0821192b331f17f0ee23b%26fn%3Dmm_parksoodong_filepanel_record_style_v13.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3D41df11772d0aeb06a503bab4c77971ce896c8465242f336afc75e4efed443014%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000b1048206a021c8fb68fbb3ab%26fn%3Dmm_parksoodong_filepanel_record_style_v14.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3De21057650d2be838df531b382d6e9efa6709b204849ab659f5f5a314a2278bcd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -4201,26 +4201,12 @@ function makeRich(el) {
                 c.setAttribute("data-mime", a.mime);
                 c.setAttribute("data-size", a.size);
                 c.setAttribute("data-b64", a.base64);
-                // 파일 패널의 인라인 배치와 기존 크기 조절 기능을 함께 유지합니다.
-                // 저장/복원 시 사용자가 조절한 폭·높이를 data-att-w/h로 보존합니다.
-                // 화면에서 측정한 크기는 저장하지 않습니다. 인라인 패널이 줄바꿈으로 넓게 표시된
-                // 순간의 측정값을 저장하면, 다음 불러오기 때 그 폭이 고정되어 한 줄을 차지할 수 있습니다.
-                // data-att-w/h 또는 사용자가 실제로 조절한 인라인 style 값만 유지합니다.
-                const savedW = 0;
-                const savedH = 0;
-                if (savedW) c.setAttribute("data-att-w", String(savedW));
-                if (savedH) c.setAttribute("data-att-h", String(savedH));
-                // 파일 패널은 편집기 안에서 텍스트와 같은 인라인 흐름을 유지해야 합니다.
-                // contenteditable 내부의 비편집 inline-block에 native resize/overflow를 함께 주면
-                // Chromium이 커서 경계를 재구성하면서 뒤쪽 인라인 콘텐츠를 별도 행으로 밀어내는
-                // 경우가 있어, 파일 패널 자체는 inline-flex 원자 요소로 고정합니다.
-                // 과거 버전의 크기값은 레이아웃 측정값이 섞일 수 있어 표시 폭에 적용하지 않습니다.
-                c.setAttribute("style", "display:inline-flex;vertical-align:middle;align-items:center;box-sizing:border-box;width:max-content;max-width:100%;min-width:0;min-height:28px;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;cursor:pointer;line-height:1.35");
+                if (n.hasAttribute("data-file-widget")) c.setAttribute("data-file-widget", "1");
+                // 녹음패널과 같은 원자 인라인 객체: 바깥 요소 하나가 파일패널 전체를 대표합니다.
+                // 내부 텍스트는 편집 대상이 아니며, 폭이 부족할 때만 글자 자체가 줄바꿈됩니다.
+                c.setAttribute("style", "display:inline-block;vertical-align:middle;box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;background:transparent;color:inherit;cursor:pointer;line-height:1.35");
                 c.title = "클릭하면 파일로 저장돼요";
-                const label = document.createElement("span");
-                label.setAttribute("style", "display:inline;min-width:0;overflow-wrap:anywhere;white-space:normal");
-                label.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
-                c.appendChild(label);
+                c.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
                 // 이전 버전에서 첨부파일 앞에 저장된 경계문자만 제거합니다. 새 문자는 삽입하지 않습니다.
                 const prevText = dst.lastChild;
                 if (prevText && prevText.nodeType === 3) {
@@ -4391,40 +4377,68 @@ function makeRich(el) {
     const keepCaret = () => window.parent.NEWMM_SHARED_DOM.captureCaret(el);
     /* 파일 첨부: 파일을 base64 로 바꿔 메모 안에 칩으로 넣음 (남은 DB 용량 안에서만) */
     el.insertFiles = async (files, back) => {
-        let used = utf8Len(typeof memoAll !== "undefined" ? memoAll.value : el.value), h = "", n = 0;
-        const bad = [];
+        let used = utf8Len(typeof memoAll !== "undefined" ? memoAll.value : el.value), n = 0;
+        const bad = [], panels = [];
         for (const f of files) {
             const nm = window.parent.NEWMM_SHARED_DOM.normalizeFileName(f.name);
-            if (!f.size) {
-                bad.push(nm + " (빈 파일)");
-                continue;
-            }
+            if (!f.size) { bad.push(nm + " (빈 파일)"); continue; }
             const need = Math.ceil(f.size / 3) * 4 + 500;
-            if (used + need > MAX_BYTES) {
-                bad.push(nm + " (" + fmtSize(f.size) + ", 남은 용량 부족)");
-                continue;
-            }
+            if (used + need > MAX_BYTES) { bad.push(nm + " (" + fmtSize(f.size) + ", 남은 용량 부족)"); continue; }
             try {
                 const b64 = await window.parent.NEWMM_SHARED_DOM.readFileAsBase64(f);
-                h += '\u003cspan data-rw-caret="1">\u2060\u003c/span>' +
-                     '\u003cspan data-att="1" data-name="' + escH(nm) + '" data-mime="' + escH(f.type || "application/octet-stream") + '" data-b64="' + b64 + '">\u003c/span>' +
-                     '\u003cspan data-rw-caret="1">\u2060\u003c/span>' ;
+                const panel = document.createElement("span");
+                panel.className = "att";
+                panel.setAttribute("contenteditable", "false");
+                panel.setAttribute("data-att", "1");
+                panel.setAttribute("data-file-widget", "1");
+                panel.setAttribute("data-name", nm);
+                panel.setAttribute("data-mime", f.type || "application/octet-stream");
+                panel.setAttribute("data-size", String(f.size));
+                panel.setAttribute("data-b64", b64);
+                panel.setAttribute("style", "display:inline-block;vertical-align:middle;box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;background:transparent;color:inherit;cursor:pointer;line-height:1.35");
+                panel.title = "클릭하면 파일로 저장돼요";
+                panel.textContent = "📎 " + nm + " (" + fmtSize(f.size) + ")";
+                panels.push(panel);
                 used += need;
                 n++;
-            }
-            catch (e) {
-                bad.push(nm + " (읽기 실패)");
-            }
+            } catch (e) { bad.push(nm + " (읽기 실패)"); }
         }
-        if (h) {
-            if (back)
-                back();
-            insert(clean(h));
+        if (panels.length) {
+            // 녹음패널과 동일하게 비동기 파일 읽기가 끝난 뒤 저장된 커서 범위를 복원하고,
+            // 문자열 HTML 정리기를 거치지 않고 실제 DOM 원자 객체를 Range로 직접 삽입합니다.
+            if (back) back();
+            el.focus();
+            const sel = getSelection();
+            let rg = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+            if (!rg || !el.contains(rg.startContainer)) {
+                rg = document.createRange();
+                rg.selectNodeContents(el);
+                rg.collapse(false);
+            }
+            rg.deleteContents();
+            const frag = document.createDocumentFragment();
+            let lastMarker = null;
+            for (const panel of panels) {
+                const before = document.createElement("span");
+                before.setAttribute("data-rw-caret", "1");
+                before.textContent = "\u2060";
+                const after = document.createElement("span");
+                after.setAttribute("data-rw-caret", "1");
+                after.textContent = "\u2060";
+                frag.append(before, panel, after);
+                lastMarker = after;
+            }
+            rg.insertNode(frag);
+            if (lastMarker && lastMarker.isConnected) {
+                rg.setStartAfter(lastMarker);
+                rg.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(rg);
+            }
+            el.dispatchEvent(new Event("input", { bubbles: true }));
         }
-        if (bad.length)
-            toast("첨부하지 못한 파일: " + bad.join(", "));
-        else if (n)
-            say("파일 " + n + "개를 첨부했어요", "ok");
+        if (bad.length) toast("첨부하지 못한 파일: " + bad.join(", "));
+        else if (n) say("파일 " + n + "개를 첨부했어요", "ok");
         return n;
     };
     /* 단일 색상의 이미지: 기본 크기는 이 메모 영역의 안쪽 가로 50%·세로 90% (가로는 붙여넣는 이미지·표와 같은 기준 → 2개를 나란히 붙일 수 있어요) */
@@ -11438,10 +11452,10 @@ attFile.addEventListener("change", async () => {
     const fs = Array.from(attFile.files || []);
     if (!fs.length)
         return;
-    if (attBack)
-        attBack();
+    const restoreAttachmentCaret = attBack;
+    attBack = null;
     say("파일을 넣는 중…");
-    await ta.insertFiles(fs);
+    await ta.insertFiles(fs, restoreAttachmentCaret);
 });
 function attDownload(c) {
     return window.parent.NEWMM_SHARED_DOM.downloadAttachment(c, { atob, URL, Blob, document, setTimeout, say });
@@ -11485,7 +11499,10 @@ attPop.addEventListener("click", e => {
         const c = L[+b.dataset.attDel];
         closePop();
         if (c && confirm("'" + c.dataset.name + "' 첨부를 메모에서 삭제할까요?")) {
+            const prev = c.previousElementSibling, next = c.nextElementSibling;
             c.remove();
+            if (prev && prev.matches("[data-rw-caret]")) prev.remove();
+            if (next && next.matches("[data-rw-caret]")) next.remove();
             fire();
             say("첨부를 삭제했어요", "ok");
         }
