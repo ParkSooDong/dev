@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+sw<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000b1048206a021c8fb68fbb3ab%26fn%3Dmm_parksoodong_filepanel_record_style_v14.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3De21057650d2be838df531b382d6e9efa6709b204849ab659f5f5a314a2278bcd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000005c988206bed8247d75e14139%26fn%3Dmm_parksoodong_record_panel_caret_guard_v16.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3Da0cd9e908e108dacad2870defc650984288ab09254218a37fb1e57ced22d541d%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -4375,15 +4375,19 @@ function makeRich(el) {
         return window.parent.NEWMM_SHARED_DOM.buildRichContent(html, imgs, txt, fromHtml, imgHtml, esc, clean);
     }
     const keepCaret = () => window.parent.NEWMM_SHARED_DOM.captureCaret(el);
-    /* 파일 첨부: 파일을 base64 로 바꿔 메모 안에 칩으로 넣음 (남은 DB 용량 안에서만) */
+    /* 파일 첨부: 동일 File 객체가 중복 이벤트/중복 리스너로 여러 번 삽입되는 것을 차단합니다.
+       파일 선택 이벤트가 겹쳐도 같은 File 객체는 이 편집기에서 한 번만 처리합니다. */
+    const insertedFileObjects = new WeakSet();
     el.insertFiles = async (files, back) => {
         let used = utf8Len(typeof memoAll !== "undefined" ? memoAll.value : el.value), n = 0;
         const bad = [], panels = [];
         for (const f of files) {
+            if (!f || (typeof f === "object" && insertedFileObjects.has(f))) continue;
+            if (typeof f === "object") insertedFileObjects.add(f);
             const nm = window.parent.NEWMM_SHARED_DOM.normalizeFileName(f.name);
-            if (!f.size) { bad.push(nm + " (빈 파일)"); continue; }
+            if (!f.size) { if (typeof f === "object") insertedFileObjects.delete(f); bad.push(nm + " (빈 파일)"); continue; }
             const need = Math.ceil(f.size / 3) * 4 + 500;
-            if (used + need > MAX_BYTES) { bad.push(nm + " (" + fmtSize(f.size) + ", 남은 용량 부족)"); continue; }
+            if (used + need > MAX_BYTES) { if (typeof f === "object") insertedFileObjects.delete(f); bad.push(nm + " (" + fmtSize(f.size) + ", 남은 용량 부족)"); continue; }
             try {
                 const b64 = await window.parent.NEWMM_SHARED_DOM.readFileAsBase64(f);
                 const panel = document.createElement("span");
@@ -4401,7 +4405,7 @@ function makeRich(el) {
                 panels.push(panel);
                 used += need;
                 n++;
-            } catch (e) { bad.push(nm + " (읽기 실패)"); }
+            } catch (e) { if (typeof f === "object") insertedFileObjects.delete(f); bad.push(nm + " (읽기 실패)"); }
         }
         if (panels.length) {
             // 녹음패널과 동일하게 비동기 파일 읽기가 끝난 뒤 저장된 커서 범위를 복원하고,
@@ -5168,6 +5172,72 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     }
     catch(err) { alert("녹음 패널을 커서 위치에 삽입하지 못했습니다: "+(err.message||err)); }
 });
+/* 녹음패널 주변 커서 이동 보호
+   Chromium contenteditable은 contenteditable=false 인라인 객체의 바로 앞/뒤를
+   방향키로 통과할 때 부모 블록을 임의로 쪼개는 경우가 있습니다.
+   패널이나 경계 표식 주변의 좌우 이동은 DOM을 건드리지 않고 Selection만 이동합니다. */
+(function protectRecordWidgetCaret(){
+  const editor = ta;
+  if (!editor || editor.dataset.rwCaretGuard === "1") return;
+  editor.dataset.rwCaretGuard = "1";
+  const isMarker = n => !!(n && n.nodeType === 1 && n.matches("[data-rw-caret]"));
+  const isPanel = n => !!(n && n.nodeType === 1 && n.matches("[data-record-widget]"));
+  const setCaret = (node, offset) => {
+    if (!node || !node.isConnected) return false;
+    const sel = window.getSelection();
+    if (!sel) return false;
+    const r = document.createRange();
+    try { r.setStart(node, offset); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); return true; }
+    catch (_) { return false; }
+  };
+  const adjacentAtomic = (node, dir) => {
+    if (!node) return null;
+    let n = dir < 0 ? node.previousSibling : node.nextSibling;
+    while (isMarker(n)) n = dir < 0 ? n.previousSibling : n.nextSibling;
+    return isPanel(n) ? n : null;
+  };
+  editor.addEventListener("keydown", e => {
+    if (!/^Arrow(Left|Right)$/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    const sel = window.getSelection();
+    if (!sel || !sel.isCollapsed || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0), n = r.startContainer, off = r.startOffset;
+    if (!editor.contains(n)) return;
+    const dir = e.key === "ArrowLeft" ? -1 : 1;
+    let marker = n.nodeType === 1 && isMarker(n) ? n : (n.parentElement && n.parentElement.closest("[data-rw-caret]"));
+    if (marker && editor.contains(marker)) {
+      let p = dir < 0 ? marker.previousSibling : marker.nextSibling;
+      while (isMarker(p)) p = dir < 0 ? p.previousSibling : p.nextSibling;
+      if (isPanel(p)) {
+        e.preventDefault(); e.stopPropagation();
+        const edge = dir < 0 ? p.previousSibling : p.nextSibling;
+        if (edge && edge.nodeType === 3) setCaret(edge, dir < 0 ? edge.length : 0);
+        else setCaret(marker.parentNode, Array.prototype.indexOf.call(marker.parentNode.childNodes, dir < 0 ? p : p) + (dir < 0 ? 0 : 1));
+        return;
+      }
+    }
+    if (n.nodeType === 3) {
+      const atEdge = dir < 0 ? off === 0 : off === n.length;
+      if (atEdge) {
+        const p = adjacentAtomic(n, dir);
+        if (p) {
+          e.preventDefault(); e.stopPropagation();
+          const parent = p.parentNode, i = Array.prototype.indexOf.call(parent.childNodes, p);
+          setCaret(parent, i + (dir < 0 ? 0 : 1));
+        }
+      }
+    } else if (n.nodeType === 1) {
+      const child = dir < 0 ? n.childNodes[off - 1] : n.childNodes[off];
+      if (isPanel(child) || isMarker(child)) {
+        e.preventDefault(); e.stopPropagation();
+        const p = isPanel(child) ? child : (dir < 0 ? child.previousSibling : child.nextSibling);
+        if (isPanel(p)) {
+          const parent = p.parentNode, i = Array.prototype.indexOf.call(parent.childNodes, p);
+          setCaret(parent, i + (dir < 0 ? 0 : 1));
+        }
+      }
+    }
+  }, true);
+})();
 /* 파일 첨부 패널은 삽입된 DOM 위치를 그대로 유지합니다.
    표 경계의 Delete/Backspace에서 패널을 다른 부모로 옮기거나 빈 wrapper를 제거하지 않습니다.
    이러한 DOM 재배치는 Chromium contenteditable에서 인라인 흐름을 여러 블록으로 분리할 수 있습니다.
@@ -11448,7 +11518,8 @@ function pickAttach() {
     attFile.value = "";
     attFile.click();
 }
-attFile.addEventListener("change", async () => {
+/* onChange 속성 할당은 동일 문서에서 스크립트가 재평가되어도 이전 핸들러를 누적하지 않습니다. */
+attFile.onchange = async () => {
     const fs = Array.from(attFile.files || []);
     if (!fs.length)
         return;
@@ -11456,7 +11527,7 @@ attFile.addEventListener("change", async () => {
     attBack = null;
     say("파일을 넣는 중…");
     await ta.insertFiles(fs, restoreAttachmentCaret);
-});
+};
 function attDownload(c) {
     return window.parent.NEWMM_SHARED_DOM.downloadAttachment(c, { atob, URL, Blob, document, setTimeout, say });
 }
