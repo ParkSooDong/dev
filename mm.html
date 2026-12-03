@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000c8088209909555260b2ced55%26fn%3Dmm_%25EB%258B%25AC%25EB%25A0%25A5%25EB%25A9%2594%25EB%25AA%25A8_%25EC%258A%25A4%25ED%2581%25AC%25EB%25A1%25A4%25EC%2598%2581%25EC%2597%25AD%25EC%2588%2598%25EC%25A0%2595_17%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498970%26p%3Dfs%26cid%3D1%26sig%3D66c1b8f632f9fab41ab791eb829ec31aaa6251f7704606f6ea9519851f1b87d6%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000ea2c82118164342502a15bc4%26fn%3Dmm_%25EA%25B3%25B5%25ED%2586%25B5%25ED%2599%2594%25EB%25A9%25B4%25EB%25B3%25B5%25EA%25B5%25AC_18%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498970%26p%3Dfs%26cid%3D1%26sig%3D2b0873a1c810240179335a76038b3984b1a62ae21b50d544fcb7b4a06c416d33%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000059f08211af2080d77d081d5e%26fn%3Dmm_parksoodong_github_io__dev_fixed5.html%26cd%3Dattachment%26ts%3D498831%26p%3Dfs%26cid%3D1%26sig%3Dd0491416972ab8d1778ea20fe8bd911f7d7cab98561cf085d4920c6781dd1b2f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001b348206a6dabe74589ce51c%26fn%3Dmm_parksoodong_github_io__dev_step17.html%26cd%3Dattachment%26ts%3D498830%26p%3Dfs%26cid%3D1%26sig%3D6425ababba6a357a3844bcf3911a8a296d4c70a946df12a786368c565c8aa291%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
@@ -1359,39 +1359,17 @@ document.getElementById("resetAll").addEventListener("click", () => {
 
 \u003cstyle id="timer-fixed-15px-css">/* NEWMM_SHARED_STYLE_6 */\u003c/style>
 \u003cstyle id="cal-css">
-/* 달력 화면은 브라우저 페이지 자체가 아니라 달력 영역 안에서만 스크롤합니다. */
-html, body {
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  overflow: hidden;
-}
-body {
-  min-height: 0;
-  overflow: hidden;
-}
-#edwrap {
-  flex: 1 1 0%;
-  min-height: 0;
-  height: 0;
-  overflow: hidden;
-}
 #calgrid {
   position: relative;
-  flex: 1 1 0%;
+  flex: 1;
   min-width: 0;
   min-height: 0;
-  height: 100%;
   display: grid;
-  align-content: start;
   grid-template-columns: repeat(7,minmax(0,1fr));
-  /* 6개 행은 일정한 높이를 유지하고, 남는 공간은 늘리지 않습니다. */
+  /* 6개 행은 남는 세로 공간을 나눠 갖지 않고 일정한 높이를 유지합니다. */
   grid-template-rows: repeat(6,90px);
   gap: 4px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow: auto;
 }
 /* 행 최소 높이 = 칸(.calcell)의 min-height(90px): 행이 칸보다 낮으면 칸이 아래 행을 덮어요 */
 #calgrid.zooming {
