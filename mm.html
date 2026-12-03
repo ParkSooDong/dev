@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000006eb48209a1179653e8e96a00%26fn%3Dmm_parksoodong_filepanel_click_guard_v5.html%26cd%3Dattachment%26ts%3D498975%26p%3Dfs%26cid%3D1%26sig%3D509e76cde48c2399f4e7d4f2c0f472b11431da5d469f38bb4281eb3c8ebfa168%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009d1c821186af66483c2da6ab%26fn%3Dmm_parksoodong_filepanel_backspace_merge_v6.html%26cd%3Dattachment%26ts%3D498975%26p%3Dfs%26cid%3D1%26sig%3D60f05e239b5fb49dcc74b81bc46183685c259e6960cf07c9951e09808058e80d%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -4182,37 +4182,10 @@ function makeRich(el) {
                 walk(n, dst);
                 continue;
             }
-            if (t === "SPAN" && n.hasAttribute("data-att-caret")) { /* Chromium/Whale가 비편집 파일 패널 옆 클릭 위치를 블록 경계로 바꾸지 않도록 하는 편집 가능한 0폭 커서 앵커 */
-                const guard = document.createElement("span");
-                guard.setAttribute("data-att-caret", "1");
-                guard.setAttribute("contenteditable", "true");
-                guard.setAttribute("aria-hidden", "true");
-                guard.style.cssText = "display:inline;white-space:pre;user-select:text";
-                guard.appendChild(document.createTextNode("\u200b"));
-                dst.appendChild(guard);
-                continue;
-            }
             if (t === "SPAN" && n.hasAttribute("data-att")) { /* 첨부 파일 칩: 값을 모두 검증해서 다시 만듦 */
                 const a = window.parent.NEWMM_SHARED_DOM.normalizeAttachment(n);
                 if (!a)
                     continue;
-                // contenteditable=false 객체의 앞뒤에 편집 가능한 0폭 앵커를 둡니다.
-                // Chromium/Whale은 원자 객체 바로 옆의 텍스트에 마우스로 커서를 놓을 때
-                // 인접 텍스트와 다음 원자 객체를 별도 DIV로 정규화하는 경우가 있습니다.
-                // 앵커가 커서가 놓일 실제 텍스트 노드를 제공해 이 자동 행분리를 방지합니다.
-                const makeAttCaretGuard = () => {
-                    const guard = document.createElement("span");
-                    guard.setAttribute("data-att-caret", "1");
-                    guard.setAttribute("contenteditable", "true");
-                    guard.setAttribute("aria-hidden", "true");
-                    guard.style.cssText = "display:inline;white-space:pre;user-select:text";
-                    guard.appendChild(document.createTextNode("\u200b"));
-                    return guard;
-                };
-                const hasPrevGuard = !!(n.previousElementSibling && n.previousElementSibling.hasAttribute("data-att-caret"));
-                const hasNextGuard = !!(n.nextElementSibling && n.nextElementSibling.hasAttribute("data-att-caret"));
-                if (!hasPrevGuard && !(dst.lastChild && dst.lastChild.nodeType === 1 && dst.lastChild.hasAttribute("data-att-caret")))
-                    dst.appendChild(makeAttCaretGuard());
                 const c = document.createElement("span");
                 c.className = "att";
                 c.setAttribute("contenteditable", "false");
@@ -4240,8 +4213,6 @@ function makeRich(el) {
                     if (!prevText.nodeValue) prevText.remove();
                 }
                 dst.appendChild(c);
-                if (!hasNextGuard)
-                    dst.appendChild(makeAttCaretGuard());
                 continue;
             }
             if ((t === "DIV" || t === "SPAN") && n.hasAttribute("data-record-widget")) { /* 녹음 패널은 인라인 원자 객체로 저장·복원: 줄을 합치면 옆으로 흐르고 크기 조절값도 유지 */
@@ -4345,6 +4316,52 @@ function makeRich(el) {
     Object.defineProperty(el, "disabled", {
         get() { return el.contentEditable !== "true"; },
         set(b) { el.contentEditable = b ? "false" : "true"; }
+    });
+    /* 파일 패널이 있는 줄 바로 다음 줄에서 Backspace를 누를 때
+       Chromium이 contenteditable=false 객체를 복제/재배치하는 기본 병합 동작을 막고,
+       현재 줄의 내용을 이전 줄 끝으로 한 번만 이동합니다. */
+    el.addEventListener("keydown", ev => {
+        if (ev.key !== "Backspace" || ev.defaultPrevented || ev.isComposing ||
+            ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey)
+            return;
+        const sel = document.getSelection();
+        if (!sel || !sel.rangeCount || !sel.isCollapsed)
+            return;
+        const range = sel.getRangeAt(0);
+        if (!el.contains(range.startContainer))
+            return;
+        const block = range.startContainer.nodeType === 1
+            ? range.startContainer.closest("p,div,li,blockquote,h1,h2,h3")
+            : range.startContainer.parentElement && range.startContainer.parentElement.closest("p,div,li,blockquote,h1,h2,h3");
+        if (!block || block === el || !el.contains(block))
+            return;
+        // 커서가 현재 블록의 맨 앞에 있을 때만 처리합니다.
+        const firstText = document.createTreeWalker(block, NodeFilter.SHOW_TEXT).nextNode();
+        if (!firstText || range.startContainer !== firstText || range.startOffset !== 0)
+            return;
+        const prev = block.previousElementSibling;
+        if (!prev || !prev.querySelector(".att"))
+            return;
+        // 이전 블록의 마지막 실질 요소가 파일 패널일 때만 병합합니다.
+        let tail = prev.lastChild;
+        while (tail && tail.nodeType === 3 && !tail.nodeValue.trim())
+            tail = tail.previousSibling;
+        if (tail && tail.nodeType === 1 && !tail.matches(".att") && !tail.querySelector(".att"))
+            return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        const moved = block.firstChild;
+        if (!moved)
+            return;
+        while (block.firstChild)
+            prev.appendChild(block.firstChild);
+        block.remove();
+        const caret = document.createRange();
+        caret.setStartBefore(moved);
+        caret.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(caret);
+        el.dispatchEvent(new Event("input", { bubbles: true }));
     });
     /* 내보내기용: 저장할 때와 같은 기준으로 정리한 HTML */
     el.cleanHtml = () => clean(rawHtml());
