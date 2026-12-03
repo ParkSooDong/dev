@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000053308206902b558f01b1626a%26fn%3Dmm_parksoodong_record_panel_table_caret_fix_v20.html%26cd%3Dattachment%26ts%3D498977%26p%3Dfs%26cid%3D1%26sig%3D4d3457a50cc16453297c98d925c11d37d669da1deff6e1bceb9c8ef787df6692%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000a3d48209bc91357ed13963d5%26fn%3Dmm_parksoodong_record_panel_table_duplicate_guard_v21.html%26cd%3Dattachment%26ts%3D498977%26p%3Dfs%26cid%3D1%26sig%3Dbbdcb783eeb952a858a6f728d043b85a6a50ac4802ecea1a53bd42e74f95e93b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -5176,51 +5176,23 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
    Chromium contenteditable은 contenteditable=false 인라인 객체의 바로 앞/뒤를
    방향키로 통과할 때 부모 블록을 임의로 쪼개는 경우가 있습니다.
    패널이나 경계 표식 주변의 좌우 이동은 DOM을 건드리지 않고 Selection만 이동합니다. */
-/* v18: 표가 포함된 블록은 포인터 커서 보정 대상에서 제외하고, 표 뒤 Enter를 한 번에 처리합니다.
+/* v21: 표 뒤 콘텐츠를 이벤트 중 재배치하지 않고, 표가 있는 블록의 텍스트 클릭도 직접 커서 배치합니다.
    녹음패널 주변 커서 이동 보호
    클릭은 브라우저 기본 caret hit-test 대신 Selection을 직접 설정하고,
    방향키는 Selection.modify로만 이동시켜 contenteditable 기본 DOM 재구성을 피합니다. */
 (function protectRecordWidgetCaret(){
   const editor = ta;
-  if (!editor || editor.dataset.rwCaretGuard === "3") return;
-  editor.dataset.rwCaretGuard = "3";
+  if (!editor || editor.dataset.rwCaretGuard === "4") return;
+  editor.dataset.rwCaretGuard = "4";
   const panelSelector = "[data-record-widget]";
   const inEditor = n => !!(n && (n === editor || editor.contains(n.nodeType === 1 ? n : n.parentNode)));
   // 표와 그 뒤의 인라인 콘텐츠가 같은 편집 블록에 들어가면,
   // Chromium이 Backspace/포인터/방향키 처리 중 그 블록 전체를 재구성하면서
   // 뒤쪽의 모든 녹음·파일 패널을 분리시키는 문제가 생깁니다.
   // 표 뒤에 같은 블록 안에 붙은 인라인 콘텐츠만 별도 DIV로 옮겨 구조적으로 격리합니다.
-  const isolateInlineContentAfterTables = () => {
-    const blockTags = /^(P|DIV|LI|BLOCKQUOTE|PRE|H1|H2|H3)$/;
-    const blockChildTags = /^(P|DIV|LI|UL|OL|TABLE|BLOCKQUOTE|PRE|H1|H2|H3|HR)$/;
-    const tables = Array.from(editor.querySelectorAll("table"));
-    for (const table of tables) {
-      let block = table.parentElement;
-      while (block && block !== editor && !blockTags.test(block.tagName)) block = block.parentElement;
-      if (!block || block === editor || !block.contains(table)) continue;
-      // 동일 블록 안에 표가 여러 개면 마지막 표 뒤의 인라인 부분만 분리합니다.
-      const localTables = Array.from(block.querySelectorAll("table"));
-      if (localTables[localTables.length - 1] !== table) continue;
-      try {
-        const tail = document.createRange();
-        tail.setStartAfter(table);
-        tail.setEnd(block, block.childNodes.length);
-        const frag = tail.cloneContents();
-        if (!frag.childNodes.length) continue;
-        // 이미 다음 블록으로 나뉜 콘텐츠는 이동하지 않습니다.
-        if (Array.from(frag.childNodes).some(n => n.nodeType === 1 && blockChildTags.test(n.tagName))) continue;
-        const meaningful = Array.from(frag.childNodes).some(n =>
-          n.nodeType === 1 || (n.nodeType === 3 && n.nodeValue.replace(/[\s\u200b\u2060]/g, ""))
-        );
-        if (!meaningful) continue;
-        const moved = tail.extractContents();
-        const next = document.createElement("div");
-        next.appendChild(moved);
-        if (!next.childNodes.length) continue;
-        block.after(next);
-      } catch (_) {}
-    }
-  };
+  // 표 뒤 콘텐츠를 이벤트 중에 Range.extractContents()로 옮기지 않습니다.
+  // 이 DOM 재배치가 클릭/방향키 때 패널 복제·분리를 유발할 수 있어 제거했습니다.
+  const isolateInlineContentAfterTables = () => {};
   // 블록 시작에서 Backspace로 표가 있는 앞 블록과 합쳐지는 동작을 차단합니다.
   const isAtBlockStart = (node, offset, block) => {
     try {
@@ -5341,14 +5313,12 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     return el && el.closest ? el.closest("table") : null;
   };
   editor.addEventListener("pointerdown", e => {
-    isolateInlineContentAfterTables();
     if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target && e.target.closest && e.target.closest(panelSelector)) return;
     const block = blockOf(e.target);
     if (!block) return;
-    // 표와 패널이 같은 블록에 있는 클릭만 브라우저 기본 hit-test에 맡깁니다.
-    // 다른 줄의 패널은 표가 편집기 어딘가에 있더라도 계속 보호합니다.
-    if (block.querySelector("table")) return;
+    // 표가 같은 블록에 있어도 텍스트 클릭은 아래에서 직접 Selection으로 설정합니다.
+    // 브라우저 기본 hit-test가 표 뒤 인라인 패널을 재구성하는 경로를 피합니다.
     const hit = getHit(e.clientX, e.clientY);
     if (!hit || !inEditor(hit.node) || (hit.node.nodeType === 1 && hit.node.closest && hit.node.closest(panelSelector))) return;
     // 텍스트 위 클릭만 직접 처리. 버튼/입력요소의 기본 동작은 건드리지 않습니다.
@@ -5371,7 +5341,7 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     if (!blockOf(sel.anchorNode)) return;
     if (typeof sel.modify !== "function") return;
     e.preventDefault();
-    e.stopPropagation();
+    e.stopImmediatePropagation();
     try { sel.modify("move", move[0], move[1]); } catch (_) {}
   }, true);
 })();
