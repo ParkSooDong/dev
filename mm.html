@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+sw<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000a3d48209bc91357ed13963d5%26fn%3Dmm_parksoodong_record_panel_table_duplicate_guard_v21.html%26cd%3Dattachment%26ts%3D498977%26p%3Dfs%26cid%3D1%26sig%3Dbbdcb783eeb952a858a6f728d043b85a6a50ac4802ecea1a53bd42e74f95e93b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000243c8209815b2ab15f854cc1%26fn%3Dmm_parksoodong_record_panel_table_backspace_barrier_v22.html%26cd%3Dattachment%26ts%3D498978%26p%3Dfs%26cid%3D1%26sig%3D9681b5c412b794d2b71f9e28d0edd7e73b923445458f32d04593b1c1d38f242e%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -5204,14 +5204,39 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
         !f.querySelector("table,img,audio,[data-record-widget],[data-att],input,button,select,textarea");
     } catch (_) { return false; }
   };
+  // Backspace가 빈 문단/래퍼를 건너뛰어 표와 다음 콘텐츠를 한 블록으로
+  // 합치는 것을 막습니다. 직전 형제만 확인하면 빈 DIV/P 또는 래퍼 안의
+  // 표를 놓치므로, 현재 블록 직전의 가장 가까운 표와 사이 콘텐츠를 검사합니다.
   const previousSiblingHasTable = block => {
-    let prev = block && block.previousSibling;
-    while (prev) {
-      if (prev.nodeType === 3 && !prev.nodeValue.trim()) { prev = prev.previousSibling; continue; }
-      if (prev.nodeType === 1 && (prev.matches("br") || prev.matches("span") && !prev.textContent.trim())) { prev = prev.previousSibling; continue; }
-      return prev.nodeType === 1 && (prev.matches("table") || !!prev.querySelector("table"));
-    }
+    if (!block || block === editor || !block.parentNode) return false;
+    try {
+      const beforeBlock = document.createRange();
+      beforeBlock.setStartBefore(block);
+      beforeBlock.collapse(true);
+      const tables = Array.from(editor.querySelectorAll("table"));
+      for (let i = tables.length - 1; i >= 0; i--) {
+        const table = tables[i];
+        const afterTable = document.createRange();
+        afterTable.setStartAfter(table);
+        afterTable.collapse(true);
+        if (afterTable.compareBoundaryPoints(Range.START_TO_START, beforeBlock) > 0) continue;
+        const gap = document.createRange();
+        gap.setStartAfter(table);
+        gap.setEndBefore(block);
+        const fragment = gap.cloneContents();
+        if (fragment.textContent.replace(/[\s\u200b\u2060]/g, "")) return false;
+        if (fragment.querySelector && fragment.querySelector("table,img,audio,[data-record-widget],[data-att],input,button,select,textarea,iframe,video,canvas")) return false;
+        return true;
+      }
+    } catch (_) {}
     return false;
+  };
+  const shouldBlockTableJoin = () => {
+    const selection = window.getSelection();
+    if (!selection || !selection.isCollapsed || !selection.rangeCount || !inEditor(selection.anchorNode)) return false;
+    let block = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement;
+    while (block && block !== editor && !/^(P|DIV|LI|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(block.tagName)) block = block.parentElement;
+    return !!(block && block !== editor && isAtBlockStart(selection.anchorNode, selection.anchorOffset, block) && previousSiblingHasTable(block));
   };
   const blockOf = n => {
     // 편집기 전체에 표가 있는지를 기준으로 삼지 않습니다.
@@ -5261,17 +5286,10 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
   };
   editor.addEventListener("keydown", e => {
     isolateInlineContentAfterTables();
-    if (e.key === "Backspace" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing) {
-      const s = window.getSelection();
-      if (s && s.isCollapsed && s.rangeCount && inEditor(s.anchorNode)) {
-        let b = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
-        while (b && b !== editor && !/^(P|DIV|LI|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(b.tagName)) b = b.parentElement;
-        if (b && b !== editor && isAtBlockStart(s.anchorNode, s.anchorOffset, b) && previousSiblingHasTable(b)) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          return;
-        }
-      }
+    if (e.key === "Backspace" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && shouldBlockTableJoin()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
     }
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const sel = window.getSelection();
@@ -5307,6 +5325,14 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     nr.setStart(next, 0); nr.collapse(true);
     sel.removeAllRanges(); sel.addRange(nr);
     editor.dispatchEvent(new Event("input", { bubbles: true }));
+  }, true);
+  // 일부 Chromium 편집 동작은 키보드 이벤트 이후 beforeinput 단계에서
+  // deleteContentBackward를 실행합니다. 같은 표 병합 조건을 이 단계에서도 차단합니다.
+  editor.addEventListener("beforeinput", e => {
+    if (e.inputType === "deleteContentBackward" && shouldBlockTableJoin()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
   }, true);
   const closestTable = n => {
     const el = n && (n.nodeType === 1 ? n : n.parentElement);
