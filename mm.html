@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000d778821189af018d86c3fa40%26fn%3Dmm_parksoodong_filepanel_record_style_v12.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3Dcd37530670bceff247735ff8345fb2d303217eb9db56d1dd11350a1b9a391e9c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000fdb0821192b331f17f0ee23b%26fn%3Dmm_parksoodong_filepanel_record_style_v13.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3D41df11772d0aeb06a503bab4c77971ce896c8465242f336afc75e4efed443014%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -4221,16 +4221,13 @@ function makeRich(el) {
                 label.setAttribute("style", "display:inline;min-width:0;overflow-wrap:anywhere;white-space:normal");
                 label.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
                 c.appendChild(label);
-                // 녹음 패널과 같은 방식으로 파일패널 앞뒤에 편집 가능한 경계 표식을 둡니다.
-                const before = document.createElement("span");
-                before.setAttribute("data-rw-caret", "1");
-                before.textContent = "\u2060";
-                dst.appendChild(before);
+                // 이전 버전에서 첨부파일 앞에 저장된 경계문자만 제거합니다. 새 문자는 삽입하지 않습니다.
+                const prevText = dst.lastChild;
+                if (prevText && prevText.nodeType === 3) {
+                    prevText.nodeValue = prevText.nodeValue.replace(/\u2060+$/, "");
+                    if (!prevText.nodeValue) prevText.remove();
+                }
                 dst.appendChild(c);
-                const after = document.createElement("span");
-                after.setAttribute("data-rw-caret", "1");
-                after.textContent = "\u2060";
-                dst.appendChild(after);
                 continue;
             }
             if ((t === "DIV" || t === "SPAN") && n.hasAttribute("data-record-widget")) { /* 녹음 패널은 인라인 원자 객체로 저장·복원: 줄을 합치면 옆으로 흐르고 크기 조절값도 유지 */
@@ -4409,10 +4406,434 @@ function makeRich(el) {
             }
             try {
                 const b64 = await window.parent.NEWMM_SHARED_DOM.readFileAsBase64(f);
-                                // 녹음 패널과 동일한 경계 표식을 파일패널 앞뒤에 배치합니다.
-                h += '\u003cspan data-rw-caret=\"1\">\u2060\u003c/span>' +
-                     '\u003cspan data-att=\"1\" data-name=\"' + escH(nm) + '\" data-mime=\"' + escH(f.type || \"application/octet-stream\") + '\" data-b64=\"' + b64 + '\">\u003c/span>' +
-                     '\u003cspan data-rw-caret=\"1\">\u2060\u003c/span>' ;\n\\n" +
+                h += '\u003cspan data-rw-caret="1">\u2060\u003c/span>' +
+                     '\u003cspan data-att="1" data-name="' + escH(nm) + '" data-mime="' + escH(f.type || "application/octet-stream") + '" data-b64="' + b64 + '">\u003c/span>' +
+                     '\u003cspan data-rw-caret="1">\u2060\u003c/span>' ;
+                used += need;
+                n++;
+            }
+            catch (e) {
+                bad.push(nm + " (읽기 실패)");
+            }
+        }
+        if (h) {
+            if (back)
+                back();
+            insert(clean(h));
+        }
+        if (bad.length)
+            toast("첨부하지 못한 파일: " + bad.join(", "));
+        else if (n)
+            say("파일 " + n + "개를 첨부했어요", "ok");
+        return n;
+    };
+    /* 단일 색상의 이미지: 기본 크기는 이 메모 영역의 안쪽 가로 50%·세로 90% (가로는 붙여넣는 이미지·표와 같은 기준 → 2개를 나란히 붙일 수 있어요) */
+    el.blankSize = () => window.parent.NEWMM_SHARED_DOM.calculateBlankImageSize(el, window, document);
+    el.insertBlank = (color, w, h, shape, rot, flip, rest) => {
+        const d = el.blankSize();
+        const W = Math.max(24, Math.min(4000, Math.round(+w) || d.W)), H = Math.max(24, Math.min(4000, Math.round(+h) || d.H));
+        const c = imBlank(W, H, color === null ? "" : (color || "#ffffff"), shape || "rect", rot, flip, 1, false, rest || ""); /* null = 색 없음(투명), 도형 밖·돌린 모서리는 투명 */
+        const OW = c.width, OH = c.height;
+        /* 각도·도형 때문에 그림이 커져 메모 영역 세로를 넘으면 스크롤바가 생기므로, 보이는 세로(imgMaxH)에 맞게 비율대로 줄여서 보여줌 (원본 픽셀은 그대로) */
+        const mH = Math.floor(window.parent.NEWMM_SHARED_DOM.calculateImageMaxHeight(el, window));
+        const DW = mH >= 24 && OH > mH ? Math.max(1, Math.floor(OW * mH / OH)) : OW;
+        insert(clean('\u003cimg src="' + c.toDataURL("image/png") + '" width="' + DW + '" data-ow="' + OW + '" data-oh="' + OH + '">'));
+        return { W: DW, H: Math.round(OH * DW / OW) };
+    };
+    el.insertImages = async (files) => {
+        let h = "";
+        for (const f of files) {
+            try {
+                h += await imgHtml(f);
+            }
+            catch (e) { }
+        }
+        insert(clean(h));
+    };
+    /* 크기 조정 창을 거친 이미지들: items = [{url, W, H}(이미 원하는 범위로 만든 그림) | {file}(예전처럼 줄여서 넣기)] → 한 번에 삽입 */
+    el.insertPickedAll = async (items) => {
+        let h = "";
+        for (const it of items) {
+            try {
+                h += it.file ? await imgHtml(it.file) : window.parent.NEWMM_SHARED_DOM.buildImageTag(it.url, it.W, it.H, el, window.parent.NEWMM_SHARED_DOM.calculateImageMaxHeight(el, window), document);
+            }
+            catch (e) { }
+        }
+        insert(clean(h));
+    };
+    el.addEventListener("paste", e => {
+        const cd = e.clipboardData;
+        if (!cd)
+            return;
+        const { html, text: txt } = window.parent.NEWMM_SHARED_DOM.readClipboardData(cd, false);
+        const imgs = Array.from(cd.files || []).filter(f => window.parent.NEWMM_SHARED_DOM.isImageFile(f));
+        const others = Array.from(cd.files || []).filter(f => !window.parent.NEWMM_SHARED_DOM.isImageFile(f));
+        if (!html && !imgs.length && others.length) {
+            e.preventDefault();
+            el.insertFiles(others, keepCaret());
+            return;
+        } /* 파일 붙여넣기 → 첨부 */
+        if (!html && !imgs.length)
+            return; /* 글자만 있으면 기본 붙여넣기 */
+        e.preventDefault();
+        const back = keepCaret();
+        build(html, imgs, txt).then(h => { back(); insert(h); });
+    });
+    el.addEventListener("dragover", e => { if (e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files"))
+        e.preventDefault(); });
+    el.addEventListener("drop", e => {
+        const all = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        const imgs = all.filter(f => window.parent.NEWMM_SHARED_DOM.isImageFile(f)), others = all.filter(f => !window.parent.NEWMM_SHARED_DOM.isImageFile(f));
+        if (!imgs.length && !others.length)
+            return;
+        e.preventDefault();
+        (async () => {
+            if (imgs.length)
+                insert(await build("", imgs, ""));
+            if (others.length)
+                await el.insertFiles(others); /* 이미지가 아닌 파일은 첨부로 */
+        })();
+    });
+}
+/* ▼▼ DB1~DB5 주소를 해당 순번에 입력하세요. 빈 값 또는 YOUR-PROJECT 기본값인 번호는 만들지 않으며, 나머지 DB 번호는 그대로 유지됩니다. 각 DB 슬롯은 memo에 연결됩니다. ▼▼ */
+const DB_URLS = parent.NEWMM_DB_URLS;
+/* ▲▲ 예: https://my-memo-12345-default-rtdb.asia-southeast1.firebasedatabase.app ▲▲ */
+const DBSEL = "memo-db"; // 마지막으로 고른 DB 번호(0~4)를 이 PC(브라우저)에 기억 → 다음에 켜도 그 DB 로 시작
+const isSet = u => typeof u === "string" && u.trim().length > 0 && !u.includes("YOUR-PROJECT");
+let dbIdx = 0; // 0=DB1, 1=DB2, ... (기본 DB1)
+try {
+    const v = parseInt(localStorage.getItem(DBSEL), 10);
+    if (v >= 0 && v \u003c DB_URLS.length && isSet(DB_URLS[v]))
+        dbIdx = v;
+}
+catch (e) { }
+const MAX_BYTES = 10000000; // 메모 최대 크기(UTF-8 바이트): Firebase 문자열 1개 한도 10MB. 규칙의 글자 수 숫자(10000000)와 함께 바꿔요
+const utf8Len = s => new Blob([s]).size; // 실제 UTF-8 바이트 수 (한글 3바이트, 영문·숫자·base64 1바이트)
+window.__NEWMM_ACTIVE__ = false; // 부모 화면에서 현재 활성 iframe에만 true로 설정합니다.
+const POLL_MS = 3000; // 다른 기기의 변경을 확인하는 간격
+const IDLE_MS = 1500; // 입력을 멈춘 뒤 DB 저장까지 기다리는 시간
+const MAX_WAIT_MS = 30000;`,
+    /* editorHooks */
+    "editorHooks": `const onEd = (t, fn) => ALL_EDS.forEach(e => e.addEventListener(t, fn));
+const observeEds = (cb, o) => { const mo = new MutationObserver(cb); ALL_EDS.forEach(e => mo.observe(e, o)); return mo; };`,
+    /* dbVars */
+    "dbVars": `let BASE, URL_MEMO, URL_AT, dbSet;`,
+    /* dbBasics */
+    "dbBasics": `applyDb();
+const dbName = () => "DB" + (dbIdx + 1);
+const needUrlMsg = () => dbName() + " 주소(DB_URLS)를 먼저 설정해 주세요";
+const stateKey = () => dbIdx === 0 ? KEY : KEY + "-" + (dbIdx + 1); // DB 마다 이 PC 의 메모 사본을 따로 둬요 (DB1 은 예전 이름 그대로)
+let gen = 0, switching = false; // gen: DB 를 바꾸면 올라가는 번호 (바꾸기 전 DB 의 진행 중 작업을 버리기 위함)
+let toastT = null;
+function toast(msg) {
+    toastT = window.parent.NEWMM_SHARED_DOM.showEditorToast(document, msg, toastT, clearTimeout, setTimeout, 4000);
+}
+const localNote = () => say("수정 내용은 이 PC의 지금 브라우저에만 저장됩니다.");
+/* 저장된 상태 복원: 사용/미사용 선택(처음엔 항상 미사용), 이 PC의 메모 사본 */
+let saved = null;
+try {
+    saved = JSON.parse(localStorage.getItem(stateKey()));
+}
+catch (e) { }
+let useFb = !!(saved && saved.fb === true);
+let dirty = !!(saved && useFb && saved.d), knownAt = (saved && useFb && +saved.at) || 0;
+let editAt = (saved && useFb && +saved.ts) || 0; // 이 PC에서 마지막으로 편집한 시각
+let ready = false, saving = false, again = false, connecting = false, firstTry = false, idleT = null, maxT = null, localT = null, savePaused = false;
+if (saved && typeof saved.memo === "string")
+    memoAll.value = saved.memo;
+/* 로컬도 DB1~N 처럼 따로 저장공간을 가집니다: 로컬 사용 중이면 로컬 저장공간의 내용으로 시작해요
+   (아직 없으면 예전 방식으로 저장돼 있던 위 사본을 그대로 쓰고, 바로 로컬 저장공간으로 옮겨요) */
+const localKey = () => KEY + "-local";
+if (!useFb) {
+    try {
+        const loc = JSON.parse(localStorage.getItem(localKey()));
+        if (loc && typeof loc.memo === "string")
+            memoAll.value = loc.memo;
+    }
+    catch (e) { }
+}
+function saveLocal() {
+    clearTimeout(localT);
+    localT = null;
+    const persist = window.parent.NEWMM_SHARED_DOM.persistLocalState;
+    if (useFb)
+        return persist(localStorage, stateKey(), { fb: true, memo: memoAll.value, at: knownAt, d: dirty, ts: editAt }, true, say);
+    // 로컬 사용 중: 메모는 로컬 저장공간에 따로 보관하고, DB 사본에는 '로컬 사용 중' 표시만 남겨요 (DB 사본의 내용은 그대로)
+    const ok = persist(localStorage, localKey(), { memo: memoAll.value }, false, say);
+    let o = null;
+    try {
+        o = JSON.parse(localStorage.getItem(stateKey()));
+    }
+    catch (e) { }
+    o = o && typeof o === "object" ? o : {};
+    o.fb = false;
+    persist(localStorage, stateKey(), o, false, say);
+    return ok;
+}
+function renderFb() { return window.parent.NEWMM_SHARED_DOM.renderDbButtons({ refreshSplit: window.refreshSplit, fbBtn, useFb, dbGrp, document, dbBtns, dbIdx, dbUrls: DB_URLS, isSet }); }
+function clearTimers() { window.parent.NEWMM_SHARED_DOM.clearTimeoutPair(idleT, maxT); idleT = maxT = null; }
+function schedule() {
+    const timers = window.parent.NEWMM_SHARED_DOM.scheduleSaveTimers(savePaused, idleT, maxT, save, IDLE_MS, MAX_WAIT_MS, clearTimeout, setTimeout);
+    idleT = timers.idleT;
+    maxT = timers.maxT;
+}`,
+    /* cryptoSyncSave */
+    "cryptoSyncSave": `/* ===== 암호화: 비밀번호 → PBKDF2(SHA-256, 250000회) → AES-GCM 256. DB 에는 암호문만 올라가고 비밀번호는 저장하지 않아요 ===== */
+const pwKey = () => dbIdx === 0 ? "memo-pw" : "memo-pw-" + (dbIdx + 1); // 비밀번호는 DB 마다 따로 이 PC(브라우저)에 기억해요: 처음 한 번만 묻고, 틀리면 다시 물어요 (DB1 은 예전 이름 그대로)
+let pw = null, dbSalt = null;
+try {
+    pw = localStorage.getItem(pwKey()) || null;
+}
+catch (e) { }
+const setPw = p => { pw = p; try {
+    localStorage.setItem(pwKey(), p);
+}
+catch (e) { } };
+const keyCache = new Map();
+const b64e = u => { let s = ""; for (let i = 0; i \u003c u.length; i += 0x8000)
+    s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const b64d = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i \u003c b.length; i++)
+    u[i] = b.charCodeAt(i); return u; };
+function forgetPw() { return window.parent.NEWMM_SHARED_DOM.clearMemoPasswordState(value => { pw = value; }, value => { dbSalt = value; }, keyCache, localStorage, pwKey); }
+async function getKey(saltB64) { return window.parent.NEWMM_SHARED_DOM.deriveCachedAesKey(pw, keyCache, saltB64, b64d); }
+async function encryptMemo(text, at) {
+    if (!dbSalt)
+        dbSalt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await getKey(dbSalt), new TextEncoder().encode(text));
+    return { enc: 1, salt: dbSalt, iv: b64e(iv), ct: b64e(new Uint8Array(ct)), updatedAt: at };
+}
+async function decryptMemo(d) {
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64d(d.iv) }, await getKey(d.salt), b64d(d.ct));
+    return new TextDecoder().decode(pt);
+}
+const isEnc = d => window.parent.NEWMM_SHARED_DOM.isEncryptedMemoData(d);
+/* 비밀번호 입력창 (입력 마스킹). mode: "enter" 입력 / "new" 새로 정하기 / "legacy" 암호화 안 된 DB 를 암호화로 전환. 취소하면 null */
+function askPw(mode, msg) {
+    return new Promise(resolve => {
+        const $ = id => document.getElementById(id);
+        const box = $("pwBox"), form = $("pwForm"), p1 = $("pw1"), p2 = $("pw2"), err = $("pwE"), isNew = mode !== "enter";
+        $("pwT").textContent = isNew ? "새 비밀번호 설정" : "비밀번호 입력";
+        $("pwD").textContent = mode === "legacy" ? "DB 의 메모가 암호화되어 있지 않아요. 비밀번호를 정하면 암호화해서 다시 저장해요. 분실하면 복구할 수 없어요."
+            : isNew ? "이 비밀번호로 메모를 암호화해서 DB 에 저장해요. 분실하면 복구할 수 없어요 (6자 이상)." : "DB 의 메모를 열려면 비밀번호가 필요해요.";
+        p1.value = p2.value = "";
+        p2.hidden = !isNew;
+        err.textContent = msg || "";
+        p1.autocomplete = isNew ? "new-password" : "current-password";
+        box.hidden = false;
+        setTimeout(() => p1.focus(), 0);
+        const done = v => { box.hidden = true; form.onsubmit = $("pwCancel").onclick = box.onkeydown = null; p1.value = p2.value = ""; resolve(v); };
+        form.onsubmit = e => {
+            e.preventDefault();
+            if (!p1.value) {
+                err.textContent = "비밀번호를 입력해 주세요";
+                return;
+            }
+            if (isNew) {
+                if (p1.value.length \u003c 6) {
+                    err.textContent = "6자 이상으로 정해 주세요";
+                    return;
+                }
+                if (p1.value !== p2.value) {
+                    err.textContent = "두 비밀번호가 달라요";
+                    return;
+                }
+            }
+            done(p1.value);
+        };
+        $("pwCancel").onclick = () => done(null);
+        box.onkeydown = e => { if (e.key === "Escape") {
+            e.preventDefault();
+            done(null);
+        } };
+    });
+}
+/* 암호화된 DB 열기: 맞는 비밀번호가 나올 때까지 반복, 취소하면 null */
+async function unlock(d) {
+    let msg = "";
+    for (;;) {
+        if (!pw) {
+            const p = await askPw("enter", msg);
+            if (p === null)
+                return null;
+            setPw(p);
+        }
+        try {
+            const t = await decryptMemo(d);
+            dbSalt = d.salt;
+            return t;
+        }
+        catch (e) {
+            forgetPw();
+            msg = "비밀번호가 맞지 않아요";
+        }
+    }
+}
+function fetchT(u, o, ms) {
+    return window.parent.NEWMM_SHARED_DOM.fetchWithTimeout(fetch.bind(window), AbortController, setTimeout, clearTimeout, u, o, ms);
+}
+async function fetchRemote() {
+    return window.parent.NEWMM_SHARED_DOM.fetchRemoteJson(fetchT, URL_MEMO);
+}
+async function save(unloading, force) {
+    clearTimers();
+    if (!useFb || !ready || !dirty || (savePaused && !force && unloading !== true))
+        return;
+    if (saving) {
+        again = true;
+        return;
+    }
+    const v = memoAll.value;
+    if (utf8Len(v) * 4 / 3 > MAX_BYTES) {
+        say("메모가 너무 커서 DB에 저장할 수 없어요. 이미지·첨부 파일을 줄여 주세요", "err");
+        return;
+    } // 암호문(base64)은 약 1.33배
+    saving = true;
+    say("저장 중…");
+    try {
+        const at = Math.max(Date.now(), knownAt + 1); // 기기 시계가 달라도 항상 더 큰 값
+        const enc = await encryptMemo(v, at);
+        if (enc.ct.length > MAX_BYTES) {
+            say("메모가 너무 커서 DB에 저장할 수 없어요. 이미지·첨부 파일을 줄여 주세요", "err");
+            return;
+        }
+        const body = JSON.stringify(enc);
+        const small = body.length \u003c 20000; // 창 닫는 중 전송은 작은 메모만 가능
+        const r = await (unloading === true
+            ? fetch(URL_MEMO, { method: "PUT", keepalive: small, headers: { "Content-Type": "application/json" }, body })
+            : fetchT(URL_MEMO, { method: "PUT", headers: { "Content-Type": "application/json" }, body }, 20000));
+        if (!r.ok)
+            throw new Error("HTTP " + r.status);
+        knownAt = at;
+        if (memoAll.value === v) {
+            dirty = false;
+            say("저장됨 " + hhmm(), "ok");
+        }
+        else
+            schedule(); // 저장 중에 더 입력한 경우
+        saveLocal();
+    }
+    catch (e) {
+        say("저장 실패. 5초 뒤 다시 시도해요", "err");
+        clearTimeout(idleT);
+        idleT = setTimeout(save, 5000);
+    }
+    finally {
+        saving = false;
+        if (again && dirty) {
+            again = false;
+            schedule();
+        }
+        else
+            again = false;
+    }
+}
+async function poll() {
+    if (!useFb || !ready || dirty || saving || switching || document.hidden)
+        return;
+    const g = gen;
+    try {
+        const r = await fetchT(URL_AT, { cache: "no-store" }, 10000);
+        if (!r.ok || g !== gen)
+            return;
+        const at = await r.json();
+        if (g !== gen)
+            return;
+        if (typeof at === "number" && at > knownAt) {
+            say("다른 기기의 변경을 불러오는 중…");
+            const d = await fetchRemote();
+            if (g === gen && useFb && isEnc(d) && d.updatedAt > knownAt && !dirty) {
+                let t;
+                try {
+                    t = await decryptMemo(d);
+                }
+                catch (e) {
+                    if (g === gen)
+                        say("다른 기기의 변경을 복호화하지 못했어요", "err");
+                    return;
+                }
+                if (!useFb || dirty || g !== gen)
+                    return;
+                dbSalt = d.salt;
+                knownAt = d.updatedAt;
+                if (memoAll.value !== t) {
+                    memoAll.value = t;
+                    saveLocal();
+                    say("다른 기기의 변경을 반영했어요 (실행 취소 기록은 새로 시작돼요)", "ok");
+                }
+                else
+                    say("저장됨 " + hhmm(), "ok");
+            }
+        }
+    }
+    catch (e) { }
+}
+/* DB 와 처음 연결: 어느 쪽 메모를 쓸지 정하고 자동저장을 시작 */
+async function connect() {
+    if (connecting || ready || switching || !useFb || !dbSet)
+        return;
+    if (!(window.crypto && crypto.subtle)) {
+        say("암호화를 쓸 수 없는 환경이에요 (https 주소에서 열어 주세요)", "err");
+        return;
+    }
+    const g = gen; // 도중에 DB 를 바꾸면(gen 이 달라지면) 이 연결 작업은 버려요
+    connecting = true;
+    if (firstTry)
+        memoAll.disabled = true;
+    try {
+        const d = await fetchRemote();
+        if (!useFb || g !== gen)
+            return;
+        const enc = isEnc(d), plain = !enc && !!d && typeof d.text === "string" && d.updatedAt > 0;
+        let rt = null; // DB 메모(복호화된 내용)
+        if (enc) {
+            say("비밀번호를 입력해 주세요");
+            rt = await unlock(d);
+            if (g !== gen)
+                return;
+            if (rt === null) {
+                setFb(false);
+                return;
+            } // 취소 → 미사용으로 복귀 (DB 내용은 표시하지 않음)
+        }
+        else {
+            say("비밀번호를 정해 주세요");
+            const p = await askPw(plain ? "legacy" : "new");
+            if (g !== gen)
+                return;
+            if (p === null) {
+                setFb(false);
+                return;
+            }
+            setPw(p);
+            dbSalt = null;
+            keyCache.clear();
+            if (plain)
+                rt = d.text;
+        }
+        if (!useFb || g !== gen)
+            return;
+        const local = memoAll.value, has = rt !== null;
+        const fmtT = t => t ? new Date(t).toLocaleString("ko-KR") : "기록 없음";
+        const fmtB = n => n.toLocaleString("ko-KR") + "바이트 (" + (n / 1048576).toFixed(2) + " MB)";
+        if (!has) {
+            if (local)
+                dirty = true;
+        } // DB 가 비어 있음 → 이 PC 메모를 올림
+        else if (rt === local) {
+            knownAt = Math.max(knownAt, d.updatedAt);
+            dirty = false;
+        }
+        else if (!local) {
+            memoAll.value = rt;
+            knownAt = d.updatedAt;
+            dirty = false;
+        }
+        else if (!dirty && knownAt > 0 && d.updatedAt > knownAt) {
+            memoAll.value = rt;
+            knownAt = d.updatedAt;
+        } // 다른 기기에서 수정됨
+        else if (confirm(dbName() + "에 저장된 메모와 이 PC의 메모가 달라요.\\n\\n" +
             "[이 PC] " + fmtB(utf8Len(local)) + " · 마지막 수정 " + fmtT(editAt) + "\\n" +
             "[서버 " + dbName() + "] " + fmtB(utf8Len(rt)) + " · 저장 시각 " + fmtT(d.updatedAt) + "\\n\\n" +
             "[확인] " + dbName() + "의 메모로 바꾸기\\n[취소] 이 PC의 메모를 " + dbName() + "에 덮어쓰기")) {
