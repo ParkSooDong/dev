@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+sw<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000082888211b7c3e28494c1ad23%26fn%3Dmm_parksoodong_filepanel_arrow_inline_v8.html%26cd%3Dattachment%26ts%3D498975%26p%3Dfs%26cid%3D1%26sig%3Db3e91a4e7be0e22df08b5f3556f6da15115206b9749e43834646a4d43d827536%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000951c8209923c215259891acb%26fn%3Dmm_parksoodong_filepanel_arrow_inline_v9.html%26cd%3Dattachment%26ts%3D498975%26p%3Dfs%26cid%3D1%26sig%3D1eb3947dbacc4c579a9d4af219de546a8b4e021b01376463a7ebc115264cc742%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -5190,9 +5190,47 @@ if (ta) ta.addEventListener("keydown", e => {
     if (!panel) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // 패널의 DOM 경계(setStartAfter/Before)는 Chromium 편집기에서 불안정합니다.
+    // 같은 인라인 흐름 안의 기존 텍스트 노드 안으로만 커서를 옮기고,
+    // 노드 삽입/복제/이동은 절대 하지 않습니다.
+    const adjacentText = (root, from, direction) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const texts = [];
+        while (walker.nextNode()) texts.push(walker.currentNode);
+        const pi = texts.findIndex(t => t === from || t.parentNode?.contains(panel));
+        if (pi < 0) return null;
+        for (let i = pi + direction; i >= 0 && i < texts.length; i += direction) {
+            const t = texts[i];
+            const common = t.parentElement?.closest('div,p,li,td,th,blockquote,pre');
+            const panelBlock = panel.parentElement?.closest('div,p,li,td,th,blockquote,pre');
+            if (common !== panelBlock) break;
+            if (t.nodeValue.length) return t;
+        }
+        return null;
+    };
     const next = document.createRange();
-    if (dir > 0) next.setStartAfter(panel);
-    else next.setStartBefore(panel);
+    let targetText = null;
+    if (dir > 0) {
+        const walker = document.createTreeWalker(ta, NodeFilter.SHOW_TEXT);
+        let t, seen = false;
+        while ((t = walker.nextNode())) {
+            if (seen && t.nodeValue.length) { targetText = t; break; }
+            if (panel.contains(t)) seen = true;
+        }
+    } else {
+        const walker = document.createTreeWalker(ta, NodeFilter.SHOW_TEXT);
+        let t, previous = null;
+        while ((t = walker.nextNode())) {
+            if (panel.contains(t)) break;
+            if (t.nodeValue.length) previous = t;
+        }
+        targetText = previous;
+    }
+    if (targetText) next.setStart(targetText, dir > 0 ? 0 : targetText.nodeValue.length);
+    else {
+        // 인접 텍스트가 없으면 경계에 새 노드를 만들지 않고 기존 커서 위치를 유지합니다.
+        return;
+    }
     next.collapse(true);
     sel.removeAllRanges();
     sel.addRange(next);
