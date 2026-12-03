@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000f2c48211826b4e8e3f68d326%26fn%3Dmm_%25EB%2585%25B9%25EC%259D%258C%25ED%258C%25A8%25EB%2584%2590_%25EC%259D%25B8%25EB%259D%25BC%25EC%259D%25B8%25EA%25B0%259D%25EC%25B2%25B4_%25ED%2581%25AC%25EA%25B8%25B0%25EC%25A1%25B0%25EC%25A0%2588_6%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498969%26p%3Dfs%26cid%3D1%26sig%3Df0597cd505ed2ab5d666fc0f9fc53438a6007770325841c8f3dd2b7cd15115dc%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002d0c820989db63986ac66853%26fn%3Dmm_%25EB%2585%25B9%25EC%259D%258C%25ED%258C%25A8%25EB%2584%2590_%25EC%25A0%2595%25EC%25A7%2580%25ED%259B%2584%25EC%259E%25AC%25EC%2583%259D_7%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498969%26p%3Dfs%26cid%3D1%26sig%3D760b2c33e7b00a237ee73d6d94d9fbac857c094bbf05bd1cde67ff3d10ed830a%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000059f08211af2080d77d081d5e%26fn%3Dmm_parksoodong_github_io__dev_fixed5.html%26cd%3Dattachment%26ts%3D498831%26p%3Dfs%26cid%3D1%26sig%3Dd0491416972ab8d1778ea20fe8bd911f7d7cab98561cf085d4920c6781dd1b2f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001b348206a6dabe74589ce51c%26fn%3Dmm_parksoodong_github_io__dev_step17.html%26cd%3Dattachment%26ts%3D498830%26p%3Dfs%26cid%3D1%26sig%3D6425ababba6a357a3844bcf3911a8a296d4c70a946df12a786368c565c8aa291%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
@@ -5168,32 +5168,43 @@ document.addEventListener("click", async e => {
         st.recorder.onstop=()=>{
           stopRecordClock(st);
           if(!st.recordedDuration) st.recordedDuration=Math.max(0,st.elapsedMs/1000);
-          const blob=new Blob(st.chunks,{type:st.recorder.mimeType||"audio/webm"});
+          const blob=new Blob(st.chunks,{type:st.recorder.mimeType||st.chunks[0]?.type||"audio/webm"});
           st.blob=blob;
           cleanup();setButtons(false);if(rate)rate.disabled=false;
-          if(!blob.size){alert("녹음 데이터가 생성되지 않았습니다. 녹음 권한과 공유 오디오 입력을 확인해 주세요.");return;}
+          if(!blob.size){
+            const time=panel.querySelector("[data-rw-time]");if(time)time.textContent="녹음 데이터 없음";
+            alert("녹음 데이터가 생성되지 않았습니다. 녹음 권한과 오디오 입력을 확인해 주세요.");return;
+          }
+          /* 재생 연결을 FileReader 완료에 의존시키지 않습니다.
+             object URL을 먼저 연결하면 파일 변환이 늦거나 실패해도 즉시 재생할 수 있습니다. */
+          const objectUrl=URL.createObjectURL(blob);
+          st.objectUrl=objectUrl;
+          au.pause();au.removeAttribute("src");
+          au.addEventListener("loadedmetadata",()=>updateRecordPanel(panel),{once:true});
+          au.src=objectUrl;au.hidden=true;au.load();
+          const seek=panel.querySelector("[data-rw-seek]");if(seek)seek.value="0";
+          const time=panel.querySelector("[data-rw-time]");
+          if(time)time.textContent="00:00 / "+recordTimeText(st.recordedDuration)+" (재생 준비 완료)";
+          ta.dispatchEvent(new Event("input",{bubbles:true}));
+          /* 메모를 다시 열 수 있도록 Data URL도 비동기로 만들어 저장합니다.
+             이 변환은 위의 재생 연결을 막지 않습니다. */
           const reader=new FileReader();
           reader.onload=()=>{
-            const url=String(reader.result||"");
-            if(!recordDataUrlOk(url)){alert("지원하지 않는 녹음 파일 형식입니다: "+(blob.type||"알 수 없음"));return;}
-            au.src=url;au.hidden=true;au.load();
-            const finishMeta=()=>{updateRecordPanel(panel);const seek=panel.querySelector("[data-rw-seek]");if(seek)seek.value="0";};
-            au.addEventListener("loadedmetadata",finishMeta,{once:true});
-            au.addEventListener("durationchange",finishMeta,{once:true});
-            /* WebM 메타데이터의 길이가 무한대로 보고되는 브라우저에서는 끝으로 이동해 유한 길이 산출을 유도합니다.
-               실패하더라도 위의 recordedDuration이 표시·슬라이더 계산에 사용됩니다. */
-            au.addEventListener("loadedmetadata",()=>{
-              if(!Number.isFinite(au.duration)||au.duration===0){
-                const restoreTime=au.currentTime||0;
-                try{au.currentTime=1e101;au.addEventListener("durationchange",()=>{if(Number.isFinite(au.duration)&&au.duration>0){try{au.currentTime=Math.min(restoreTime,au.duration);}catch(e){}updateRecordPanel(panel);}},{once:true});}
-                catch(e){}
-              }
-            },{once:true});
-            ta.dispatchEvent(new Event("input",{bubbles:true}));
-            const time=panel.querySelector("[data-rw-time]");if(time)time.textContent="00:00 / 처리 중";
+            const dataUrl=String(reader.result||"");
+            if(/^data:audio\//i.test(dataUrl)){
+              const oldUrl=st.objectUrl;
+              au.src=dataUrl;au.load();st.objectUrl=null;
+              if(oldUrl)URL.revokeObjectURL(oldUrl);
+              updateRecordPanel(panel);
+              ta.dispatchEvent(new Event("input",{bubbles:true}));
+            }
           };
-          reader.onerror=()=>alert("녹음 파일을 읽지 못했습니다.");
-          reader.readAsDataURL(blob);
+          reader.onerror=()=>{
+            if(time)time.textContent=recordTimeText(0)+" / "+recordTimeText(st.recordedDuration)+" (재생 가능 · 메모 저장 변환 실패)";
+          };
+          try{reader.readAsDataURL(blob);}catch(err){
+            if(time)time.textContent=recordTimeText(0)+" / "+recordTimeText(st.recordedDuration)+" (재생 가능)";
+          }
         };
         await st.audioContext.resume();
         st.recorder.start(250);st.started=Date.now();st.elapsedMs=0;st.recordedDuration=0;st.runStartedAt=0;setButtons(true);if(rate)rate.disabled=true;
@@ -5213,7 +5224,12 @@ document.addEventListener("click", async e => {
         setTimeout(()=>URL.revokeObjectURL(url),30000);
       } catch(err) { alert("사운드 파일을 저장하지 못했습니다: "+(err.message||err)); }
     }
-    else if(action==="play") { if(au.src) { try{await au.play();}catch(err){alert("재생할 수 없습니다: "+(err.message||err));} } }
+    else if(action==="play") {
+      if(au.src) {
+        try { if(au.ended)au.currentTime=0; await au.play(); }
+        catch(err) { alert("재생할 수 없습니다: "+(err.message||err)); }
+      } else { alert("재생할 녹음 파일이 아직 준비되지 않았습니다. 정지 후 잠시 기다려 주세요."); }
+    }
     else if(action==="pause") {
       if(st.recorder && st.recorder.state==="recording") {
         try { st.recorder.pause(); } catch(err) { alert("녹음을 일시정지하지 못했습니다: "+(err.message||err)); return; }
@@ -5228,8 +5244,7 @@ document.addEventListener("click", async e => {
     else if(action==="stop") {
       if(st.recorder && st.recorder.state!=="inactive") {
         /* stop() triggers onstop asynchronously; do not reset the playhead here. */
-        try { st.recorder.requestData(); } catch(err) {}
-        st.recorder.stop();
+        try { st.recorder.stop(); } catch(err) { alert("녹음을 정지하지 못했습니다: "+(err.message||err)); return; }
         const finalElapsed=recordClockValue(st);
         stopRecordClock(st);
         st.recordedDuration=Math.max(0,finalElapsed/1000);
