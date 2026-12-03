@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000005c988206bed8247d75e14139%26fn%3Dmm_parksoodong_record_panel_caret_guard_v16.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3Da0cd9e908e108dacad2870defc650984288ab09254218a37fb1e57ced22d541d%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000a4e0820999ad3974ccc2c1a8%26fn%3Dmm_parksoodong_record_panel_caret_guard_v17.html%26cd%3Dattachment%26ts%3D498976%26p%3Dfs%26cid%3D1%26sig%3Dfd024cc2f3a80b9653677a94004d6fdd53832c02de5c22cf14aca1ad7ca7d240%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -5176,68 +5176,79 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
    Chromium contenteditable은 contenteditable=false 인라인 객체의 바로 앞/뒤를
    방향키로 통과할 때 부모 블록을 임의로 쪼개는 경우가 있습니다.
    패널이나 경계 표식 주변의 좌우 이동은 DOM을 건드리지 않고 Selection만 이동합니다. */
+/* 녹음패널 주변 커서 이동 보호
+   클릭은 브라우저 기본 caret hit-test 대신 Selection을 직접 설정하고,
+   방향키는 Selection.modify로만 이동시켜 contenteditable 기본 DOM 재구성을 피합니다. */
 (function protectRecordWidgetCaret(){
   const editor = ta;
-  if (!editor || editor.dataset.rwCaretGuard === "1") return;
-  editor.dataset.rwCaretGuard = "1";
-  const isMarker = n => !!(n && n.nodeType === 1 && n.matches("[data-rw-caret]"));
-  const isPanel = n => !!(n && n.nodeType === 1 && n.matches("[data-record-widget]"));
+  if (!editor || editor.dataset.rwCaretGuard === "2") return;
+  editor.dataset.rwCaretGuard = "2";
+  const panelSelector = "[data-record-widget]";
+  const inEditor = n => !!(n && (n === editor || editor.contains(n.nodeType === 1 ? n : n.parentNode)));
+  const blockOf = n => {
+    let el = n && (n.nodeType === 1 ? n : n.parentElement);
+    while (el && el !== editor) {
+      if (/^(P|DIV|LI|TD|TH|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(el.tagName) && el.querySelector(panelSelector)) return el;
+      el = el.parentElement;
+    }
+    return editor.querySelector(panelSelector) ? editor : null;
+  };
   const setCaret = (node, offset) => {
-    if (!node || !node.isConnected) return false;
-    const sel = window.getSelection();
-    if (!sel) return false;
-    const r = document.createRange();
-    try { r.setStart(node, offset); r.collapse(true); sel.removeAllRanges(); sel.addRange(r); return true; }
-    catch (_) { return false; }
+    if (!node || !inEditor(node)) return false;
+    try {
+      const r = document.createRange();
+      r.setStart(node, Math.max(0, Math.min(offset, node.nodeType === 3 ? node.length : node.childNodes.length)));
+      r.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      return true;
+    } catch (_) { return false; }
   };
-  const adjacentAtomic = (node, dir) => {
-    if (!node) return null;
-    let n = dir < 0 ? node.previousSibling : node.nextSibling;
-    while (isMarker(n)) n = dir < 0 ? n.previousSibling : n.nextSibling;
-    return isPanel(n) ? n : null;
+  const getHit = (x, y) => {
+    try {
+      if (document.caretPositionFromPoint) {
+        const p = document.caretPositionFromPoint(x, y);
+        if (p) return { node: p.offsetNode, offset: p.offset };
+      }
+      if (document.caretRangeFromPoint) {
+        const r = document.caretRangeFromPoint(x, y);
+        if (r) return { node: r.startContainer, offset: r.startOffset };
+      }
+    } catch (_) {}
+    return null;
   };
+  editor.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target && e.target.closest && e.target.closest(panelSelector)) return;
+    const block = blockOf(e.target);
+    if (!block) return;
+    const hit = getHit(e.clientX, e.clientY);
+    if (!hit || !inEditor(hit.node) || (hit.node.nodeType === 1 && hit.node.closest && hit.node.closest(panelSelector))) return;
+    // 텍스트 위 클릭만 직접 처리. 버튼/입력요소의 기본 동작은 건드리지 않습니다.
+    if (hit.node.nodeType !== 3) return;
+    e.preventDefault();
+    editor.focus({ preventScroll: true });
+    setCaret(hit.node, hit.offset);
+  }, true);
   editor.addEventListener("keydown", e => {
-    if (!/^Arrow(Left|Right)$/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
+    const dirs = {
+      ArrowLeft: ["backward", "character"],
+      ArrowRight: ["forward", "character"],
+      ArrowUp: ["backward", "line"],
+      ArrowDown: ["forward", "line"]
+    };
+    const move = dirs[e.key];
+    if (!move || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;
     const sel = window.getSelection();
-    if (!sel || !sel.isCollapsed || !sel.rangeCount) return;
-    const r = sel.getRangeAt(0), n = r.startContainer, off = r.startOffset;
-    if (!editor.contains(n)) return;
-    const dir = e.key === "ArrowLeft" ? -1 : 1;
-    let marker = n.nodeType === 1 && isMarker(n) ? n : (n.parentElement && n.parentElement.closest("[data-rw-caret]"));
-    if (marker && editor.contains(marker)) {
-      let p = dir < 0 ? marker.previousSibling : marker.nextSibling;
-      while (isMarker(p)) p = dir < 0 ? p.previousSibling : p.nextSibling;
-      if (isPanel(p)) {
-        e.preventDefault(); e.stopPropagation();
-        const edge = dir < 0 ? p.previousSibling : p.nextSibling;
-        if (edge && edge.nodeType === 3) setCaret(edge, dir < 0 ? edge.length : 0);
-        else setCaret(marker.parentNode, Array.prototype.indexOf.call(marker.parentNode.childNodes, dir < 0 ? p : p) + (dir < 0 ? 0 : 1));
-        return;
-      }
-    }
-    if (n.nodeType === 3) {
-      const atEdge = dir < 0 ? off === 0 : off === n.length;
-      if (atEdge) {
-        const p = adjacentAtomic(n, dir);
-        if (p) {
-          e.preventDefault(); e.stopPropagation();
-          const parent = p.parentNode, i = Array.prototype.indexOf.call(parent.childNodes, p);
-          setCaret(parent, i + (dir < 0 ? 0 : 1));
-        }
-      }
-    } else if (n.nodeType === 1) {
-      const child = dir < 0 ? n.childNodes[off - 1] : n.childNodes[off];
-      if (isPanel(child) || isMarker(child)) {
-        e.preventDefault(); e.stopPropagation();
-        const p = isPanel(child) ? child : (dir < 0 ? child.previousSibling : child.nextSibling);
-        if (isPanel(p)) {
-          const parent = p.parentNode, i = Array.prototype.indexOf.call(parent.childNodes, p);
-          setCaret(parent, i + (dir < 0 ? 0 : 1));
-        }
-      }
-    }
+    if (!sel || !sel.isCollapsed || !sel.rangeCount || !inEditor(sel.anchorNode)) return;
+    if (!blockOf(sel.anchorNode)) return;
+    if (typeof sel.modify !== "function") return;
+    e.preventDefault();
+    e.stopPropagation();
+    try { sel.modify("move", move[0], move[1]); } catch (_) {}
   }, true);
 })();
+
 /* 파일 첨부 패널은 삽입된 DOM 위치를 그대로 유지합니다.
    표 경계의 Delete/Backspace에서 패널을 다른 부모로 옮기거나 빈 wrapper를 제거하지 않습니다.
    이러한 DOM 재배치는 Chromium contenteditable에서 인라인 흐름을 여러 블록으로 분리할 수 있습니다.
