@@ -4185,6 +4185,12 @@ function makeRich(el) {
                 continue;
             }
             if (t === "SPAN" && n.hasAttribute("data-rw-caret")) { /* 녹음 패널과 같은 편집 가능 경계 표식 */
+                /* [수정] 표식 안에 커서를 두고 글자를 입력하거나 다음 패널을 넣으면 그 내용이 표식 <span> 안에 중첩돼요.
+                   예전에는 표식 안을 통째로 버려서 저장·열기 후 첫 패널만 남고 뒤의 글자·패널이 모두 사라졌어요 → 내용이 있으면 표식을 풀어서 그대로 살려요 */
+                if (n.firstElementChild || n.textContent.split("\u2060").join("").split("\u200b").join("")) {
+                    walk(n, dst);
+                    continue;
+                }
                 const marker = document.createElement("span");
                 marker.setAttribute("data-rw-caret", "1");
                 marker.textContent = "\u2060";
@@ -5381,8 +5387,10 @@ function protectRecordWidgetCaret(editor){
       const s = window.getSelection();
       gSel = s && s.rangeCount && inEditor(s.anchorNode) ? { n: s.anchorNode, o: s.anchorOffset } : null;
     };
+    // 실제 편집(beforeinput·붙여넣기·잘라내기·드롭·IME)이나 브라우저가 낸 진짜 input 만 '편집'으로 봅니다.
+    // 코드가 만든 가짜 input 이벤트(isTrusted=false)는 편집으로 보지 않아야, 클릭 때 DOM을 쪼개는 코드가 input 을 쏴도 되돌릴 수 있어요.
     ["beforeinput", "input", "paste", "cut", "drop", "compositionstart"].forEach(t =>
-      editor.addEventListener(t, () => { gEdit = true; }, true));
+      editor.addEventListener(t, e => { if (t !== "input" || e.isTrusted) gEdit = true; }, true));
     const onPtr = e => {
       const t = e.target;
       if (!inEditor(t)) { endGesture(); return; }
@@ -5424,6 +5432,7 @@ function protectRecordWidgetCaret(editor){
       if (!gUntil || performance.now() > gUntil || gEdit) return;
       const mine = recs.filter(m => (m.type === "childList" || m.type === "characterData") && !outside(m.target));
       if (!mine.some(m => m.type === "childList" && Array.from(m.addedNodes).some(isLineNode))) return;
+      try { (window.__rwGuardLog = window.__rwGuardLog || []).push(mine.map(m => m.type + ":" + (m.target.nodeName || "") + " +" + Array.from(m.addedNodes || []).map(x => x.nodeName).join(",") + " -" + Array.from(m.removedNodes || []).map(x => x.nodeName).join(","))); console.warn("[rw-guard] 클릭/방향키로 생긴 줄 분리를 되돌렸어요", window.__rwGuardLog[window.__rwGuardLog.length - 1]); } catch (_) {}
       mo.disconnect();
       try { revert(mine); } catch (_) {}
       mo.observe(editor, OPTS);
@@ -13245,6 +13254,11 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
                 range = doc.createRange();
                 range.selectNodeContents(editor);
                 range.collapse(false);
+            }
+            if (range.collapsed) { // 커서가 경계 표식(<span data-rw-caret>) 안이면 표식 바깥으로: 패널·글자가 표식 안에 중첩되면 저장할 때 사라져요
+                const sc = range.startContainer, se = sc.nodeType === 1 ? sc : sc.parentElement;
+                const mk = se && se.closest ? se.closest("[data-rw-caret]") : null;
+                if (mk && editor.contains(mk)) { range.setStartAfter(mk); range.collapse(true); }
             }
             range.deleteContents();
             const fragment = doc.createDocumentFragment();
