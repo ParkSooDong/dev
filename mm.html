@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+sw<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000017148211a0c5bf1b8e6f4d0c%26ts%3D498967%26p%3Dfs%26cid%3D1%26sig%3De2a0c99d9e84d0bc31864271c9d737d0d132c57e36363ff34c0e95e2af5ae3ca%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000a8cc82099cc148e9afbe6fb8%26fn%3Dmm_%25EC%259B%2590%25EB%25B3%25B8%25EB%25B3%25B5%25EA%25B5%25AC_1%25EC%25B0%25A8%25EC%2588%2598%25EC%25A0%2595%25EC%25A0%2584.html%26cd%3Dattachment%26ts%3D498967%26p%3Dfs%26cid%3D1%26sig%3Dcbc7aad3d26f17620f6a1e8fcad63ad62554835c7ed24e9c4085f860563c6b0f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000059f08211af2080d77d081d5e%26fn%3Dmm_parksoodong_github_io__dev_fixed5.html%26cd%3Dattachment%26ts%3D498831%26p%3Dfs%26cid%3D1%26sig%3Dd0491416972ab8d1778ea20fe8bd911f7d7cab98561cf085d4920c6781dd1b2f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001b348206a6dabe74589ce51c%26fn%3Dmm_parksoodong_github_io__dev_step17.html%26cd%3Dattachment%26ts%3D498830%26p%3Dfs%26cid%3D1%26sig%3D6425ababba6a357a3844bcf3911a8a296d4c70a946df12a786368c565c8aa291%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
@@ -646,7 +646,7 @@ const AREA_NM = ["가", "나", "다"];
             hasContent: part => {
                 const probe = document.createElement("div");
                 probe.innerHTML = part.html;
-                return probe.textContent.trim() || probe.querySelector("img,audio,table");
+                return probe.textContent.trim() || probe.querySelector("img,table");
             }
         });
     }
@@ -3585,7 +3585,7 @@ const AREA_NM = CAL_LBL;
     };
     /* NEWMM_SHARED_CODE:fileSaveDialog */
     /* ---------- 열기 ---------- */
-    const hasBody = h => { const pr = document.createElement("div"); pr.innerHTML = h; return !!(pr.textContent.trim() || pr.querySelector("img,audio,table")); };
+    const hasBody = h => { const pr = document.createElement("div"); pr.innerHTML = h; return !!(pr.textContent.trim() || pr.querySelector("img,table")); };
     const setTitleFrom = (i, t, replace) => { if (!t)
         return; const tt = CAL_TT[i]; if (replace || tt.value === "") {
         tt.value = clipTitle(t);
@@ -3962,7 +3962,7 @@ function splitLines(h) {
             out.push({ html: n.outerHTML, text: "[그림]" + (n.getAttribute("src") || ""), block: true });
             return;
         }
-        if (el && n.querySelector("table,img,audio")) { // 표·그림을 감싼 태그는 풀어서 안쪽을 비교해요
+        if (el && n.querySelector("table,img")) { // 표·그림을 감싼 태그는 풀어서 안쪽을 비교해요
             flush();
             walk(n.childNodes);
             return;
@@ -4188,19 +4188,6 @@ function makeRich(el) {
                 dst.appendChild(c);
                 continue;
             }
-            if (t === "AUDIO") { /* 녹음 데이터는 data URL만 허용해 저장·복원 시 외부 URL 및 스크립트성 주소를 차단 */
-                const s = n.getAttribute("src") || "";
-                if (!/^data:audio\/(?:webm|ogg|mp4|mpeg|wav|aac)(?:;codecs=[^;,]+)?;base64,[a-z0-9+/=]+$/i.test(s))
-                    continue;
-                const au = document.createElement("audio");
-                au.setAttribute("controls", "");
-                au.setAttribute("preload", "metadata");
-                au.setAttribute("src", s);
-                au.setAttribute("contenteditable", "false");
-                au.setAttribute("data-recorded-audio", "1");
-                dst.appendChild(au);
-                continue;
-            }
             if (t === "IMG") {
                 const s = n.getAttribute("src") || "";
                 if (!IMG.test(s))
@@ -4257,7 +4244,7 @@ function makeRich(el) {
     /* .value / .disabled 호환 (textarea 처럼 사용)
        ※ 빈 목록/제목(글자가 없어도 서식을 막 켠 상태)이 "빈 메모"로 오해돼 지워지지 않도록 ul,ol,h1~h3 도 내용으로 취급 */
     Object.defineProperty(el, "value", {
-        get() { return (!el.querySelector("img,audio,table,ul,ol,h1,h2,h3,hr,pre,blockquote") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
+        get() { return (!el.querySelector("img,table,ul,ol,h1,h2,h3,hr,pre,blockquote") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
         set(v) { v = String(v || ""); el.innerHTML = v.startsWith(RICH_PREFIX) ? clean(v.slice(RICH_PREFIX.length)) : (v ? esc(v).replace(/\\r?\\n/g, "\u003cbr>") : "\u003cbr>"); if (window.cfHistReset)
             window.cfHistReset(el); }
     });
@@ -12328,7 +12315,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             return cell.textContent.replace(/\u200b/g, "").replace(/\s+/g, " ").trim();
         }
         function tableCellEmpty(cell) {
-            return !tableCellText(cell) && !cell.querySelector("img,audio,table");
+            return !tableCellText(cell) && !cell.querySelector("img,table");
         }
         // 표 통계에서 함께 쓰는 숫자 변환·열 집계 함수입니다. 편집기 상태에는 의존하지 않습니다.
         function parseTableNumber(text) {
@@ -12756,7 +12743,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const cs = win.getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
             const er = el.getBoundingClientRect();
             const full = (Math.min(el.clientHeight || win.innerHeight, win.innerHeight) - pt - pb) * 0.9;
-            const empty = el.scrollHeight <= el.clientHeight + 1 && !el.querySelector("img,audio,table,ul,ol,hr,pre,blockquote,[data-att]") && !el.textContent.replace(/\u200b/g, "").trim();
+            const empty = el.scrollHeight <= el.clientHeight + 1 && !el.querySelector("img,table,ul,ol,hr,pre,blockquote,[data-att]") && !el.textContent.replace(/\u200b/g, "").trim();
             if (empty)
                 return full;
             const sel = win.getSelection();
@@ -13084,8 +13071,8 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         // 호출마다 새 Set을 반환해 각 iframe의 정책 변경이 서로 영향을 주지 않게 합니다.
         function createRichHtmlPolicy() {
             return {
-                TAGS: new Set("A B STRONG I EM U S STRIKE SUB SUP BR P DIV SPAN UL OL LI H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TD TH CAPTION IMG AUDIO PRE CODE BLOCKQUOTE HR".split(" ")),
-                DROP: new Set("SCRIPT STYLE META LINK TITLE HEAD XML O:P NOSCRIPT IFRAME OBJECT EMBED FORM INPUT BUTTON SELECT TEXTAREA SVG MATH VIDEO CANVAS".split(" ")),
+                TAGS: new Set("A B STRONG I EM U S STRIKE SUB SUP BR P DIV SPAN UL OL LI H1 H2 H3 H4 H5 H6 TABLE THEAD TBODY TR TD TH CAPTION IMG PRE CODE BLOCKQUOTE HR".split(" ")),
+                DROP: new Set("SCRIPT STYLE META LINK TITLE HEAD XML O:P NOSCRIPT IFRAME OBJECT EMBED FORM INPUT BUTTON SELECT TEXTAREA SVG MATH AUDIO VIDEO CANVAS".split(" ")),
                 PROPS: new Set("font-weight font-style font-size margin-left white-space tab-size text-decoration color background-color text-align vertical-align border border-top border-right border-bottom border-left".split(" ")),
                 CELL_FIT_ATTRS: Object.freeze(["data-cf-fit", "data-cf-fit-min", "data-cf-fit-base", "data-cf-fit-inline", "data-cf-fit-fontstyle", "data-cf-fit-clipped"])
             };
