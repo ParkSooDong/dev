@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000e16c82099529d6ebd7b59aca%26fn%3Dmm_%25EB%2585%25B9%25EC%259D%258C%25EB%25B2%2584%25ED%258A%25BC_2%25EC%25B0%25A8_%25EC%2598%25A4%25EB%25A5%2598%25EC%2588%2598%25EC%25A0%2595%25EB%25B3%25B8.html%26cd%3Dattachment%26ts%3D498968%26p%3Dfs%26cid%3D1%26sig%3D39774cf905c811e3e1d8449d485e0929ca9ae7885295b8ea7a3fa9b57cbfed11%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000000e0082098cc1740c7287f22d%26fn%3Dmm_%25EB%2585%25B9%25EC%259D%258C%25ED%258C%25A8%25EB%2584%2590_%25EC%2582%25AC%25EC%259A%25B4%25EB%2593%259C%25ED%258C%258C%25EC%259D%25BC%25EC%25A0%2580%25EC%259E%25A5_%25EC%25B6%2594%25EA%25B0%2580.html%26cd%3Dattachment%26ts%3D498968%26p%3Dfs%26cid%3D1%26sig%3Dcce0b287100e4a73616f5f3b6d4262410113b8ba8db460f115681cc9c36ded1e%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796282151695&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000059f08211af2080d77d081d5e%26fn%3Dmm_parksoodong_github_io__dev_fixed5.html%26cd%3Dattachment%26ts%3D498831%26p%3Dfs%26cid%3D1%26sig%3Dd0491416972ab8d1778ea20fe8bd911f7d7cab98561cf085d4920c6781dd1b2f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001b348206a6dabe74589ce51c%26fn%3Dmm_parksoodong_github_io__dev_step17.html%26cd%3Dattachment%26ts%3D498830%26p%3Dfs%26cid%3D1%26sig%3D6425ababba6a357a3844bcf3911a8a296d4c70a946df12a786368c565c8aa291%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
@@ -646,7 +646,7 @@ const AREA_NM = ["가", "나", "다"];
             hasContent: part => {
                 const probe = document.createElement("div");
                 probe.innerHTML = part.html;
-                return probe.textContent.trim() || probe.querySelector("img,audio,table");
+                return probe.textContent.trim() || probe.querySelector("img,audio,[data-record-widget],table");
             }
         });
     }
@@ -3585,7 +3585,7 @@ const AREA_NM = CAL_LBL;
     };
     /* NEWMM_SHARED_CODE:fileSaveDialog */
     /* ---------- 열기 ---------- */
-    const hasBody = h => { const pr = document.createElement("div"); pr.innerHTML = h; return !!(pr.textContent.trim() || pr.querySelector("img,audio,table")); };
+    const hasBody = h => { const pr = document.createElement("div"); pr.innerHTML = h; return !!(pr.textContent.trim() || pr.querySelector("img,audio,[data-record-widget],table")); };
     const setTitleFrom = (i, t, replace) => { if (!t)
         return; const tt = CAL_TT[i]; if (replace || tt.value === "") {
         tt.value = clipTitle(t);
@@ -3786,10 +3786,9 @@ window.NEWMM_SHARED_HTML = { "editorChrome": `\u003cdiv class="slot"\u003e\u003c
   \u003cinput type="color" id="bgPick" value="#ffffff" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"\u003e
   \u003cinput type="color" id="bgcPick" value="#f6cbed" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"\u003e\u003cinput type="file" id="imgFile" accept="image/*" multiple hidden\u003e
   \u003cinput type="file" id="attFile" multiple hidden\u003e
+  \u003cbutton type="button" id="recordInsertBtn" title="현재 커서 위치에 녹음 조작 패널 삽입" aria-label="녹음 패널 삽입">🎙 녹음\u003c/button\u003e
   \u003cdiv class="menu" id="attMenu"\u003e\u003cbutton type="button" data-pal id="attListBtn" title="파일: 메모에 파일 첨부 / PC로 저장 / 첨부 목록" aria-label="파일" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M20 11.5l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.2 4.2l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/\u003e\u003c/svg\u003e\u003cspan\u003e파일\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" id="attPop" hidden\u003e\u003cdiv id="attMv"\u003e\u003cbutton type="button" data-cmd="attach" title="엑셀·문서·이미지 등 파일을 골라 메모 안에 넣어요"\u003ePC에서 메모로 첨부\u003c/button\u003e\u003cbutton type="button" data-cmd="attsave" title="메모에 첨부된 파일을 모두 PC에 파일로 저장해요"\u003e메모에서 PC로 저장\u003c/button\u003e\u003cbutton type="button" id="attListGo" title="첨부된 파일을 하나씩 저장하거나 삭제해요"\u003e첨부된 파일 목록\u003c/button\u003e\u003c/div\u003e\u003cdiv id="attLv" hidden\u003e\u003c/div\u003e\u003c/div\u003e\u003c/div\u003e
-  \u003cbutton type="button" id="recordBtn" title="마이크 녹음 시작 / 정지" aria-label="녹음 시작">● 녹음\u003c/button\u003e
-  \u003cselect id="recordRate" title="녹음 음질" aria-label="녹음 비트레이트" style="width:auto;max-width:82px">\u003coption value="128">128 kbps\u003c/option>\u003coption value="64">64 kbps\u003c/option>\u003coption value="32">32 kbps\u003c/option>\u003coption value="16">16 kbps\u003c/option>\u003c/select\u003e
-  \u003cspan id="recordClock" aria-live="polite" style="font-size:12px;min-width:38px"></span>
+
   \u003cbutton type="button" data-cmd="find" title="찾기" aria-label="찾기"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003ccircle cx="11" cy="11" r="6"/\u003e\u003cpath d="M20 20l-4.5-4.5"/\u003e\u003c/svg\u003e\u003c/button\u003e
 \u003c!--NEWMM_SLOT:toolbarExtra--\u003e  \u003ci class="sep"\u003e\u003c/i\u003e
   \u003cbutton type="button" id="impBtn" title="열기 (.html / .txt) — 파일에 저장된 영역을 골라 가·나·다에 넣어요" aria-label="열기"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/\u003e\u003c/svg\u003e\u003cspan\u003e열기\u003c/span\u003e\u003c/button\u003e
@@ -4192,6 +4191,26 @@ function makeRich(el) {
                 dst.appendChild(c);
                 continue;
             }
+            if (t === "DIV" && n.hasAttribute("data-record-widget")) { /* 녹음 패널은 허용된 컨트롤만 새로 구성해 저장·복원 */
+                const panel = document.createElement("div");
+                panel.setAttribute("data-record-widget", "1");
+                panel.setAttribute("contenteditable", "false");
+                panel.setAttribute("style", "display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 9px;margin:5px 0;border:1px solid #9aa4b2;border-radius:8px;background:#f5f7fa;color:#20252b;max-width:100%;box-sizing:border-box");
+                const label = document.createElement("span"); label.textContent = "녹음"; label.setAttribute("style", "font-weight:600"); panel.appendChild(label);
+                const oldRate = n.querySelector("[data-rw-rate]");
+                const rate = document.createElement("select"); rate.setAttribute("data-rw-rate", "1"); rate.setAttribute("aria-label", "녹음 음질");
+                for (const v of ["128","64","32","16"]) { const op=document.createElement("option"); op.value=v; op.textContent=v+" kbps"; if(oldRate && oldRate.value===v) op.selected=true; rate.appendChild(op); }
+                panel.appendChild(rate);
+                for (const [key,txt] of [["mic","마이크"],["system","시스템 소리"]]) { const lab=document.createElement("label"); lab.setAttribute("style","display:inline-flex;align-items:center;gap:3px;font-size:12px"); const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=true; cb.setAttribute("data-rw-source",key); lab.appendChild(cb); lab.appendChild(document.createTextNode(txt)); panel.appendChild(lab); }
+                for (const [act,txt] of [["record","● 녹음"],["play","▶ 재생"],["pause","Ⅱ 일시정지"],["stop","■ 정지"]]) { const b=document.createElement("button"); b.type="button"; b.setAttribute("data-rw",act); b.textContent=txt; b.setAttribute("style","padding:4px 8px;border:1px solid #9aa4b2;border-radius:6px;background:#fff;color:#20252b"); panel.appendChild(b); }
+                const seek=document.createElement("input"); seek.type="range"; seek.min="0"; seek.max="1000"; seek.value="0"; seek.setAttribute("data-rw-seek","1"); seek.setAttribute("aria-label","재생 위치"); seek.setAttribute("style","width:130px;max-width:35vw"); panel.appendChild(seek);
+                const time=document.createElement("span"); time.setAttribute("data-rw-time","1"); time.textContent="00:00 / 00:00"; time.setAttribute("style","font:12px sans-serif;white-space:nowrap"); panel.appendChild(time);
+                const au=document.createElement("audio"); au.setAttribute("data-rw-audio","1"); au.preload="metadata";
+                const srcAudio=n.querySelector("audio[data-rw-audio],audio"); const src=srcAudio ? (srcAudio.getAttribute("src")||"") : "";
+                if (/^data:audio\\/(?:webm|ogg|mp4|mpeg|wav|aac)(?:;codecs=[^;,]+)?;base64,[a-z0-9+/=]+$/i.test(src)) au.setAttribute("src",src);
+                au.hidden=true; panel.appendChild(au);
+                dst.appendChild(panel); continue;
+            }
             if (t === "AUDIO") { /* 녹음 데이터는 data URL만 허용해 저장·복원 시 외부 URL 및 스크립트성 주소를 차단 */
                 const s = n.getAttribute("src") || "";
                 if (!/^data:audio\\/(?:webm|ogg|mp4|mpeg|wav|aac)(?:;codecs=[^;,]+)?;base64,[a-z0-9+/=]+$/i.test(s))
@@ -4261,7 +4280,7 @@ function makeRich(el) {
     /* .value / .disabled 호환 (textarea 처럼 사용)
        ※ 빈 목록/제목(글자가 없어도 서식을 막 켠 상태)이 "빈 메모"로 오해돼 지워지지 않도록 ul,ol,h1~h3 도 내용으로 취급 */
     Object.defineProperty(el, "value", {
-        get() { return (!el.querySelector("img,audio,table,ul,ol,h1,h2,h3,hr,pre,blockquote") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
+        get() { return (!el.querySelector("img,audio,[data-record-widget],table,ul,ol,h1,h2,h3,hr,pre,blockquote") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
         set(v) { v = String(v || ""); el.innerHTML = v.startsWith(RICH_PREFIX) ? clean(v.slice(RICH_PREFIX.length)) : (v ? esc(v).replace(/\\r?\\n/g, "\u003cbr>") : "\u003cbr>"); if (window.cfHistReset)
             window.cfHistReset(el); }
     });
@@ -5047,104 +5066,104 @@ const closestIn = (n, sel) => { const e = elOf(n), r = e && e.closest(sel); retu
 function saveRange() {
     return window.parent.NEWMM_SHARED_DOM.createRangeRestorer(getSelection(), ta);
 }
-/* 마이크 녹음: 툴바는 공통 템플릿으로 나중에 DOM에 삽입되므로 이벤트 위임으로 연결합니다. */
-const getRecordBtn = () => document.getElementById("recordBtn");
-const getRecordRate = () => {
-    const rate = document.getElementById("recordRate");
-    if (rate && !rate.dataset.persistReady) {
-        try { rate.value = localStorage.getItem("mm-record-bitrate") || "128"; } catch (e) {}
-        rate.dataset.persistReady = "1";
-    }
-    return rate;
-};
-const getRecordClock = () => document.getElementById("recordClock");
-let recorder = null, recordStream = null, recordChunks = [], recordStartedAt = 0, recordTimer = null, recordRestore = null;
-document.addEventListener("change", e => {
-    if (e.target && e.target.id === "recordRate") {
-        try { localStorage.setItem("mm-record-bitrate", e.target.value); } catch (err) {}
-    }
+/* 녹음 패널: 툴바의 단일 버튼을 누르면 저장 가능한 조작 패널을 현재 커서 위치에 삽입합니다. */
+const recordTimeText = sec => { sec = Math.max(0, Math.floor(sec || 0)); return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0"); };
+const recordDataUrlOk = s => /^data:audio\\/(?:webm|ogg|mp4|mpeg|wav|aac)(?:;codecs=[^;,]+)?;base64,[a-z0-9+/=]+$/i.test(s || "");
+const recordInsertBtn = document.getElementById("recordInsertBtn");
+if (recordInsertBtn) recordInsertBtn.addEventListener("mousedown", e => { e.preventDefault(); recordPanelRange = saveRange(); });
+let recordPanelRange = null;
+if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
+    if (ta.disabled) return;
+    const restore = recordPanelRange || saveRange();
+    const panel = '<div data-record-widget="1" contenteditable="false" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 9px;margin:5px 0;border:1px solid #9aa4b2;border-radius:8px;background:#f5f7fa;color:#20252b;max-width:100%;box-sizing:border-box">' +
+      '<span style="font-weight:600">녹음</span><select data-rw-rate="1" aria-label="녹음 음질"><option value="128">128 kbps</option><option value="64">64 kbps</option><option value="32">32 kbps</option><option value="16">16 kbps</option></select>' +
+      '<label style="display:inline-flex;align-items:center;gap:3px;font-size:12px"><input type="checkbox" data-rw-source="mic" checked>마이크</label><label style="display:inline-flex;align-items:center;gap:3px;font-size:12px"><input type="checkbox" data-rw-source="system" checked>시스템 소리</label>' +
+      '<button type="button" data-rw="record">● 녹음</button><button type="button" data-rw="play">▶ 재생</button><button type="button" data-rw="pause">Ⅱ 일시정지</button><button type="button" data-rw="stop">■ 정지</button><button type="button" data-rw="save" title="녹음 내용을 사운드 파일로 저장">⬇ 저장</button>' +
+      '<input type="range" data-rw-seek="1" min="0" max="1000" value="0" aria-label="재생 위치" style="width:130px;max-width:35vw"><span data-rw-time="1" style="font:12px sans-serif;white-space:nowrap">00:00 / 00:00</span><audio data-rw-audio="1" preload="metadata" hidden></audio></div><br>';
+    try { restore(); if (!document.execCommand("insertHTML", false, panel)) throw new Error("insertHTML failed"); ta.dispatchEvent(new Event("input",{bubbles:true})); }
+    catch(err) { alert("녹음 패널을 커서 위치에 삽입하지 못했습니다: "+(err.message||err)); }
 });
-const recordTimeText = ms => { const sec = Math.floor(ms / 1000); return String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); };
-function finishRecordUi() {
-    if (recordTimer) clearInterval(recordTimer);
-    recordTimer = null;
-    const btn = getRecordBtn(), rate = getRecordRate();
-    if (btn) {
-        btn.textContent = "● 녹음";
-        btn.setAttribute("aria-label", "녹음 시작");
-        btn.removeAttribute("aria-pressed");
-        btn.disabled = false;
-    }
-    if (rate) rate.disabled = false;
+const recordStates = new WeakMap();
+function updateRecordPanel(panel) {
+    const st=recordStates.get(panel), au=panel.querySelector("audio[data-rw-audio]"), time=panel.querySelector("[data-rw-time]"), seek=panel.querySelector("[data-rw-seek]");
+    if (!au || !time || !seek) return;
+    const dur=Number.isFinite(au.duration)?au.duration:0, cur=au.currentTime||0;
+    time.textContent=recordTimeText(cur)+" / "+recordTimeText(dur);
+    if (!st || !st.seeking) seek.value=String(dur>0?Math.round(cur/dur*1000):0);
 }
 document.addEventListener("click", async e => {
-    const btn = e.target && e.target.closest ? e.target.closest("#recordBtn") : null;
-    if (!btn) return;
-    e.preventDefault();
-    if (recorder && recorder.state === "recording") {
-        btn.disabled = true;
-        recorder.stop();
-        return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
-        alert("이 브라우저에서는 마이크 녹음을 지원하지 않습니다. HTTPS 환경과 최신 브라우저를 확인해 주세요.");
-        return;
-    }
-    const rate = getRecordRate(), clock = getRecordClock();
-    recordRestore = saveRange();
-    btn.disabled = true;
-    try {
-        recordStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const candidates = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/webm"];
-        const mime = candidates.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || "";
-        const options = { audioBitsPerSecond: Number(rate ? rate.value : 128) * 1000 };
-        if (mime) options.mimeType = mime;
-        recorder = new MediaRecorder(recordStream, options);
-        recordChunks = [];
-        recorder.ondataavailable = ev => { if (ev.data && ev.data.size) recordChunks.push(ev.data); };
-        recorder.onerror = () => {
-            if (recordStream) recordStream.getTracks().forEach(t => t.stop());
-            recordStream = null;
-            finishRecordUi();
-            alert("녹음 중 오류가 발생했습니다.");
+    const b=e.target && e.target.closest ? e.target.closest("[data-rw]") : null; if(!b) return;
+    const panel=b.closest("[data-record-widget]"); if(!panel) return;
+    const au=panel.querySelector("audio[data-rw-audio]"), rate=panel.querySelector("[data-rw-rate]"), action=b.getAttribute("data-rw");
+    let st=recordStates.get(panel); if(!st){st={recorder:null,stream:null,captureStreams:[],audioContext:null,chunks:[],started:0,timer:null,seeking:false};recordStates.set(panel,st);}
+    const setButtons=(recording)=>{const rb=panel.querySelector('[data-rw="record"]');if(rb)rb.textContent=recording?"● 녹음 중":"● 녹음";};
+    if(action==="record") {
+      if(st.recorder && st.recorder.state==="recording") return;
+      if(!navigator.mediaDevices || typeof MediaRecorder==="undefined"){alert("이 브라우저에서는 녹음을 지원하지 않습니다. HTTPS 환경과 브라우저 지원 여부를 확인해 주세요.");return;}
+      const useMic=!!panel.querySelector('[data-rw-source="mic"]')?.checked;
+      const useSystem=!!panel.querySelector('[data-rw-source="system"]')?.checked;
+      if(!useMic&&!useSystem){alert("마이크 또는 시스템 소리 중 하나 이상을 선택해 주세요.");return;}
+      b.disabled=true;
+      try {
+        st.captureStreams=[]; st.audioContext=null;
+        /* 두 권한 요청을 클릭 이벤트 안에서 먼저 시작해야 화면 공유 권한의 사용자 제스처가 유지됩니다. */
+        const captureRequests=[];
+        if(useMic){if(!navigator.mediaDevices.getUserMedia)throw new Error("이 브라우저에서는 마이크 입력을 사용할 수 없습니다.");captureRequests.push(navigator.mediaDevices.getUserMedia({audio:true}).then(stream=>{st.captureStreams.push(stream);return stream;}));}
+        if(useSystem){
+          if(!navigator.mediaDevices.getDisplayMedia)throw new Error("이 브라우저에서는 시스템 소리 캡처를 지원하지 않습니다. PC의 Chrome/Edge에서 탭 공유와 '탭 오디오 공유'를 선택해 주세요. 모바일 브라우저에서는 기기 소리 녹음이 제한될 수 있습니다.");
+          captureRequests.push(navigator.mediaDevices.getDisplayMedia({video:true,audio:true}).then(display=>{st.captureStreams.push(display);if(!display.getAudioTracks().length)throw new Error("공유 대상에서 시스템 오디오가 전달되지 않았습니다. 화면/탭 공유 창에서 오디오 공유를 켜고 다시 시도해 주세요.");return display;}));
+        }
+        await Promise.all(captureRequests);
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx)throw new Error("이 브라우저에서는 오디오 입력을 혼합할 수 없습니다.");
+        st.audioContext=new AudioCtx();
+        const mix=st.audioContext.createMediaStreamDestination();
+        for(const input of st.captureStreams){const tracks=input.getAudioTracks();if(tracks.length)st.audioContext.createMediaStreamSource(new MediaStream(tracks)).connect(mix);}
+        st.stream=mix.stream;
+        const candidates=["audio/webm;codecs=opus","audio/ogg;codecs=opus","audio/webm"];
+        const mime=candidates.find(x=>MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x))||"";
+        const opts={audioBitsPerSecond:Number(rate?.value||128)*1000};if(mime)opts.mimeType=mime;
+        st.recorder=new MediaRecorder(st.stream,opts);st.chunks=[];
+        st.recorder.ondataavailable=ev=>{if(ev.data?.size)st.chunks.push(ev.data);};
+        const cleanup=()=>{for(const stream of st.captureStreams||[])stream.getTracks().forEach(t=>t.stop());st.captureStreams=[];if(st.stream)st.stream.getTracks().forEach(t=>t.stop());st.stream=null;if(st.audioContext){st.audioContext.close().catch(()=>{});st.audioContext=null;}};
+        st.recorder.onerror=()=>{cleanup();if(st.timer)clearInterval(st.timer);st.timer=null;setButtons(false);if(rate)rate.disabled=false;alert("녹음 중 오류가 발생했습니다.");};
+        st.recorder.onstop=()=>{
+          if(st.timer)clearInterval(st.timer);st.timer=null;
+          const blob=new Blob(st.chunks,{type:st.recorder.mimeType||"audio/webm"});
+          st.blob=blob;
+          cleanup();setButtons(false);if(rate)rate.disabled=false;
+          if(!blob.size){alert("녹음 데이터가 생성되지 않았습니다.");return;}
+          const reader=new FileReader();reader.onload=()=>{const url=String(reader.result||"");if(!recordDataUrlOk(url)){alert("지원하지 않는 녹음 파일 형식입니다.");return;}au.src=url;au.hidden=true;au.load();ta.dispatchEvent(new Event("input",{bubbles:true}));};reader.onerror=()=>alert("녹음 파일을 읽지 못했습니다.");reader.readAsDataURL(blob);
         };
-        recorder.onstop = () => {
-            const blob = new Blob(recordChunks, { type: recorder.mimeType || "audio/webm" });
-            if (recordStream) recordStream.getTracks().forEach(t => t.stop());
-            recordStream = null;
-            finishRecordUi();
-            if (!blob.size) { alert("녹음 데이터가 생성되지 않았습니다."); return; }
-            const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    if (recordRestore) recordRestore();
-                    const dataUrl = String(reader.result || "");
-                    const html = '<audio controls preload="metadata" contenteditable="false" data-recorded-audio="1" src="' + dataUrl + '"></audio><br>';
-                    if (!document.execCommand("insertHTML", false, html)) throw new Error("insertHTML failed");
-                    ta.dispatchEvent(new Event("input", { bubbles: true }));
-                } catch (err) { alert("녹음 파일을 메모에 삽입하지 못했습니다: " + (err.message || err)); }
-            };
-            reader.onerror = () => alert("녹음 파일을 읽지 못했습니다.");
-            reader.readAsDataURL(blob);
-        };
-        recorder.start(250);
-        recordStartedAt = Date.now();
-        btn.textContent = "■ 정지";
-        btn.setAttribute("aria-label", "녹음 정지");
-        btn.setAttribute("aria-pressed", "true");
-        if (rate) rate.disabled = true;
-        if (clock) clock.textContent = "00:00";
-        recordTimer = setInterval(() => { const c = getRecordClock(); if (c) c.textContent = recordTimeText(Date.now() - recordStartedAt); }, 250);
-    } catch (err) {
-        if (recordStream) recordStream.getTracks().forEach(t => t.stop());
-        recordStream = null;
-        finishRecordUi();
-        alert("마이크 녹음을 시작하지 못했습니다. 사이트의 마이크 권한과 다른 앱의 마이크 사용 여부를 확인해 주세요.\\n" + (err.message || err));
-    } finally {
-        const currentBtn = getRecordBtn();
-        if (currentBtn && (!recorder || recorder.state !== "recording")) currentBtn.disabled = false;
+        await st.audioContext.resume();
+        st.recorder.start(250);st.started=Date.now();setButtons(true);if(rate)rate.disabled=true;
+        st.timer=setInterval(()=>{const time=panel.querySelector("[data-rw-time]");if(time)time.textContent=recordTimeText((Date.now()-st.started)/1000)+" / 녹음 중";},250);
+      } catch(err) {for(const stream of st.captureStreams||[])stream.getTracks().forEach(t=>t.stop());st.captureStreams=[];if(st.stream)st.stream.getTracks().forEach(t=>t.stop());st.stream=null;if(st.audioContext){st.audioContext.close().catch(()=>{});st.audioContext=null;}setButtons(false);if(rate)rate.disabled=false;alert("녹음을 시작하지 못했습니다.\\n"+(err.message||err));}
+      finally {b.disabled=false;}
+    } else if(action==="save") {
+      try {
+        let blob=st.blob;
+        if(!blob && au.src && /^data:audio\//i.test(au.src)) blob=await (await fetch(au.src)).blob();
+        if(!blob || !blob.size){alert("저장할 녹음 파일이 없습니다. 먼저 녹음을 완료해 주세요.");return;}
+        const mime=(blob.type||"audio/webm").toLowerCase();
+        const ext=mime.includes("ogg")?"ogg":mime.includes("mp4")?"m4a":mime.includes("mpeg")?"mp3":mime.includes("wav")?"wav":mime.includes("aac")?"aac":"webm";
+        const url=URL.createObjectURL(blob), a=document.createElement("a");
+        const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+        a.href=url;a.download="녹음_"+stamp+"."+ext;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      } catch(err) { alert("사운드 파일을 저장하지 못했습니다: "+(err.message||err)); }
     }
-});`,
+    else if(action==="play") { if(au.src) { try{await au.play();}catch(err){alert("재생할 수 없습니다: "+(err.message||err));} } }
+    else if(action==="pause") { if(st.recorder && st.recorder.state==="recording") st.recorder.pause(); else if(st.recorder && st.recorder.state==="paused") st.recorder.resume(); else au.pause(); }
+    else if(action==="stop") { if(st.recorder && st.recorder.state!=="inactive") st.recorder.stop(); else {au.pause();au.currentTime=0;updateRecordPanel(panel);} }
+});
+document.addEventListener("input",e=>{if(e.target?.matches?.("[data-rw-seek]")){const panel=e.target.closest("[data-record-widget]"),au=panel?.querySelector("audio[data-rw-audio]");if(au&&Number.isFinite(au.duration)&&au.duration>0)au.currentTime=au.duration*(Number(e.target.value)/1000);}});
+document.addEventListener("pointerdown",e=>{if(e.target?.matches?.("[data-rw-seek]")){const p=e.target.closest("[data-record-widget]"),st=p&&recordStates.get(p);if(st)st.seeking=true;}});
+document.addEventListener("pointerup",e=>{if(e.target?.matches?.("[data-rw-seek]")){const p=e.target.closest("[data-record-widget]"),st=p&&recordStates.get(p);if(st)st.seeking=false;}});
+document.addEventListener("timeupdate",e=>{if(e.target?.matches?.("audio[data-rw-audio]"))updateRecordPanel(e.target.closest("[data-record-widget]"));},true);
+document.addEventListener("loadedmetadata",e=>{if(e.target?.matches?.("audio[data-rw-audio]"))updateRecordPanel(e.target.closest("[data-record-widget]"));},true);
+document.addEventListener("change",e=>{if(e.target?.matches?.("[data-rw-rate]")){try{localStorage.setItem("mm-record-bitrate",e.target.value);}catch(err){}}});
+document.addEventListener("focusin",e=>{if(e.target?.matches?.("[data-rw-rate]")){try{e.target.value=localStorage.getItem("mm-record-bitrate")||e.target.value;}catch(err){}}});`,
     /* multiCellFormat */
     "multiCellFormat": `/* ===== 칸을 여러 개 고른 상태(드래그/Shift+클릭)의 서식 일괄 적용 =====
    고른 칸의 내용을 칸마다 차례로 선택해서 같은 명령을 적용해요. 굵게·기울임·밑줄·취소선·목록처럼 켜고 끄는 명령은
@@ -12430,7 +12449,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             return cell.textContent.replace(/\u200b/g, "").replace(/\s+/g, " ").trim();
         }
         function tableCellEmpty(cell) {
-            return !tableCellText(cell) && !cell.querySelector("img,audio,table");
+            return !tableCellText(cell) && !cell.querySelector("img,audio,[data-record-widget],table");
         }
         // 표 통계에서 함께 쓰는 숫자 변환·열 집계 함수입니다. 편집기 상태에는 의존하지 않습니다.
         function parseTableNumber(text) {
@@ -12858,7 +12877,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const cs = win.getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
             const er = el.getBoundingClientRect();
             const full = (Math.min(el.clientHeight || win.innerHeight, win.innerHeight) - pt - pb) * 0.9;
-            const empty = el.scrollHeight <= el.clientHeight + 1 && !el.querySelector("img,audio,table,ul,ol,hr,pre,blockquote,[data-att]") && !el.textContent.replace(/\u200b/g, "").trim();
+            const empty = el.scrollHeight <= el.clientHeight + 1 && !el.querySelector("img,audio,[data-record-widget],table,ul,ol,hr,pre,blockquote,[data-att]") && !el.textContent.replace(/\u200b/g, "").trim();
             if (empty)
                 return full;
             const sel = win.getSelection();
