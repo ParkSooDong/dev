@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000044c08206830df0339d975285%26fn%3Dmm_parksoodong_record_panel_table_enter_duplicate_fix_v18.html%26cd%3Dattachment%26ts%3D498977%26p%3Dfs%26cid%3D1%26sig%3D36cb543851715f65a8f78c458507978c56dcc8aa8da6db5d21098073221a1e8e%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000004bdc82069556b4eb40c5169f%26fn%3Dmm_parksoodong_record_panel_table_enter_duplicate_fix_v19.html%26cd%3Dattachment%26ts%3D498977%26p%3Dfs%26cid%3D1%26sig%3D760f41964b584e47e915feb8e06a18c4d414300297e0098a0bfa8a9c8e5cd169%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796312645557&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -5187,18 +5187,14 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
   const panelSelector = "[data-record-widget]";
   const inEditor = n => !!(n && (n === editor || editor.contains(n.nodeType === 1 ? n : n.parentNode)));
   const blockOf = n => {
+    // 편집기 전체에 표가 있는지를 기준으로 삼지 않습니다.
+    // 과거 조건은 표 하나만 존재해도 다른 줄의 모든 패널 보호를 꺼버렸습니다.
     let el = n && (n.nodeType === 1 ? n : n.parentElement);
     while (el && el !== editor) {
-      if (/^(P|DIV|LI|TD|TH|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(el.tagName) && el.querySelector(panelSelector)) {
-        // 표와 녹음패널이 같은 편집 블록에 있으면 브라우저의 caret hit-test를
-        // 가로채지 않습니다. 표 셀/표 뒤 텍스트의 클릭을 강제로 재배치하면
-        // Chromium이 인라인 객체를 재구성하며 복제하는 부작용이 생길 수 있습니다.
-        if (el.querySelector("table")) return null;
-        return el;
-      }
+      if (/^(P|DIV|LI|TD|TH|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(el.tagName) && el.querySelector(panelSelector)) return el;
       el = el.parentElement;
     }
-    return editor.querySelector(panelSelector) && !editor.querySelector("table") ? editor : null;
+    return editor.querySelector(panelSelector) ? editor : null;
   };
   const setCaret = (node, offset) => {
     if (!node || !inEditor(node)) return false;
@@ -5224,26 +5220,44 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     } catch (_) {}
     return null;
   };
-  // 표 바로 다음에 놓인 본문 줄에서는 Enter 한 번으로 다음 줄을 만듭니다.
-  // contenteditable이 표 뒤의 빈 문단을 두 단계로 확장하는 동작을 피합니다.
+  // 표 직후 본문에서 Enter를 한 번만 눌러도 다음 편집 줄로 이동합니다.
+  // table이 현재 블록 안에 있거나, 중간의 빈 wrapper 안에 있어도 DOM 순서로 판별합니다.
+  const hasOnlyEmptyContentBetween = (fromNode, toRange) => {
+    try {
+      const between = document.createRange();
+      between.setStartAfter(fromNode);
+      between.setEnd(toRange.startContainer, toRange.startOffset);
+      const frag = between.cloneContents();
+      if (frag.textContent.replace(/[\u200b\u2060\s]/g, "")) return false;
+      return !frag.querySelector("table,img,audio,[data-record-widget],[data-att],input,button,select,textarea");
+    } catch (_) { return false; }
+  };
   editor.addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const sel = window.getSelection();
     if (!sel || !sel.isCollapsed || !sel.rangeCount || !inEditor(sel.anchorNode)) return;
-    if (closestTable(sel.anchorNode)) return;
+    const r = sel.getRangeAt(0);
+    if (closestTable(sel.anchorNode)) return; // 표 셀 안의 Enter는 그대로 둡니다.
     let block = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
     while (block && block !== editor && !/^(P|DIV|LI|BLOCKQUOTE|PRE|H1|H2|H3)$/.test(block.tagName)) block = block.parentElement;
     if (!block || block === editor || block.closest("table")) return;
-    // 이 블록 바로 앞의 표가 있는 경우만 처리합니다. 다른 본문 Enter는 기본 동작을 유지합니다.
-    let prev = block.previousElementSibling;
-    while (prev && !prev.matches("table") && !prev.textContent.trim() && !prev.querySelector("[data-record-widget],img,[data-att]")) prev = prev.previousElementSibling;
-    if (!prev || !prev.matches("table")) return;
-    const r = sel.getRangeAt(0);
     const tail = document.createRange();
     try { tail.setStart(r.startContainer, r.startOffset); tail.setEnd(block, block.childNodes.length); }
     catch (_) { return; }
-    // 커서 뒤에 내용이 남아 있으면 일반적인 문장 중간 Enter로 취급합니다.
-    if (tail.toString().replace(/\u2060/g, "").trim() || (tail.cloneContents().querySelector && tail.cloneContents().querySelector("[data-record-widget],img,[data-att],table"))) return;
+    if (tail.toString().replace(/[\u200b\u2060\s]/g, "") || (tail.cloneContents().querySelector && tail.cloneContents().querySelector("[data-record-widget],img,[data-att],table"))) return;
+
+    // 커서 앞에 가장 가까운 표를 찾고, 표와 커서 사이에 실제 내용이 없는지 확인합니다.
+    const tables = Array.from(editor.querySelectorAll("table"));
+    let preceding = null;
+    for (const table of tables) {
+      const after = document.createRange();
+      try {
+        after.setStartAfter(table); after.collapse(true);
+        if (after.compareBoundaryPoints(Range.START_TO_START, r) <= 0) preceding = table;
+      } catch (_) {}
+    }
+    if (!preceding || !hasOnlyEmptyContentBetween(preceding, r)) return;
+
     e.preventDefault();
     e.stopImmediatePropagation();
     const next = document.createElement("div");
@@ -5263,6 +5277,9 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     if (e.target && e.target.closest && e.target.closest(panelSelector)) return;
     const block = blockOf(e.target);
     if (!block) return;
+    // 표와 패널이 같은 블록에 있는 클릭만 브라우저 기본 hit-test에 맡깁니다.
+    // 다른 줄의 패널은 표가 편집기 어딘가에 있더라도 계속 보호합니다.
+    if (block.querySelector("table")) return;
     const hit = getHit(e.clientX, e.clientY);
     if (!hit || !inEditor(hit.node) || (hit.node.nodeType === 1 && hit.node.closest && hit.node.closest(panelSelector))) return;
     // 텍스트 위 클릭만 직접 처리. 버튼/입력요소의 기본 동작은 건드리지 않습니다.
