@@ -39,7 +39,7 @@
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000004d388209b81ba7adc23044e7%26fn%3Dmm_%25EC%259D%25B4%25EB%25AF%25B8%25EC%25A7%2580%25EC%2582%25AC%25EC%25A7%2584%25EC%25B9%25B4%25EB%25A9%2594%25EB%259D%25BC_%25EB%258B%25A8%25EC%2583%2589%25EC%259D%25B4%25EB%25AF%25B8%25EC%25A7%2580_%25EA%25B8%25B0%25EB%25B3%25B8%25ED%258F%25AD%25ED%2591%259C%25EC%258B%259C_15%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498970%26p%3Dfs%26cid%3D1%26sig%3D3529c20c24eb6d8b2cca9fd39d672b4e054092fe16a8e43d8f073934e558099c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000c4048211a23bb8d787b39a0f%26fn%3Dmm_%25EB%258B%25AC%25EB%25A0%25A5%25EB%25A9%2594%25EB%25AA%25A8_%25EC%2585%2580%25ED%2581%25AC%25EA%25B8%25B0%25ED%2599%2595%25EB%258C%2580%25EC%25A1%25B0%25EC%25A0%2595_16%25EC%25B0%25A8.html%26cd%3Dattachment%26ts%3D498970%26p%3Dfs%26cid%3D1%26sig%3Dfc23fee4e8c3736f8f1f3f4671daacf592b50b91d954a581d79910227a795e1b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000059f08211af2080d77d081d5e%26fn%3Dmm_parksoodong_github_io__dev_fixed5.html%26cd%3Dattachment%26ts%3D498831%26p%3Dfs%26cid%3D1%26sig%3Dd0491416972ab8d1778ea20fe8bd911f7d7cab98561cf085d4920c6781dd1b2f%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000001b348206a6dabe74589ce51c%26fn%3Dmm_parksoodong_github_io__dev_step17.html%26cd%3Dattachment%26ts%3D498830%26p%3Dfs%26cid%3D1%26sig%3D6425ababba6a357a3844bcf3911a8a296d4c70a946df12a786368c565c8aa291%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="df2d9c00f7fa42e2874851dbd40" src="//local.adguard.org?ts=1795783609831&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
@@ -1366,7 +1366,8 @@ document.getElementById("resetAll").addEventListener("click", () => {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(7,minmax(0,1fr));
-  grid-template-rows: repeat(6,minmax(90px,1fr));
+  /* 6개 행은 남는 세로 공간을 나눠 갖지 않고 일정한 높이를 유지합니다. */
+  grid-template-rows: repeat(6,90px);
   gap: 4px;
   overflow: auto;
 }
@@ -2183,7 +2184,8 @@ document.getElementById("resetAll").addEventListener("click", () => {
    (화면이 충분히 높으면 예전처럼 6행이 화면을 꽉 채워요. 가로 모드는 그대로) */
 @media (max-width:720px) and (orientation:portrait) {
   #calgrid {
-    grid-template-rows: repeat(6,minmax(76px,1fr));
+    /* 세로형 모바일은 한 칸 76px로 고정하고, 필요한 경우 달력 영역만 스크롤합니다. */
+    grid-template-rows: repeat(6,76px);
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2191,6 +2193,26 @@ document.getElementById("resetAll").addEventListener("click", () => {
   }
   #calgrid.zooming {
     overflow: hidden;
+  }
+}
+
+/* 확대 메모는 달력의 남는 세로 공간을 전부 차지하지 않고, 독립된 적정 높이로 표시합니다. */
+.calcell.zoom,
+#monthMemo.zoom,
+#memoDelete.zoom {
+  inset: 50% 0 auto 0 !important;
+  width: 100% !important;
+  height: min(72vh,560px) !important;
+  max-height: calc(100% - 16px) !important;
+  transform: translateY(-50%);
+  overflow: hidden;
+}
+@media (max-width:720px) {
+  .calcell.zoom,
+  #monthMemo.zoom,
+  #memoDelete.zoom {
+    height: min(76vh,560px) !important;
+    max-height: calc(100% - 12px) !important;
   }
 }
 \u003c/style>
