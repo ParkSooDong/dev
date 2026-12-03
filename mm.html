@@ -3784,7 +3784,7 @@ window.NEWMM_SHARED_HTML = { "editorChrome": `\u003cdiv class="slot"\u003e\u003c
   \u003cinput type="color" id="bgPick" value="#ffffff" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"\u003e
   \u003cinput type="color" id="bgcPick" value="#f6cbed" tabindex="-1" aria-hidden="true" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none"\u003e\u003cinput type="file" id="imgFile" accept="image/*" multiple hidden\u003e
   \u003cinput type="file" id="attFile" multiple hidden\u003e
-  \u003cdiv class="menu" id="attMenu"\u003e\u003cbutton type="button" data-pal id="attListBtn" title="파일: 메모에 파일 첨부 / PC로 저장 / 첨부 목록" aria-label="파일" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M20 11.5l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.2 4.2l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/\u003e\u003c/svg\u003e\u003cspan\u003e파일\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" id="attPop" hidden\u003e\u003cdiv id="attMv"\u003e\u003cbutton type="button" data-cmd="attach" title="엑셀·문서·이미지 등 파일을 골라 메모 안에 넣어요"\u003ePC에서 메모로 첨부\u003c/button\u003e\u003cbutton type="button" data-cmd="attsave" title="메모에 첨부된 파일을 모두 PC에 파일로 저장해요"\u003e메모에서 PC로 저장\u003c/button\u003e\u003cbutton type="button" id="attListGo" title="첨부된 파일을 하나씩 저장하거나 삭제해요"\u003e첨부된 파일 목록\u003c/button\u003e\u003c/div\u003e\u003cdiv id="attLv" hidden\u003e\u003c/div\u003e\u003c/div\u003e\u003c/div\u003e
+  \u003cbutton type="button" data-cmd="record" title="마이크 또는 기기 소리를 녹음해 메모에 음성 파일로 첨부해요" aria-label="녹음">녹음</button>\u003cdiv class="menu" id="attMenu"\u003e\u003cbutton type="button" data-pal id="attListBtn" title="파일: 메모에 파일 첨부 / PC로 저장 / 첨부 목록" aria-label="파일" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M20 11.5l-7.6 7.6a4.5 4.5 0 0 1-6.4-6.4l8-8a3 3 0 0 1 4.2 4.2l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/\u003e\u003c/svg\u003e\u003cspan\u003e파일\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" id="attPop" hidden\u003e\u003cdiv id="attMv"\u003e\u003cbutton type="button" data-cmd="attach" title="엑셀·문서·이미지 등 파일을 골라 메모 안에 넣어요"\u003ePC에서 메모로 첨부\u003c/button\u003e\u003cbutton type="button" data-cmd="attsave" title="메모에 첨부된 파일을 모두 PC에 파일로 저장해요"\u003e메모에서 PC로 저장\u003c/button\u003e\u003cbutton type="button" id="attListGo" title="첨부된 파일을 하나씩 저장하거나 삭제해요"\u003e첨부된 파일 목록\u003c/button\u003e\u003c/div\u003e\u003cdiv id="attLv" hidden\u003e\u003c/div\u003e\u003c/div\u003e\u003c/div\u003e
   \u003cbutton type="button" data-cmd="find" title="찾기" aria-label="찾기"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003ccircle cx="11" cy="11" r="6"/\u003e\u003cpath d="M20 20l-4.5-4.5"/\u003e\u003c/svg\u003e\u003c/button\u003e
 \u003c!--NEWMM_SLOT:toolbarExtra--\u003e  \u003ci class="sep"\u003e\u003c/i\u003e
   \u003cbutton type="button" id="impBtn" title="열기 (.html / .txt) — 파일에 저장된 영역을 골라 가·나·다에 넣어요" aria-label="열기"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/\u003e\u003c/svg\u003e\u003cspan\u003e열기\u003c/span\u003e\u003c/button\u003e
@@ -4170,20 +4170,51 @@ function makeRich(el) {
                 walk(n, dst);
                 continue;
             }
-            if (t === "SPAN" && n.hasAttribute("data-att")) { /* 첨부 파일 칩: 값을 모두 검증해서 다시 만듦 */
+            if ((t === "SPAN" || t === "DIV") && n.hasAttribute("data-att")) { /* 첨부 파일: 음성은 메모 안에서 바로 재생 */
                 const a = window.parent.NEWMM_SHARED_DOM.normalizeAttachment(n);
                 if (!a)
                     continue;
-                const c = document.createElement("span");
-                c.className = "att";
+                const isAudio = /^audio\//i.test(a.mime);
+                const c = document.createElement(isAudio ? "div" : "span");
+                c.className = isAudio ? "att audio-att" : "att";
                 c.setAttribute("contenteditable", "false");
                 c.setAttribute("data-att", "1");
                 c.setAttribute("data-name", a.name);
                 c.setAttribute("data-mime", a.mime);
                 c.setAttribute("data-size", a.size);
                 c.setAttribute("data-b64", a.base64);
-                c.title = "클릭하면 파일로 저장돼요";
-                c.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
+                if (a.bitrate)
+                    c.setAttribute("data-bitrate", a.bitrate);
+                if (a.targets)
+                    c.setAttribute("data-targets", a.targets);
+                if (a.duration)
+                    c.setAttribute("data-duration", a.duration);
+                if (isAudio) {
+                    c.style.display = "block";
+                    c.style.width = "min(440px, 100%)";
+                    c.style.whiteSpace = "normal";
+                    c.style.overflow = "visible";
+                    c.style.cursor = "default";
+                    c.style.padding = "8px 10px";
+                    c.style.borderRadius = "8px";
+                    const name = document.createElement("div");
+                    name.textContent = "🎧 " + a.name + " (" + fmtSize(a.size) + ")";
+                    name.style.marginBottom = "4px";
+                    const player = document.createElement("audio");
+                    player.controls = true;
+                    player.preload = "metadata";
+                    player.style.display = "block";
+                    player.style.width = "100%";
+                    player.style.maxWidth = "100%";
+                    const bin = atob(a.base64), bytes = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                    player.src = URL.createObjectURL(new Blob([bytes], { type: a.mime }));
+                    c.append(name, player);
+                }
+                else {
+                    c.title = "클릭하면 파일로 저장돼요";
+                    c.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
+                }
                 dst.appendChild(c);
                 continue;
             }
@@ -4243,7 +4274,7 @@ function makeRich(el) {
     /* .value / .disabled 호환 (textarea 처럼 사용)
        ※ 빈 목록/제목(글자가 없어도 서식을 막 켠 상태)이 "빈 메모"로 오해돼 지워지지 않도록 ul,ol,h1~h3 도 내용으로 취급 */
     Object.defineProperty(el, "value", {
-        get() { return (!el.querySelector("img,table,ul,ol,h1,h2,h3,hr,pre,blockquote") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
+        get() { return (!el.querySelector("img,table,ul,ol,h1,h2,h3,hr,pre,blockquote,.att") && !el.textContent.replace(/\\u200b/g, "").trim()) ? "" : RICH_PREFIX + rawHtml(); },
         set(v) { v = String(v || ""); el.innerHTML = v.startsWith(RICH_PREFIX) ? clean(v.slice(RICH_PREFIX.length)) : (v ? esc(v).replace(/\\r?\\n/g, "\u003cbr>") : "\u003cbr>"); if (window.cfHistReset)
             window.cfHistReset(el); }
     });
@@ -4309,11 +4340,15 @@ function makeRich(el) {
     }
     const keepCaret = () => window.parent.NEWMM_SHARED_DOM.captureCaret(el);
     /* 파일 첨부: 파일을 base64 로 바꿔 메모 안에 칩으로 넣음 (남은 DB 용량 안에서만) */
-    el.insertFiles = async (files, back) => {
+    el.insertFiles = async (files, back, audioMeta) => {
         let used = utf8Len(typeof memoAll !== "undefined" ? memoAll.value : el.value), h = "", n = 0;
         const bad = [];
         for (const f of files) {
             const nm = window.parent.NEWMM_SHARED_DOM.normalizeFileName(f.name);
+            const ext = (nm.split(".").pop() || "").toLowerCase();
+            const audioTypes = { mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", mp4: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", webm: "audio/webm", flac: "audio/flac", aiff: "audio/aiff", aif: "audio/aiff" };
+            const rawMime = String(f.type || "").split(";")[0].trim();
+            const mime = (/^audio\//i.test(rawMime) ? rawMime : (audioTypes[ext] || rawMime || "application/octet-stream"));
             if (!f.size) {
                 bad.push(nm + " (빈 파일)");
                 continue;
@@ -4325,7 +4360,11 @@ function makeRich(el) {
             }
             try {
                 const b64 = await window.parent.NEWMM_SHARED_DOM.readFileAsBase64(f);
-                h += '\u003cspan data-att="1" data-name="' + escH(nm) + '" data-mime="' + escH(f.type || "application/octet-stream") + '" data-b64="' + b64 + '">\u003c/span>\\u00a0';
+                const meta = audioMeta && /^audio\//i.test(mime) ? audioMeta : null;
+                const rate = meta && [128000, 64000, 32000, 16000].includes(Number(meta.bitrate)) ? Number(meta.bitrate) : 0;
+                const targets = meta && /^(mic|system|mic,system|system,mic)$/.test(String(meta.targets || "")) ? String(meta.targets) : "";
+                const duration = meta && Number.isFinite(Number(meta.duration)) ? Math.max(0, Math.round(Number(meta.duration))) : 0;
+                h += '\u003cspan data-att="1" data-name="' + escH(nm) + '" data-mime="' + escH(mime) + '"' + (rate ? ' data-bitrate="' + rate + '"' : '') + (targets ? ' data-targets="' + escH(targets) + '"' : '') + (duration ? ' data-duration="' + duration + '"' : '') + ' data-b64="' + b64 + '\u003c/span>\\u00a0';
                 used += need;
                 n++;
             }
@@ -5709,7 +5748,7 @@ const CMDS = {
     check, indent: () => indent(1), outdent: () => indent(-1),
     alL: () => align("justifyLeft"), alC: () => align("justifyCenter"), alR: () => align("justifyRight"),
     hr: () => exec("insertHorizontalRule"), quote: () => block("blockquote"), code: () => block("pre"),
-    clear: clearFmt, clearall: clearAll, image: pickImage, shapeimg: openShapeImage, attach: pickAttach, attsave: attSaveAll, find: openFind
+    clear: clearFmt, clearall: clearAll, image: pickImage, shapeimg: openShapeImage, attach: pickAttach, attsave: attSaveAll, record: openRecorder, find: openFind
 };`,
     /* extraFormat */
     "extraFormat": `/* ===== 추가 서식: 블록 찾기 / 들여쓰기 / 체크리스트 / 정렬 / 서식 지우기 / 표 편집 / 이미지 / 찾기 ===== */
@@ -11121,6 +11160,105 @@ function pickAttach() {
     attFile.value = "";
     attFile.click();
 }
+/* ===== 메모 음성 녹음: 녹음 결과를 일반 첨부파일(Base64)로 저장하므로 새로고침·내보내기·DB 저장 후에도 복원됩니다 ===== */
+function openRecorder() {
+    if (ta.disabled)
+        return;
+    const restoreCaret = saveRange();
+    const prefKey = "newmm-audio-record-settings-v1";
+    let pref = { bitrate: 128000, mic: true, system: false };
+    try {
+        const saved = JSON.parse(localStorage.getItem(prefKey) || "null");
+        if (saved && [128000, 64000, 32000, 16000].includes(Number(saved.bitrate))) pref.bitrate = Number(saved.bitrate);
+
+    } catch (e) { }
+    let recorder = null, chunks = [], streams = [], audioContext = null, previewUrl = "", startedAt = 0, elapsed = 0, tick = null, closing = false;
+    let currentMeta = null;
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.48);display:flex;align-items:center;justify-content:center;padding:12px;";
+    const panel = document.createElement("div");
+    panel.style.cssText = "width:min(460px,100%);max-height:90vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#222);border:1px solid var(--line,#ccc);border-radius:12px;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.25);font:14px sans-serif;";
+    overlay.appendChild(panel);
+    const title = document.createElement("h3"); title.textContent = "음성 녹음"; title.style.margin = "0 0 12px"; panel.appendChild(title);
+    const settings = document.createElement("div"); settings.hidden = true; settings.style.cssText = "display:none;gap:9px;padding:10px;border:1px solid var(--line,#ccc);border-radius:8px;margin-bottom:12px;"; panel.appendChild(settings);
+    const rateLabel = document.createElement("label"); rateLabel.textContent = "녹음 품질 "; settings.appendChild(rateLabel);
+    const rate = document.createElement("select"); rate.style.cssText = "margin-left:8px;padding:5px;";
+    [[128000,"128 kbps (기본값)"],[64000,"64 kbps"],[32000,"32 kbps"],[16000,"16 kbps"]].forEach(x => { const o=document.createElement("option"); o.value=String(x[0]); o.textContent=x[1]; rate.appendChild(o); });
+    rate.value=String(pref.bitrate); rateLabel.appendChild(rate);
+    const micLabel=document.createElement("label"), mic=document.createElement("input"); mic.type="checkbox"; mic.checked=pref.mic; micLabel.append(mic,document.createTextNode(" 내 목소리")); settings.appendChild(micLabel);
+    const sysLabel=document.createElement("label"), sys=document.createElement("input"); sys.type="checkbox"; sys.checked=pref.system; sysLabel.append(sys,document.createTextNode(" 기기 소리 (화면/탭 공유 권한 필요)")); settings.appendChild(sysLabel);
+    const reset=document.createElement("button"); reset.type="button"; reset.textContent="비트레이트 기본값으로 되돌리기"; reset.style.cssText="justify-self:start;padding:5px 8px;"; settings.appendChild(reset);
+    const controls=document.createElement("div"); controls.style.cssText="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;"; panel.appendChild(controls);
+    const makeBtn=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="padding:7px 11px;border:1px solid var(--line,#aaa);border-radius:7px;background:var(--bg,#f5f5f5);color:inherit;";b.addEventListener("click",fn);controls.appendChild(b);return b;};
+    const status=document.createElement("div"); status.textContent="녹음 대기"; status.style.cssText="margin:8px 0;font-weight:600;"; panel.appendChild(status);
+    const time=document.createElement("div"); time.textContent="00:00"; time.style.cssText="font-variant-numeric:tabular-nums;margin:6px 0;"; panel.appendChild(time);
+    const seek=document.createElement("input"); seek.type="range"; seek.min="0"; seek.max="1000"; seek.value="0"; seek.disabled=true; seek.style.width="100%"; panel.appendChild(seek);
+    const preview=document.createElement("audio"); preview.preload="metadata"; preview.style.cssText="display:none;width:100%;"; panel.appendChild(preview);
+    const hint=document.createElement("div"); hint.textContent="기기 소리는 브라우저에서 공유할 탭/화면과 오디오 공유를 직접 선택해야 합니다."; hint.style.cssText="font-size:12px;opacity:.75;margin:8px 0;"; panel.appendChild(hint);
+    const settingsBtn=makeBtn("설정",()=>{settings.hidden=!settings.hidden;settings.style.display=settings.hidden?"none":"grid";}), startBtn=makeBtn("시작", startRecording), playBtn=makeBtn("재생", playPreview), pauseBtn=makeBtn("일시정지", pauseAction), stopBtn=makeBtn("정지", stopAction), closeBtn=makeBtn("닫기", closeDialog);
+    playBtn.disabled=true; pauseBtn.disabled=true; stopBtn.disabled=true;
+    function savePref() { pref.bitrate=Number(rate.value); try{localStorage.setItem(prefKey,JSON.stringify({bitrate:pref.bitrate}));}catch(e){} }
+    rate.addEventListener("change",savePref);
+    reset.addEventListener("click",()=>{rate.value="128000";savePref();status.textContent="비트레이트를 128 kbps 기본값으로 변경했습니다.";});
+    function fmt(sec){sec=Math.max(0,Math.floor(sec||0));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}
+    function setTime(v){time.textContent=fmt(v);}
+    function stopTracks(){streams.forEach(s=>s.getTracks().forEach(t=>{try{t.stop();}catch(e){}}));streams=[];if(audioContext){try{audioContext.close();}catch(e){}audioContext=null;}}
+    function cleanupTimer(){if(tick){clearInterval(tick);tick=null;}}
+    function finishRecording(){
+        cleanupTimer(); stopTracks();
+        const type=(recorder && recorder.mimeType) || (chunks[0] && chunks[0].type) || "audio/webm";
+        const blob=new Blob(chunks,{type}); chunks=[];
+        if(!blob.size){status.textContent="녹음 데이터가 없습니다.";return;}
+        if(previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl=URL.createObjectURL(blob); preview.src=previewUrl; preview.style.display="block"; seek.disabled=false; seek.value="0";
+        const ext=/mp4/i.test(type)?"m4a":(/ogg/i.test(type)?"ogg":"webm");
+        const file=new File([blob],"녹음_"+new Date().toISOString().replace(/[:.]/g,"-")+"."+ext,{type});
+        const meta=currentMeta || {bitrate:pref.bitrate,targets:(pref.mic?"mic":"")+(pref.mic&&pref.system?",":"")+(pref.system?"system":"")};
+        meta.duration=Math.round(elapsed/1000);
+        ta.insertFiles([file],restoreCaret,meta).then(()=>{status.textContent="녹음 파일을 메모에 첨부했습니다. 메모 안의 플레이어에서 재생할 수 있습니다.";}).catch(()=>{status.textContent="녹음 파일을 메모에 첨부하지 못했습니다.";});
+        playBtn.disabled=false; pauseBtn.disabled=false; stopBtn.disabled=false; startBtn.disabled=false;
+    }
+    async function startRecording(){
+        if(recorder && recorder.state==="paused"){recorder.resume();startedAt=Date.now();status.textContent="녹음 중";startBtn.disabled=true;cleanupTimer();tick=setInterval(()=>setTime((elapsed+Date.now()-startedAt)/1000),250);return;}
+        if(recorder && recorder.state==="recording") return;
+        if(!mic.checked && !sys.checked){alert("녹음 대상을 하나 이상 선택하세요.");return;}
+        savePref(); chunks=[]; elapsed=0; setTime(0); seek.value="0"; preview.pause();
+        const targets=(mic.checked?"mic":"")+(mic.checked&&sys.checked?",":"")+(sys.checked?"system":"");
+        currentMeta={bitrate:Number(rate.value),targets};
+        try{
+            let micStream=null, displayStream=null;
+            if(mic.checked){if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("이 브라우저에서는 마이크 녹음을 지원하지 않습니다.");micStream=await navigator.mediaDevices.getUserMedia({audio:true});streams.push(micStream);}
+            if(sys.checked){if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) throw new Error("기기 소리 녹음은 현재 브라우저에서 지원되지 않습니다.");displayStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});streams.push(displayStream);if(!displayStream.getAudioTracks().length) throw new Error("공유한 화면/탭에서 오디오가 전달되지 않았습니다. 탭 오디오 공유를 선택해 주세요.");}
+            let audioStream;
+            if(micStream && displayStream){
+                const AC=window.AudioContext||window.webkitAudioContext;if(!AC) throw new Error("두 소리 입력을 합치는 기능을 지원하지 않습니다.");
+                audioContext=new AC();await audioContext.resume();const dest=audioContext.createMediaStreamDestination();
+                audioContext.createMediaStreamSource(micStream).connect(dest);audioContext.createMediaStreamSource(displayStream).connect(dest);audioStream=dest.stream;
+            }else{const source=micStream||displayStream;audioStream=new MediaStream(source.getAudioTracks());}
+            if(!audioStream.getAudioTracks().length) throw new Error("녹음할 오디오 입력이 없습니다.");
+            const opts={audioBitsPerSecond:Number(rate.value)};
+            const candidates=["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"];
+            if(MediaRecorder.isTypeSupported){const supported=candidates.find(t=>MediaRecorder.isTypeSupported(t));if(supported)opts.mimeType=supported;}
+            recorder=new MediaRecorder(audioStream,opts);
+            recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+            recorder.onerror=e=>{status.textContent="녹음 중 오류: "+(e.error&&e.error.message||"알 수 없는 오류");};
+            recorder.onstop=finishRecording;
+            recorder.start(250);startedAt=Date.now();elapsed=0;status.textContent="녹음 중";startBtn.disabled=true;playBtn.disabled=true;pauseBtn.disabled=false;stopBtn.disabled=false;
+            cleanupTimer();tick=setInterval(()=>setTime((elapsed+Date.now()-startedAt)/1000),250);
+        }catch(err){stopTracks();status.textContent="녹음을 시작하지 못했습니다: "+(err&&err.message||err);startBtn.disabled=false;alert(status.textContent);}
+    }
+    function playPreview(){if(!previewUrl)return;preview.play().catch(()=>{status.textContent="미리 재생을 시작하지 못했습니다.";});}
+    function pauseAction(){if(recorder&&recorder.state==="recording"){elapsed+=Date.now()-startedAt;setTime(elapsed/1000);recorder.pause();cleanupTimer();status.textContent="녹음 일시정지";startBtn.disabled=false;return;}if(!preview.paused){preview.pause();status.textContent="재생 일시정지";}}
+    function stopAction(){if(recorder&&(recorder.state==="recording"||recorder.state==="paused")){if(recorder.state==="recording")elapsed+=Date.now()-startedAt;cleanupTimer();recorder.stop();status.textContent="녹음 파일 처리 중…";startBtn.disabled=false;return;}preview.pause();try{preview.currentTime=0;}catch(e){}seek.value="0";}
+    preview.addEventListener("timeupdate",()=>{if(Number.isFinite(preview.duration)&&preview.duration>0){seek.value=String(Math.round(preview.currentTime/preview.duration*1000));setTime(preview.currentTime);}});
+    seek.addEventListener("input",()=>{if(Number.isFinite(preview.duration)&&preview.duration>0)preview.currentTime=Number(seek.value)/1000*preview.duration;});
+    preview.addEventListener("ended",()=>{seek.value="0";status.textContent="재생 완료";});
+    function closeDialog(){if(recorder&&(recorder.state==="recording"||recorder.state==="paused")){closing=true;stopAction();setTimeout(removeDialog,300);return;}removeDialog();}
+    function removeDialog(){cleanupTimer();stopTracks();if(previewUrl)URL.revokeObjectURL(previewUrl);overlay.remove();}
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click",e=>{if(e.target===overlay)closeDialog();});
+    rate.focus();
+}
 attFile.addEventListener("change", async () => {
     const fs = Array.from(attFile.files || []);
     if (!fs.length)
@@ -11137,6 +11275,8 @@ onEd("click", e => {
     const c = e.target.closest && e.target.closest(".att");
     if (!c || !ta.contains(c))
         return;
+    if (e.target.closest && e.target.closest("audio"))
+        return; // 오디오 컨트롤은 재생 조작을 그대로 허용
     e.preventDefault();
     attDownload(c);
 });
@@ -12842,7 +12982,13 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const rawMime = node.getAttribute("data-mime") || "";
             const mime = /^[a-z0-9][a-z0-9.+-]{0,60}\/[a-z0-9][a-z0-9.+-]{0,100}$/i.test(rawMime) ? rawMime : "application/octet-stream";
             const size = Math.floor(base64.length * 3 / 4) - (base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0);
-            return { base64, name, mime, size };
+            const rawRate = Number(node.getAttribute("data-bitrate") || 0);
+            const bitrate = [128000, 64000, 32000, 16000].includes(rawRate) ? rawRate : 0;
+            const rawTargets = node.getAttribute("data-targets") || "";
+            const targets = /^(mic|system|mic,system|system,mic)$/.test(rawTargets) ? rawTargets : "";
+            const rawDuration = Number(node.getAttribute("data-duration") || 0);
+            const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? Math.min(86400, Math.round(rawDuration)) : 0;
+            return { base64, name, mime, size, bitrate, targets, duration };
         }
         // 외부에서 붙여넣은 HTML을 스타일 계산 전에 1차 정리합니다. 메모/달력 메모 공통.
         function preparePastedHtml(html, isSafeImage) {
