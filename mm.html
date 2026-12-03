@@ -5143,8 +5143,7 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
    녹음패널 주변 커서 이동 보호
    클릭은 브라우저 기본 caret hit-test 대신 Selection을 직접 설정하고,
    방향키는 Selection.modify로만 이동시켜 contenteditable 기본 DOM 재구성을 피합니다. */
-(function protectRecordWidgetCaret(){
-  const editor = ta;
+function protectRecordWidgetCaret(editor){
   if (!editor || editor.dataset.rwCaretGuard === "5") return;
   editor.dataset.rwCaretGuard = "5";
   const panelSelector = "[data-record-widget]";
@@ -5384,22 +5383,24 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     };
     ["beforeinput", "input", "paste", "cut", "drop", "compositionstart"].forEach(t =>
       editor.addEventListener(t, () => { gEdit = true; }, true));
-    document.addEventListener("pointerdown", e => {
+    const onPtr = e => {
       const t = e.target;
       if (!inEditor(t)) { endGesture(); return; }
       if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) { endGesture(); return; }
       const el = t.nodeType === 1 ? t : t.parentElement;
       if (el && el.closest && el.closest(SKIP_TARGET)) { endGesture(); return; }
       markGesture(getHit(e.clientX, e.clientY));
-    }, true);
-    document.addEventListener("keydown", e => {
+    };
+    const onKey = e => {
       if (!inEditor(e.target)) return;
       const nav = /^(Arrow(Up|Down|Left|Right)|Home|End|PageUp|PageDown)$/.test(e.key);
       if (!nav || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) { endGesture(); return; }
       const s = window.getSelection();
       if (s && s.rangeCount && closestTable(s.anchorNode)) { endGesture(); return; } // 표 칸 안의 이동은 건드리지 않음
       markGesture(null);
-    }, true);
+    };
+    // 편집 영역에 보호가 막 붙은 첫 클릭·첫 키 입력에서도 동작하도록 영역과 문서 양쪽에 등록
+    [document, editor].forEach(tg => { tg.addEventListener("pointerdown", onPtr, true); tg.addEventListener("keydown", onKey, true); });
     const OUT_SEL = panelSelector + ",[data-att],td,th,.cmpgap";
     const outside = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); return !!(el && el.closest && el.closest(OUT_SEL)); };
     const isLineNode = n => n.nodeType === 1 && /^(DIV|P|BR)$/.test(n.nodeName) && !n.closest(OUT_SEL);
@@ -5433,7 +5434,13 @@ if (recordInsertBtn) recordInsertBtn.addEventListener("click", () => {
     });
     mo.observe(editor, OPTS);
   })();
-})();
+}
+/* [수정] 보호 코드를 처음 만든 하나의 편집 영역(ta)뿐 아니라, 날짜 메모·월간 메모·상시 메모·가/나/다 등 모든 .rich 편집 영역에 적용합니다.
+   편집 영역이 나중에 만들어져도 처음 누르거나 포커스가 갈 때(문서 캡처 단계) 바로 붙으므로 첫 클릭·첫 Enter부터 적용돼요. */
+const protectRichOf = n => { const el = n && (n.nodeType === 1 ? n : n.parentElement); const ed = el && el.closest ? el.closest(".rich") : null; if (ed) protectRecordWidgetCaret(ed); };
+document.querySelectorAll(".rich").forEach(protectRecordWidgetCaret);
+["pointerdown", "mousedown", "keydown", "focusin"].forEach(ev => document.addEventListener(ev, e => protectRichOf(e.target), true));
+
 
 /* 파일 첨부 패널은 삽입된 DOM 위치를 그대로 유지합니다.
    표 경계의 Delete/Backspace에서 패널을 다른 부모로 옮기거나 빈 wrapper를 제거하지 않습니다.
