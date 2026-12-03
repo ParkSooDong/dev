@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -39,7 +39,7 @@ sw<!DOCTYPE html>
     z-index: 10;
   }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000f4c48206bef1b9905c394611%26fn%3Dmm_parksoodong_filepanel_table_enter_fix_v3.html%26cd%3Dattachment%26ts%3D498974%26p%3Dfs%26cid%3D1%26sig%3De79ac3b0c7884e54adef4aff62a217ddf58be458d57104b0fc0534f3a0926f67%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000dc4c8211b9c6a14e2a411ccf%26fn%3Dmm_parksoodong_filepanel_inline_caret_fix_v4.html%26cd%3Dattachment%26ts%3D498975%26p%3Dfs%26cid%3D1%26sig%3D054792ba79ce7d7471d1a50662916c7f1efd36194fff0595882b0f26c2229c36%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796305475325&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000002fa482068be98a0d32ec7d8f%26fn%3Dmm_filepanel_table_caret_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3D3f37f622ff10b0cafae6ba6e4ab764faa7a7843b5ecd2fa406df1a15bf712be8%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_0000000087e88209b8fd83c550dd7737%26fn%3Dmm_filepanel_inline_flow_fix.html%26cd%3Dattachment%26ts%3D498973%26p%3Dfs%26cid%3D1%26sig%3Defca2254dff1aeec889300a647343697afdf03902046a434cff9eeaa121ed77c%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796289631522&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_000000009ac0820997d2b5d108fa4aa9%26fn%3Dmm_parksoodong_github_io__dev_table_attachment_fix.html%26cd%3Dattachment%26ts%3D498972%26p%3Dfs%26cid%3D1%26sig%3D542df22bfb99e615476deda2fb67b34910714690e7ab7a84f5eeb8a03dc5472b%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
@@ -4158,9 +4158,9 @@ function makeRich(el) {
         for (const n of Array.from(src.childNodes)) {
             if (n.nodeType === 3) {
                 let text = n.nodeValue.replace(/\\u200b/g, "");
-                // 파일 패널 주변의 폭 없는 문자(U+2060)는 저장 과정에서 제거합니다.
-                // 이 문자가 표 경계에 남으면 브라우저가 별도 편집 줄로 처리할 수 있습니다.
-                text = text.replace(/\u2060/g, "");
+                // 이전 버전에서 첨부파일 뒤에 저장된 경계문자만 제거합니다.
+                if (dst.lastChild && dst.lastChild.nodeType === 1 && dst.lastChild.hasAttribute("data-att"))
+                    text = text.replace(/^\u2060+/, "");
                 if (text) dst.appendChild(document.createTextNode(text));
                 continue;
             }
@@ -4206,8 +4206,12 @@ function makeRich(el) {
                 c.setAttribute("style", "display:inline-block;vertical-align:middle;box-sizing:border-box;width:max-content;max-width:100%;min-width:0;min-height:28px;resize:both;overflow:auto;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;cursor:pointer" + (savedW ? ";width:"+savedW+"px" : "") + (savedH ? ";height:"+savedH+"px" : ""));
                 c.title = "크기 조절 가능 · 클릭하면 파일로 저장돼요";
                 c.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
-                // 파일 패널은 녹음 패널처럼 contenteditable=false 인 인라인 원자 객체입니다.
-                // 별도의 경계문자를 덧붙이지 않아 표의 다음 줄/빈 블록 생성을 유발하지 않습니다.
+                // 이전 버전에서 첨부파일 앞에 저장된 경계문자만 제거합니다. 새 문자는 삽입하지 않습니다.
+                const prevText = dst.lastChild;
+                if (prevText && prevText.nodeType === 3) {
+                    prevText.nodeValue = prevText.nodeValue.replace(/\u2060+$/, "");
+                    if (!prevText.nodeValue) prevText.remove();
+                }
                 dst.appendChild(c);
                 continue;
             }
@@ -13427,6 +13431,8 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const hasImg = html.indexOf("<img") >= 0;
             const had = hasImg ? new Set(el.querySelectorAll("img")) : null;
             const wasScroll = el.scrollHeight > el.clientHeight + 1;
+            // execCommand(insertHTML)은 일부 contenteditable에서 인라인 첨부 뒤에
+            // 별도 DIV/P 경계를 만들 수 있어, 현재 커서 범위에 fragment로 삽입합니다.
             const sel = win.getSelection();
             let range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
             if (!range || !el.contains(range.startContainer)) {
@@ -13434,61 +13440,30 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
                 range.selectNodeContents(el);
                 range.collapse(false);
             }
-            // 커서가 표 바깥의 표-문단 경계에 걸린 경우 브라우저가 표 다음에
-            // 빈 DIV/P를 자동 생성하지 않도록 표 바로 뒤의 실제 경계로 보정합니다.
-            // 셀 내부 커서는 건드리지 않습니다.
-            const startEl = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
-            const inCell = !!(startEl && startEl.closest && startEl.closest("td,th"));
-            if (range.collapsed && !inCell) {
-                let boundaryTable = null;
-                if (range.startContainer === el) {
-                    const before = el.childNodes[range.startOffset - 1];
-                    const after = el.childNodes[range.startOffset];
-                    if (before && before.nodeType === 1 && before.matches("table")) boundaryTable = before;
-                    else if (after && after.nodeType === 1 && after.matches("table")) boundaryTable = after;
-                } else if (startEl) {
-                    const block = startEl.closest("p,div");
-                    if (block && block.parentNode === el) {
-                        let prev = block.previousSibling;
-                        while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
-                        if (prev && prev.nodeType === 1 && prev.matches("table") && !block.textContent.trim()) boundaryTable = prev;
-                    }
-                }
-                if (boundaryTable) {
-                    range.setStartAfter(boundaryTable);
-                    range.collapse(true);
-                }
-            }
             range.deleteContents();
             const template = doc.createElement("template");
             template.innerHTML = html;
             const fragment = template.content;
-            const inserted = Array.from(fragment.childNodes);
-            const first = inserted[0], last = inserted[inserted.length - 1];
+            const last = fragment.lastChild;
             range.insertNode(fragment);
-            // 표와 방금 삽입한 파일 패널 사이에 브라우저가 만든 빈 편집 블록만 제거합니다.
-            // 텍스트·이미지·녹음 패널 등 내용이 있는 블록은 절대 합치거나 삭제하지 않습니다.
-            const isEmptyEditorBlock = node => node && node.nodeType === 1 && /^(P|DIV)$/.test(node.tagName)
-                && !node.textContent.replace(/[\u200b\u2060\s]/g, "")
-                && !node.querySelector("img,table,[data-att],[data-record-widget],audio,hr,ul,ol");
-            const firstNode = first && first.parentNode ? first : (last && last.parentNode ? last : null);
-            if (firstNode) {
-                let prev = firstNode.previousSibling;
-                if (isEmptyEditorBlock(prev)) prev.remove();
-                // 표 직후의 빈 P/DIV가 삽입 객체 앞에 남는 경우에 한해 정리
-                prev = firstNode.previousSibling;
-                if (prev && prev.nodeType === 1 && prev.matches("table")) {
-                    // 정상적인 표는 유지하고, 표 뒤에 새로 생긴 빈 블록만 제거
-                    let between = prev.nextSibling;
-                    while (between && between !== firstNode) {
-                        const next = between.nextSibling;
-                        if (isEmptyEditorBlock(between)) between.remove();
-                        between = next;
-                    }
-                }
-            }
             if (last && last.isConnected) {
-                range.setStartAfter(last);
+                // 파일 패널은 contenteditable=false인 인라인 원자 객체입니다.
+                // Chromium 계열 편집기에서 원자 객체 바로 뒤의 DOM 경계에 커서를
+                // 두면 다음 입력이 새 블록으로 분리될 수 있으므로, 패널 뒤 텍스트
+                // 노드에 폭 없는 커서 받침(U+200B)을 두고 그 뒤에서 입력을 시작합니다.
+                // U+200B는 makeRich의 저장 정리 단계에서 제거되므로 문서 내용에는 남지 않습니다.
+                if (last.nodeType === 1 && last.matches && last.matches('[data-att], [data-record-widget]')) {
+                    let caretText = last.nextSibling;
+                    if (!caretText || caretText.nodeType !== 3) {
+                        caretText = doc.createTextNode("\u200b");
+                        last.parentNode.insertBefore(caretText, last.nextSibling);
+                    } else if (!caretText.nodeValue.startsWith("\u200b")) {
+                        caretText.nodeValue = "\u200b" + caretText.nodeValue;
+                    }
+                    range.setStart(caretText, 1);
+                } else {
+                    range.setStartAfter(last);
+                }
                 range.collapse(true);
                 sel.removeAllRanges();
                 sel.addRange(range);
