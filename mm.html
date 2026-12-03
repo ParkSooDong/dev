@@ -1,4 +1,4 @@
-sw<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
@@ -4142,7 +4142,8 @@ const RICH_PREFIX = "\u003c!--h-->";
 function makeRich(el) {
     const { TAGS, DROP, PROPS, CELL_FIT_ATTRS } = window.parent.NEWMM_SHARED_DOM.createRichHtmlPolicy();
     const fmtSize = window.parent.NEWMM_SHARED_DOM.formatFileSize;
-    const IMG = window.parent.NEWMM_SHARED_DOM.createImageDataUrlPattern();
+    // iframe/parent RegExp realm mismatch avoidance: build validator locally.
+    const IMG = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+\/=]+$/i;
     const esc = window.parent.NEWMM_SHARED_DOM.escapeHtmlText;
     /* 이미지 레이어: 원본은 data-base, 그 위에 얹은 글자·도형·선은 data-layers(JSON)에 따로 보관. 값은 모두 검증해서 정리 */
     /* 허용된 스타일만 남김 (url(), expression 등은 차단) */
@@ -12998,6 +12999,13 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         }
         // 외부에서 붙여넣은 HTML을 스타일 계산 전에 1차 정리합니다. 메모/달력 메모 공통.
         function preparePastedHtml(html, isSafeImage) {
+            // Accept either a predicate or RegExp; normalize before invoking it.
+            if (isSafeImage && typeof isSafeImage.test === "function") {
+                const imagePattern = isSafeImage;
+                isSafeImage = src => imagePattern.test(String(src || ""));
+            }
+            if (typeof isSafeImage !== "function")
+                isSafeImage = src => /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+\/=]+$/i.test(String(src || ""));
             const doc = new DOMParser().parseFromString(html, "text/html");
             doc.querySelectorAll("script,iframe,object,embed,link,meta").forEach(n => n.remove());
             doc.querySelectorAll("img").forEach(i => { if (!isSafeImage(i.getAttribute("src") || ""))
@@ -13045,6 +13053,9 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             return null;
         }
         function cleanImageLayers(str, IMG) {
+            // Defensive fallback: never let an invalid validator abort attachment/save.
+            if (!IMG || typeof IMG.test !== "function")
+                IMG = /^data:image\/(png|jpe?g|gif|webp|bmp);base64,[A-Za-z0-9+\/=]+$/i;
             const LT = new Set("ctext cround coval cthink hand circle rect tri cloud heart star burst clover poly free arrow darrow trend vline hline cross pic".split(" "));
             const HEX = /^#[0-9a-f]{6}$/i;
             let o;
