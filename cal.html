@@ -2160,6 +2160,17 @@ const AREA_NM = CAL_LBL;
         has: cellHas,
         available: i => !!EDS[i].dataset.date,
         label: i => AREA_NM[i],
+        gridArea: av => { // 7x6 달력 모양: 칸에는 체크박스만 (내용 있음=파란 칸, 비어 있음=흐린 칸)
+            const ok = new Set(av);
+            let h = '\u003clabel class="blk">\u003cinput type="checkbox" data-all>전체\u003c/label>\u003cdiv class="cgrid">';
+            CAL_WD.forEach(w => { h += '\u003cb>' + w + '\u003c/b>'; });
+            for (let i = 0; i \u003c 42; i++) {
+                if (!ok.has(i)) { h += '\u003cspan class="gc x">\u003c/span>'; continue; }
+                const has = cellHas(i);
+                h += '\u003clabel class="gc ' + (has ? "on" : "off") + '" title="' + AREA_NM[i] + (has ? "" : " (비어 있음)") + '">\u003cinput type="checkbox" data-ar="' + i + '"' + (has ? "" : " disabled") + '>\u003c/label>';
+            }
+            return h + "\u003c/div>";
+        },
         empty: () => { const m = (calM + 1) + "월 달력에 저장할 메모가 없어요. 메모가 있는 달로 이동한 뒤 눌러 주세요"; say(m, "err"); toast(m); },
         selectAllWhenCurrentEmpty: false,
         buildHtml: (parts, multi, tail) => '\u003c!DOCTYPE html>\\n\u003chtml lang="ko">\\n\u003chead>\\n\u003cmeta charset="utf-8">\\n\u003cmeta name="viewport" content="width=device-width, initial-scale=1">\\n\u003ctitle>메모\u003c/title>\\n\u003cstyle>\\n' +
@@ -2398,7 +2409,7 @@ css.textContent = "#fileDlg{position:fixed;inset:0;z-index:300;display:flex;alig
     "#fileDlg input[type=text]{flex:1;min-width:0;box-sizing:border-box;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}" +
     "#fileDlg .nm{display:flex;gap:6px;align-items:center}#fileDlg .nm span{white-space:nowrap;color:var(--mute)}" +
     "#fileDlg .hint{font-size:12px;color:var(--mute);margin:4px 0 0}" +
-    "#fileDlg .acts{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}" +
+    "#fileDlg .cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}#fileDlg .cgrid b{text-align:center;font-size:12px;color:var(--mute)}#fileDlg .cgrid .gc{display:flex;justify-content:center;align-items:center;margin:0;height:34px;border:1px solid var(--line);border-radius:6px}#fileDlg .gc input{width:18px;height:18px;margin:0}#fileDlg .gc.on{background:rgba(51,154,240,.18);border-color:#339af0}#fileDlg .gc.off{opacity:.4;cursor:not-allowed}#fileDlg .gc.x{border-color:transparent;cursor:default}#fileDlg .acts{display:flex;justify-content:flex-end;gap:7px;margin-top:12px}" +
     "#fileDlg .acts button{font:inherit;padding:7px 16px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}" +
     "#fileDlg .acts button.ok{background:#339af0;border-color:#339af0;color:#fff;font-weight:700}#fileDlg .acts button:disabled{opacity:.4;cursor:not-allowed}";
 document.head.appendChild(css);
@@ -2437,15 +2448,15 @@ function openSave() {
     const cur = Math.max(0, EDS.indexOf(ta));
     const available = EDS.map((e, i) => i).filter(cfg.available);
     show('\u003ch3>저장\u003c/h3>' +
-        '\u003cfieldset>\u003clegend>저장할 영역 (여러 개 선택 가능)\u003c/legend>\u003clabel>\u003cinput type="checkbox" data-all>전체\u003c/label>' +
-        available.map(i => '\u003clabel>\u003cinput type="checkbox" data-ar="' + i + '">' + cfg.label(i) + (!cfg.has(i) ? " (비어 있음)" : "") + '\u003c/label>').join("") + '\u003c/fieldset>' +
+        (cfg.gridArea ? '\u003cfieldset>\u003clegend>저장할 영역 (여러 개 선택 가능)\u003c/legend>' + cfg.gridArea(available) + '\u003c/fieldset>' : '\u003cfieldset>\u003clegend>저장할 영역 (여러 개 선택 가능)\u003c/legend>\u003clabel>\u003cinput type="checkbox" data-all>전체\u003c/label>' +
+        available.map(i => '\u003clabel>\u003cinput type="checkbox" data-ar="' + i + '">' + cfg.label(i) + (!cfg.has(i) ? " (비어 있음)" : "") + '\u003c/label>').join("") + '\u003c/fieldset>') +
         '\u003cfieldset>\u003clegend>파일 형식\u003c/legend>\u003clabel>\u003cinput type="radio" name="fdFmt" value="html" checked>HTML (.html)\u003c/label>\u003clabel>\u003cinput type="radio" name="fdFmt" value="txt">텍스트 (.txt)\u003c/label>\u003c/fieldset>' +
         '\u003cfieldset>\u003clegend>파일 이름\u003c/legend>\u003cdiv class="nm">\u003cinput type="text" data-nm maxlength="120" autocomplete="off" spellcheck="false" aria-label="파일 이름">\u003cspan data-ext>.html\u003c/span>\u003c/div>' +
         '\u003cp class="hint">[저장]을 누르면 저장 위치만 정하면 바로 저장돼요 (브라우저에 따라 바로 다운로드될 수도 있어요)\u003c/p>\u003c/fieldset>' +
         '\u003cdiv class="acts">\u003cbutton type="button" data-x>취소\u003c/button>\u003cbutton type="button" class="ok" data-ok>저장\u003c/button>\u003c/div>');
     const boxes = qa("[data-ar]"), all = q("[data-all]"), nm = q("[data-nm]"), ext = q("[data-ext]"), okB = q("[data-ok]");
     const fmt = () => (qa('[name="fdFmt"]').find(r => r.checked) || {}).value || "html";
-    const sync = () => { all.checked = boxes.every(b => b.checked); okB.disabled = !boxes.some(b => b.checked); };
+    const sync = () => { const en = boxes.filter(b => !b.disabled); all.checked = en.length > 0 && en.every(b => b.checked); okB.disabled = !boxes.some(b => b.checked); };
     if (!cfg.has(cur)) {
         boxes.forEach(b => { b.checked = cfg.selectAllWhenCurrentEmpty || cfg.has(+b.dataset.ar); });
     }
@@ -2458,7 +2469,7 @@ function openSave() {
     }
     sync();
     nm.value = "메모_" + stamp();
-    all.addEventListener("change", () => { boxes.forEach(b => { b.checked = all.checked; }); sync(); });
+    all.addEventListener("change", () => { boxes.forEach(b => { b.checked = !b.disabled && all.checked; }); sync(); });
     boxes.forEach(b => b.addEventListener("change", sync));
     qa('[name="fdFmt"]').forEach(r => r.addEventListener("change", () => { ext.textContent = "." + fmt(); }));
     q("[data-x]").addEventListener("click", close);
