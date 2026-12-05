@@ -99,7 +99,8 @@ button{font:inherit}
   #mslot{min-height:420px}
 }
 </style>
-</head>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000613c82118c6bf45699976047%26fn%3Dbarcode_parksoodong_github_io__dev%25288%2529.html%26cd%3Dattachment%26ts%3D499022%26p%3Dfs%26cid%3D1%26sig%3Dcca72a56363111ad189c7cbb685201b35c8bea290bde25cd3432e1b6debfd4dd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
 <div class="bhd"><h1>미니 <span id="kind" role="button" tabindex="0" title="클릭하면 바코드/QR 전환">바코드</span> 3×3</h1><button id="dcOpen" type="button" title="날짜 계산기 (기준일 ± 기간, 기준일~목표일 기간)" aria-label="날짜 계산기" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="7.5" y="5.5" width="9" height="4" rx="1" fill="currentColor"/><circle cx="8.5" cy="13.5" r="1.3" fill="currentColor"/><circle cx="12" cy="13.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="13.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="17.5" r="1.3" fill="currentColor"/><circle cx="12" cy="17.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="17.5" r="1.3" fill="currentColor"/></svg><span>날짜 계산기</span></button><span id="bcMsg" role="status"></span></div>
@@ -279,36 +280,65 @@ const ed1 = document.getElementById("memo"), st = document.getElementById("st"),
 makeRich(ed1);
 /* ===== 메모 영역 2분할: 위(memo) / 아래(memo2). 툴바는 하나이고, 마지막으로 클릭한 영역(ta)에 적용돼요 ===== */
 const ed2 = document.getElementById("memo2"), ed3 = document.getElementById("memo3"), EDS = [ed1, ed2, ed3];
+const AREA_NAMES = ["가","나","다","라","마","바","사","아","자","차","카","타","파","하"];
+// 기존 세 영역의 DOM/ID는 유지하고, 추가 영역은 같은 편집기 구조로 생성합니다.
+const __areaBox = document.getElementById("edsplit"), __areaGut = document.getElementById("edgut");
+for (let __i=3; __i<14; __i++) {
+    const __sp = document.createElement("div"); __sp.className = "splitter area-extra-split"; __sp.dataset.areaIndex = String(__i);
+    const __ed = document.createElement("div"); __ed.id = "memo"+(__i+1); __ed.className = "rich"; __ed.contentEditable = "true"; __ed.setAttribute("role","textbox"); __ed.setAttribute("aria-multiline","true"); __ed.setAttribute("aria-label","메모 ("+AREA_NAMES[__i]+")"); __ed.dataset.ph = AREA_NAMES[__i]+" 영역 메모입니다.";
+    __areaBox.append(__sp,__ed); EDS.push(__ed);
+    const __lbsp = document.createElement("div"); __lbsp.className="sp area-extra-sp";
+    const __lb = document.createElement("button"); __lb.type="button"; __lb.className="lb area-extra-lb"; __lb.textContent=AREA_NAMES[__i]; __lb.setAttribute("aria-label",AREA_NAMES[__i]+" 영역"); __lb.title=AREA_NAMES[__i]+" 영역으로 이동"; __lb.dataset.areaIndex=String(__i);
+    __areaGut.append(__lbsp,__lb);
+}
 const ALL_EDS = EDS; // 공통 코드는 모든 편집 영역을 ALL_EDS 로 가리킵니다 (메모장은 세 영역이 전부)
-makeRich(ed2);
-makeRich(ed3);
-const S2 = "\u003c!--s2-->", S3 = "\u003c!--s3-->"; // DB·이 PC 에는 세 영역을 한 문자열로 저장 (다가 비면 가·나 2칸 형식, 나·다가 모두 비면 예전 형식 그대로)
+EDS.slice(1).forEach(makeRich);
+const S2 = "\u003c!--s2-->", S3 = "\u003c!--s3-->", S14 = "\u003c!--areas14-->";
+let visibleAreaCount = 3;
+const applyVisibleAreaCount = () => {
+    EDS.forEach((ed,i)=>{ ed.hidden=i>=visibleAreaCount; ed.style.display=i>=visibleAreaCount?"none":""; });
+    document.querySelectorAll(".area-extra-split").forEach(sp=>{const i=+sp.dataset.areaIndex;sp.hidden=i>=visibleAreaCount;sp.style.display=i>=visibleAreaCount?"none":"";});
+    document.querySelectorAll(".area-extra-lb").forEach(lb=>{const i=+lb.dataset.areaIndex;lb.hidden=i>=visibleAreaCount;lb.style.display=i>=visibleAreaCount?"none":"";});
+    document.querySelectorAll(".area-extra-sp").forEach((sp,k)=>{const i=k+3;sp.hidden=i>=visibleAreaCount;sp.style.display=i>=visibleAreaCount?"none":"";});
+    const box=document.getElementById("edsplit"),gut=document.getElementById("edgut"),wrap=document.getElementById("edwrap");
+    if(gut){gut.querySelectorAll(".lb").forEach((lb,i)=>{lb.hidden=i>=visibleAreaCount;lb.style.display=i>=visibleAreaCount?"none":"";});}
+    if(box&&gut&&visibleAreaCount!==3){
+        const n=visibleAreaCount,vertical=!!(wrap&&wrap.classList.contains("lv"));
+        box.style.display="grid"; gut.style.display="grid";
+        box.style.gridTemplateColumns=vertical?"minmax(0,1fr)":"repeat("+n+",minmax(0,1fr))";
+        box.style.gridTemplateRows=vertical?"repeat("+n+",minmax(34px,1fr))":"minmax(0,1fr)";
+        gut.style.gridTemplateColumns=vertical?"minmax(0,1fr)":"repeat("+n+",minmax(0,1fr))";
+        gut.style.gridTemplateRows=vertical?"repeat("+n+",minmax(34px,1fr))":"minmax(0,1fr)";
+        box.querySelectorAll(".splitter").forEach(sp=>{sp.style.display="none";});
+        gut.querySelectorAll(".sp").forEach(sp=>{sp.style.display="none";});
+    } else if(box&&gut){
+        box.querySelectorAll(".splitter").forEach(sp=>{sp.style.display="";});
+        gut.querySelectorAll(".sp").forEach(sp=>{sp.style.display="";});
+        box.style.display=""; gut.style.display="";
+        box.style.gridTemplateColumns=""; box.style.gridTemplateRows="";
+        gut.style.gridTemplateColumns=""; gut.style.gridTemplateRows="";
+    }
+    if(typeof __areaSel!=="undefined")__areaSel.value=String(visibleAreaCount);
+};
+const setVisibleAreaCount = n => { visibleAreaCount=Math.max(1,Math.min(14,Number(n)||3)); applyVisibleAreaCount(); if(window.refreshLabels) window.refreshLabels(); };
+const __areaCtl=document.createElement("label"); __areaCtl.id="areaCountCtl"; __areaCtl.style.cssText="display:inline-flex;align-items:center;gap:5px;font-size:12px;margin-left:6px"; __areaCtl.textContent="표시 영역"; const __areaSel=document.createElement("select"); __areaSel.id="areaCountSelect"; __areaSel.style.cssText="font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);padding:2px 5px"; for(let i=1;i<=14;i++){const o=document.createElement("option");o.value=String(i);o.textContent=i+"개";__areaSel.append(o)} __areaSel.value="3"; __areaSel.addEventListener("change",()=>{setVisibleAreaCount(__areaSel.value);memoAll.value=memoAll.value; if(typeof useFb!=="undefined"&&useFb){dirty=true;editAt=Date.now();schedule();}else if(typeof saveLocal==="function")saveLocal();}); __areaCtl.append(__areaSel); const __hdr=document.querySelector("header"); if(__hdr)__hdr.append(__areaCtl);
+applyVisibleAreaCount(); // DB·이 PC 에는 세 영역을 한 문자열로 저장 (다가 비면 가·나 2칸 형식, 나·다가 모두 비면 예전 형식 그대로)
 const memoAll = {
-    get value() { const a = ed1.value, b = ed2.value, c = ed3.value; return c ? S3 + JSON.stringify([a, b, c]) : b ? S2 + JSON.stringify([a, b]) : a; },
+    get value() { const a=EDS.map(ed=>ed.value); return S14+JSON.stringify({areas:a,count:visibleAreaCount}); },
     set value(v) {
-        v = String(v || "");
-        for (const P of [S3, S2])
-            if (v.startsWith(P)) {
-                try {
-                    const p = JSON.parse(v.slice(P.length));
-                    ed1.value = p[0] || "";
-                    ed2.value = p[1] || "";
-                    ed3.value = p[2] || "";
-                    return;
-                }
-                catch (e) { }
-            }
-        ed1.value = v;
-        ed2.value = ed3.value = "";
+        v=String(v||"");
+        if(v.startsWith(S14)){try{const o=JSON.parse(v.slice(S14.length));const a=Array.isArray(o)?o:(o.areas||[]);EDS.forEach((ed,i)=>ed.value=a[i]||"");if(!Array.isArray(o)&&o.count)setVisibleAreaCount(o.count);else setVisibleAreaCount(3);return;}catch(e){}}
+        for(const P of [S3,S2]) if(v.startsWith(P)){try{const a=JSON.parse(v.slice(P.length));EDS.forEach((ed,i)=>ed.value=a[i]||"");setVisibleAreaCount(3);return;}catch(e){}}
+        EDS.forEach((ed,i)=>ed.value=i===0?v:""); setVisibleAreaCount(3);
     },
-    get disabled() { return ed1.disabled; },
-    set disabled(b) { ed1.disabled = ed2.disabled = ed3.disabled = b; },
-    get textContent() { return ed1.textContent + ed2.textContent + ed3.textContent; }
+    get disabled() { return EDS.every(ed=>ed.disabled); },
+    set disabled(b) { EDS.forEach(ed=>ed.disabled=b); },
+    get textContent() { return EDS.map(ed=>ed.textContent).join(""); }
 }; /* NEWMM_SHARED_CODE:editorHooks */
 (() => {
     const gid = id => document.getElementById(id);
     const box = gid("edsplit"), wrap = gid("edwrap"), gut = gid("edgut"), mp = gid("mpane");
-    const SPL = [gid("spl"), gid("spl2")], LB = [gid("lbA"), gid("lbB"), gid("lbC")], ED = [ed1, ed2, ed3];
+    const SPL = [gid("spl"), gid("spl2")], LB = Array.from(gut.querySelectorAll(".lb")), ED = EDS;
     const layH = gid("layH"), layV = gid("layV");
     const MP = !!mp, EQ = [100 / 3, 100 / 3, 100 / 3];
     /* 확대 전(첫 화면)과 확대 후는 분할 상태를 따로 기억해요 (키 끝: -n 확대 전 / -x 확대 후).
@@ -384,6 +414,7 @@ const memoAll = {
         const big = m === "v" ? a.indexOf(Math.max(...a)) : -1; // (세로 분할) 가장 큰 쪽 메모를 보여줌
         [0, 1, 2].forEach(i => wrap.classList.toggle("big" + i, i === big));
         sync();
+        applyVisibleAreaCount();
         if (window.fitOuterMemo)
             window.fitOuterMemo();
     };
@@ -592,7 +623,7 @@ function applyDb() {
    - [저장]: 영역([전체]·가·나·다 중 원하는 것만 체크)·형식(.html/.txt)·파일 이름을 고르면, 저장 위치만 정하고 바로 저장돼요
    - [열기]: 파일에 저장된 영역을 가·나·다 제자리로 넣거나, 고른 영역만 커서가 있는 영역으로 가져와요
    - .html 은 영역마다 \u003csection data-memo-area="1~3"> 로, .txt 는 영역이 둘 이상일 때 =====[가]===== 줄로 나눠 저장해요 (영역 표시가 없는 파일은 내용 전체를 한 덩어리로 열어요) */
-const AREA_NM = ["가", "나", "다"];
+const AREA_NM = AREA_NAMES;
 (function () {
 const memoBridge = () => { try { const p = window.parent; return p && p !== window && typeof p.__NEWMM_ENSURE__ === "function" && p.__NEWMM_HAS__("cal") ? p : null; } catch (e) { return null; } };
 const memoHits = (ed, query) => {
@@ -612,7 +643,7 @@ const memoLocal = query => {
     return out;
 };
 const memoOpenLocal = (r, query) => {
-    const ed = EDS[r.i], lb = document.getElementById(["lbA", "lbB", "lbC"][r.i]);
+    const ed = EDS[r.i], lb = document.querySelectorAll("#edgut .lb")[r.i];
     if (lb) lb.click();
     ta = ed;
     try { ed.focus({ preventScroll: true }); } catch (e) { }
@@ -675,7 +706,7 @@ window.NEWMM_FINDX = memoFind;
             headerPattern: /^=====\\[(가|나|다)\\]=====[ \\t]*\\r?$/m,
             fromHtmlSection: section => {
                 const i = parseInt(section.getAttribute("data-memo-area"), 10) - 1;
-                return i >= 0 && i \u003c 3 ? { i, html: ta.sanitize(section.innerHTML) } : null;
+                return i >= 0 && i \u003c 14 ? { i, html: ta.sanitize(section.innerHTML) } : null;
             },
             fromTextSection: (label, body) => ({
                 i: AREA_NM.indexOf(label),
@@ -898,6 +929,7 @@ document.addEventListener("keydown", e => {
             el.appendChild(document.createTextNode(t));
     } };
     let panel = null, st = null, listEl = null, sumEl = null, cur = null;
+    let edO = ed1, edN = ed2, iO = 0, iN = 1; // 선택한 두 영역: 첫 번째 원본, 두 번째 변경본
     const rng = L => { const f = L.nodes[0], l = L.nodes[L.nodes.length - 1], r = document.createRange(); r.setStart(f, 0); r.setEnd(l, l.nodeValue.length); return r; };
     function clearHl() { if (CH)
         for (const k of ["cmp-del", "cmp-add", "cmp-chg", "cmp-cur"])
@@ -1209,10 +1241,20 @@ document.addEventListener("keydown", e => {
             putCell(trsA[i], pairedA.get(trsA[i]) || "", false);
         return true;
     }
-    function run() {
+    function run(oi, ni) {
         ensurePanel();
         clearHl();
         clearGaps();
+        iO = oi;
+        iN = ni;
+        edO = EDS[oi];
+        edN = EDS[ni];
+        const nO = AREA_NM[oi], nN = AREA_NM[ni];
+        EDS.forEach(e => e.classList.remove("cmp-o", "cmp-n"));
+        edO.classList.add("cmp-o");
+        edN.classList.add("cmp-n");
+        spEl.querySelector(".cmphd.l").textContent = nO + " · 원본";
+        spEl.querySelector(".cmphd.r").textContent = nN + " · 변경본";
         // barcode 는 확대해야 두 영역이 모두 보여요
         if (typeof setMemoMax === "function" && !document.getElementById("mpane").classList.contains("max"))
             setMemoMax(true);
@@ -1220,13 +1262,13 @@ document.addEventListener("keydown", e => {
         wrapEl.classList.add("cmpm");
         layout();
         document.getElementById("edsplit").scrollTop = 0; // 왼쪽(원본) / 오른쪽(변경본) 으로 나란히, 스크롤바는 하나
-        const A = linesOf(ed1), B = linesOf(ed2);
+        const A = linesOf(edO), B = linesOf(edN);
         st = { A, B };
         panel.hidden = false;
         listEl.textContent = "";
         sumEl.className = "cmps";
         if (!A.length && !B.length) {
-            sumEl.textContent = "비교할 내용이 없어요 (가·나 메모가 모두 비어 있어요)";
+            sumEl.textContent = "비교할 내용이 없어요 (" + nO + "·" + nN + " 메모가 모두 비어 있어요)";
             return;
         }
         const { hs, rows, approx } = hunks(A, B);
@@ -1235,17 +1277,17 @@ document.addEventListener("keydown", e => {
         addTableSerials(A, B, rows);
         if (!approx) {
             align(A, B, rows);
-            lw1 = ed1.clientWidth;
-            lw2 = ed2.clientWidth;
+            lw1 = edO.clientWidth;
+            lw2 = edN.clientWidth;
         } // 같은 줄이 좌우 같은 높이에 오도록 빈 칸 끼워 넣기
         const c = { chg: 0, del: 0, add: 0 };
         hs.forEach(h => c[h.k]++);
         if (!hs.length) {
             sumEl.className = "cmps ok";
-            sumEl.textContent = "✔ 일치해요 (가 " + A.length + "행 = 나 " + B.length + "행)";
+            sumEl.textContent = "✔ 일치해요 (" + nO + " " + A.length + "행 = " + nN + " " + B.length + "행)";
             return;
         }
-        sumEl.textContent = "다른 곳 " + hs.length + "건 — 변경 " + c.chg + " · 삭제(가에만) " + c.del + " · 추가(나에만) " + c.add;
+        sumEl.textContent = "다른 곳 " + hs.length + "건 — 변경 " + c.chg + " · 삭제(" + nO + "에만) " + c.del + " · 추가(" + nN + "에만) " + c.add;
         if (approx)
             listEl.appendChild(mk("div", "cmm", "※ 내용이 너무 많아 순서는 무시하고 '있다/없다'만 비교했어요."));
         const hl = { "cmp-del": [], "cmp-add": [], "cmp-chg": [] };
@@ -1261,12 +1303,12 @@ document.addEventListener("keydown", e => {
                 return; // 목록은 300건까지만
             const el = mk("div", "ci"), badge = mk("span", "cb " + it.k, it.k === "chg" ? "변경" : it.k === "del" ? "삭제" : "추가");
             el.appendChild(badge);
-            el.appendChild(mk("span", "cn", it.k === "chg" ? "가 " + (it.a + 1) + "행 → 나 " + (it.b + 1) + "행" : it.k === "del" ? "가 " + (it.a + 1) + "행 (나에 없음)" : "나 " + (it.b + 1) + "행 (가에 없음)"));
+            el.appendChild(mk("span", "cn", it.k === "chg" ? nO + " " + (it.a + 1) + "행 → " + nN + " " + (it.b + 1) + "행" : it.k === "del" ? nO + " " + (it.a + 1) + "행 (" + nN + "에 없음)" : nN + " " + (it.b + 1) + "행 (" + nO + "에 없음)"));
             if (it.k === "chg") {
                 const [ra, rb] = wordDiff(A[it.a].n, B[it.b].n);
                 const r1 = mk("div", "cr"), r2 = mk("div", "cr");
-                r1.appendChild(mk("i", "", "가"));
-                r2.appendChild(mk("i", "", "나"));
+                r1.appendChild(mk("i", "", nO));
+                r2.appendChild(mk("i", "", nN));
                 const s1 = mk("span"), s2 = mk("span");
                 fill(s1, ra, "del");
                 fill(s2, rb, "ins");
@@ -1276,7 +1318,7 @@ document.addEventListener("keydown", e => {
             }
             else {
                 const r = mk("div", "cr");
-                r.appendChild(mk("i", "", it.k === "del" ? "가" : "나"));
+                r.appendChild(mk("i", "", it.k === "del" ? nO : nN));
                 r.appendChild(mk("span", "", (it.k === "del" ? A[it.a] : B[it.b]).n));
                 el.appendChild(r);
             }
@@ -1291,8 +1333,50 @@ document.addEventListener("keydown", e => {
                     CSS.highlights.set(k, new Highlight(...hl[k]));
         st.hs = hs;
     }
+    /* [비교] 버튼: 달력 메모의 비교처럼 팝업에서 비교할 영역 2개를 체크해요 (먼저 고른 영역이 원본, 나중에 고른 영역이 변경본) */
+    function openCmpDlg() {
+        const D = window.NEWMM_FDLG;
+        if (!D) {
+            run(0, 1);
+            return;
+        }
+        const sel = [Math.max(0, EDS.indexOf(ta))]; // 지금 커서가 있는 영역을 먼저 체크해 둠
+        D.show('\u003ch3>비교\u003c/h3>\u003cfieldset>\u003clegend>비교할 영역 2개 (먼저 고른 영역이 원본, 나중에 고른 영역이 변경본)\u003c/legend>' +
+            EDS.map((e, i) => '\u003clabel>\u003cinput type="checkbox" data-cr="' + i + '">' + AREA_NM[i] + (e.value === "" ? " (비어 있음)" : "") + ' \u003cem data-rk style="font-style:normal;font-size:12px;font-weight:700;color:#339af0">\u003c/em>\u003c/label>').join("") +
+            '\u003c/fieldset>\u003cdiv class="acts">\u003cbutton type="button" data-x>취소\u003c/button>\u003cbutton type="button" class="ok" data-ok>비교\u003c/button>\u003c/div>');
+        const boxes = D.qa("[data-cr]"), okB = D.q("[data-ok]");
+        const sync = () => {
+            boxes.forEach((b, i) => {
+                const k = sel.indexOf(i);
+                b.checked = k >= 0;
+                b.parentNode.querySelector("[data-rk]").textContent = k === 0 ? "· 원본" : k === 1 ? "· 변경본" : "";
+            });
+            okB.disabled = sel.length !== 2;
+        };
+        boxes.forEach((b, i) => b.addEventListener("change", () => {
+            const k = sel.indexOf(i);
+            if (b.checked) {
+                if (k \u003c 0)
+                    sel.push(i);
+                if (sel.length > 2)
+                    sel.shift(); // 3개째를 고르면 먼저 고른 것부터 해제
+            }
+            else if (k >= 0)
+                sel.splice(k, 1);
+            sync();
+        }));
+        sync();
+        D.q("[data-x]").addEventListener("click", D.close);
+        okB.addEventListener("click", () => {
+            if (sel.length !== 2)
+                return;
+            const o = sel[0], n = sel[1];
+            D.close();
+            run(o, n);
+        });
+    }
     document.getElementById("cmpBtn").addEventListener("mousedown", e => e.preventDefault());
-    document.getElementById("cmpBtn").addEventListener("click", run);
+    document.getElementById("cmpBtn").addEventListener("click", openCmpDlg);
     onEd("input", () => {
         if (!st)
             return;
@@ -1309,7 +1393,7 @@ document.getElementById("resetAll").addEventListener("click", () => {
     if (!confirm("Firebase 사용 여부, 타이머 목표 시각, 바코드 설정(작업자·사업장·년도·모드·저장 형식·1~9번 값)과 분할 상태를 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
         return;
     if (memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기"))
-        ed1.innerHTML = ed2.innerHTML = ed3.innerHTML = "";
+        EDS.forEach(ed => { ed.innerHTML = ""; });
     resetting = true;
     useFb = false;
     dirty = false;
@@ -1322,6 +1406,8 @@ document.getElementById("resetAll").addEventListener("click", () => {
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
     catch (e) { }
+    setVisibleAreaCount(3);
+    memoAll.value = memoAll.value;
     saveLocal();
     try { /* 달력 메모의 DB 1~N 칸도 연결 상태만 '로컬'로 되돌림 (각 칸의 이 PC 메모 사본은 그대로) */
         for (let n = 1; 43 > n; n++) {
@@ -1399,8 +1485,8 @@ window.NEWMM_SHARED_HTML = { "editorChrome": `\u003cdiv class="slot"\u003e\u003c
 \u003cdiv class="toast" id="toast" hidden role="status" aria-live="polite"\u003e\u003c/div\u003e
 \u003cdiv class="pwb" id="pwBox" hidden\u003e\u003cform id="pwForm" autocomplete="off"\u003e\u003cb id="pwT"\u003e\u003c/b\u003e\u003cp id="pwD"\u003e\u003c/p\u003e\u003cinput type="password" id="pw1" placeholder="비밀번호" aria-label="비밀번호"\u003e\u003cinput type="password" id="pw2" placeholder="비밀번호 확인" aria-label="비밀번호 확인" hidden\u003e\u003cdiv class="pwe" id="pwE" role="alert"\u003e\u003c/div\u003e\u003cdiv class="pwr"\u003e\u003cbutton type="button" id="pwCancel"\u003e취소\u003c/button\u003e\u003cbutton type="submit"\u003e확인\u003c/button\u003e\u003c/div\u003e\u003c/form\u003e\u003c/div\u003e
 \u003cdiv class="fbar" id="fbar" hidden role="search"\u003e\u003cinput id="fq" type="search" placeholder="메모에서 찾기" aria-label="찾기"\u003e\u003cspan id="fcnt" aria-live="polite"\u003e\u003c/span\u003e\u003cbutton type="button" id="fprev" title="이전 (Shift+Enter)" aria-label="이전"\u003e↑\u003c/button\u003e\u003cbutton type="button" id="fnext" title="다음 (Enter)" aria-label="다음"\u003e↓\u003c/button\u003e\u003cbutton type="button" id="fclose" title="닫기 (Esc)" aria-label="닫기"\u003e✕\u003c/button\u003e\u003c/div\u003e` };
-window.NEWMM_APP_SLOTS = { "memo": { "toolbarExtra": `  \u003cdiv class="menu" id="layMenu"\u003e\u003cbutton type="button" data-pal id="layBtn" title="분할: 가로 또는 세로로 가·나·다 영역을 나눠 보여요 (마우스를 올리면 미리 보이고, 클릭하면 적용됩니다)" aria-label="분할" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e분할\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" hidden\u003e\u003cbutton type="button" id="layH" title="가로 분할: 가·나·다를 왼쪽부터 35 : 35 : 30 으로 나란히 보여요" aria-label="가로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M9.5 5v14M15.5 5v14"/\u003e\u003c/svg\u003e\u003cspan\u003e가로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layV" title="세로 분할: 가·나·다를 위에서부터 1 : 8 : 1 으로 쌓아 보여요" aria-label="세로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M3.5 10h17M3.5 14.5h17"/\u003e\u003c/svg\u003e\u003cspan\u003e세로 분할\u003c/span\u003e\u003c/button\u003e\u003c/div\u003e\u003c/div\u003e
-  \u003cbutton type="button" id="cmpBtn" title="비교: 가(원본)를 기준으로 나(변경본)가 일치하는지 확인하고, 비교 내역은 다 영역에 표시" aria-label="비교"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003cpath d="M9 4v16M15 4v16M4 8h5M15 16h5M4 16l3-3M20 8l-3 3"/\u003e\u003c/svg\u003e\u003cspan\u003e비교\u003c/span\u003e\u003c/button\u003e
+window.NEWMM_APP_SLOTS = { "memo": { "toolbarExtra": `  \u003cbutton type="button" id="cmpBtn" title="비교: 표시된 영역 중 2개를 선택해 원본과 변경본을 비교합니다" aria-label="비교"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="7" height="14" rx="1.5"/\u003e\u003crect x="13.5" y="5" width="7" height="14" rx="1.5"/\u003e\u003c/svg\u003e\u003cspan\u003e비교\u003c/span\u003e\u003c/button\u003e
+  \u003cdiv class="menu" id="layMenu"\u003e\u003cbutton type="button" data-pal id="layBtn" title="분할: 가로 또는 세로로 표시 중인 영역을 나눠 보여요 (마우스를 올리면 미리 보이고, 클릭하면 적용됩니다)" aria-label="분할" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e분할\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" hidden\u003e\u003cbutton type="button" id="layH" title="가로 분할: 표시 중인 영역을 왼쪽부터 같은 폭으로 나란히 보여요" aria-label="가로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M9.5 5v14M15.5 5v14"/\u003e\u003c/svg\u003e\u003cspan\u003e가로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layV" title="세로 분할: 표시 중인 영역을 위에서부터 같은 높이로 쌓아 보여요" aria-label="세로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M3.5 10h17M3.5 14.5h17"/\u003e\u003c/svg\u003e\u003cspan\u003e세로 분할\u003c/span\u003e\u003c/button\u003e\u003c/div\u003e\u003c/div\u003e
 ` }, "cal": {} };
 /* 두 화면 공통 JavaScript 조각. 화면 코드의 NEWMM_SHARED_CODE:이름 표식 자리에 그대로 끼워 넣어서(composeApp),
    각 화면 스크립트 안의 변수(ta, say, EDS …)를 예전과 똑같이 쓰게 합니다. 화면 코드가 먼저 정의해 줘야 하는 것: ALL_EDS, ta, say, st, memoAll, KEY … */
