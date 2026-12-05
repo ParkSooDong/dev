@@ -102,8 +102,7 @@ button{font:inherit}
 .lb .area-clear-btn{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;margin-left:3px;padding:0 3px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;font:inherit;font-size:12px;line-height:1;cursor:pointer;opacity:.78;touch-action:manipulation}
 .lb .area-clear-btn:hover,.lb .area-clear-btn:focus-visible{opacity:1;background:var(--line);outline:2px solid transparent}
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000dc5882118bd2254b0dcd437e%26fn%3Dbarcode_%25EB%2582%25A0%25EC%2594%25A8%25EB%25B2%2584%25ED%258A%25BC_%25EB%2582%25A0%25EC%25A7%259C%25EA%25B3%2584%25EC%2582%25B0%25EA%25B8%25B0_%25EC%259C%2584%25EC%25B9%2598%25EC%2588%2598%25EC%25A0%2595.html%26cd%3Dattachment%26ts%3D499023%26p%3Dfs%26cid%3D1%26sig%3Dd7134a2b02fed52960c8a9c7198d189298cb0ca5cc3b4f52967202d458b47232%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000613c82118c6bf45699976047%26fn%3Dbarcode_parksoodong_github_io__dev%25288%2529.html%26cd%3Dattachment%26ts%3D499022%26p%3Dfs%26cid%3D1%26sig%3Dcca72a56363111ad189c7cbb685201b35c8bea290bde25cd3432e1b6debfd4dd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000613c82118c6bf45699976047%26fn%3Dbarcode_parksoodong_github_io__dev%25288%2529.html%26cd%3Dattachment%26ts%3D499022%26p%3Dfs%26cid%3D1%26sig%3Dcca72a56363111ad189c7cbb685201b35c8bea290bde25cd3432e1b6debfd4dd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><main>
@@ -148,10 +147,13 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
 window.NEWMM_WEATHERFX=function(document,window){
   if(document.getElementById("wxBtn"))return;
   const dc=document.getElementById("dcOpen")||document.getElementById("resetAll");if(!dc||!dc.parentNode)return; /* 날짜 계산기가 있으면 그 앞, 없는 화면(메모·달력 메모 헤더)은 [기본값으로 초기화] 앞 */
-  const WX_LAT=37.23, WX_LON=127.37, ONK="mm-wx-on", CK="mm-wx-cache", EVERY=15*60e3;
+  const DEFAULT_ADDRESS="경기도 이천시 마장면 이장로 329-38(장암리)", DEFAULT_LAT=37.23, DEFAULT_LON=127.37;
+  const ONK="mm-wx-on", CK="mm-wx-cache", LOC="mm-wx-location-v1", EVERY=15*60e3;
+  const readLoc=()=>{try{const v=JSON.parse(ls.get(LOC)||"null");if(v&&Number.isFinite(+v.lat)&&Number.isFinite(+v.lon))return {address:v.address||DEFAULT_ADDRESS,lat:+v.lat,lon:+v.lon}}catch(e){}return {address:DEFAULT_ADDRESS,lat:DEFAULT_LAT,lon:DEFAULT_LON}};
+  let location=readLoc();
   const ls={get:k=>{try{return window.localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{window.localStorage.setItem(k,v)}catch(e){}}};
   const st=document.createElement("style");st.id="wx-css";
-  st.textContent="#wxBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;line-height:1.2;border-radius:999px;border:1.5px solid var(--line,#d9d5cb);background:transparent;color:var(--ink,#1c1b19);font:inherit;cursor:pointer}#wxBtn[aria-pressed=true]{background:var(--ink,#1c1b19);color:var(--bg,#f3f1ec);border-color:var(--ink,#1c1b19)}#wxBtn svg{display:block;flex:none}#wxCv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40}";
+  st.textContent="#wxBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;line-height:1.2;border-radius:999px;border:1.5px solid var(--line,#d9d5cb);background:transparent;color:var(--ink,#1c1b19);font:inherit;cursor:pointer}#wxBtn svg{display:block;flex:none}#wxPopup{z-index:10020;width:294px;box-sizing:border-box;padding:13px;border:1px solid var(--line,#d9d5cb);border-radius:12px;background:var(--bg,#fff);color:var(--ink,#222);box-shadow:0 8px 28px rgba(0,0,0,.2);font:inherit;font-size:13px}#wxPopup[hidden]{display:none}#wxPopup .wx-pop-title{font-weight:700;margin-bottom:10px}#wxPopup .wx-toggle{display:flex;gap:7px;align-items:center;margin:8px 0 12px}#wxPopup .wx-address-label{display:block;margin-bottom:5px}#wxPopup .wx-address-row{display:flex;gap:5px}#wxPopup input[type=text]{min-width:0;flex:1;width:100%;box-sizing:border-box;padding:7px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit}#wxPopup button{padding:7px 9px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}#wxPopup .wx-coords{display:flex;gap:16px;margin-top:9px;font-variant-numeric:tabular-nums}#wxPopup #wxStatus{min-height:17px;margin-top:7px;font-size:12px;color:var(--muted,#777)}#wxPopup .wx-pop-actions{display:flex;justify-content:flex-end;margin-top:8px}#wxCv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40}";
   document.head.appendChild(st);
   const btn=document.createElement("button");btn.type="button";btn.id="wxBtn";btn.className="fbbtn";btn.setAttribute("aria-label","날씨 효과 (눈·비)");
   btn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 15.5h10a3.5 3.5 0 0 0 .4-6.97A5.5 5.5 0 0 0 6.9 8.1 3.7 3.7 0 0 0 7 15.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 18.5l-1 2.5M12 18.5l-1 2.5M16 18.5l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -170,7 +172,7 @@ window.NEWMM_WEATHERFX=function(document,window){
   const load=async force=>{
     if(!on)return;
     try{const c=JSON.parse(ls.get(CK)||"null");if(!force&&c&&Date.now()-c.t<EVERY&&c.r){apply(c.r);return}}catch(e){}
-    try{const la=WX_LAT,lo=WX_LON;
+    try{const la=location.lat,lo=location.lon;
       const res=await fetch("https://api.open-meteo.com/v1/forecast?latitude="+la.toFixed(3)+"&longitude="+lo.toFixed(3)+"&current=weather_code,precipitation,snowfall,wind_speed_10m&timezone=auto");
       const j=await res.json();if(!j||!j.current)throw 0;const r=parse(j.current);ls.set(CK,JSON.stringify({t:Date.now(),r}));apply(r);
     }catch(e){/* 날씨를 못 가져오면 효과만 없을 뿐 다른 기능에는 영향이 없어요 */}
@@ -200,7 +202,36 @@ window.NEWMM_WEATHERFX=function(document,window){
   const run=()=>{stop();if(!on||!kind)return;cv=document.createElement("canvas");cv.id="wxCv";cv.setAttribute("aria-hidden","true");
     (document.body||document.documentElement).appendChild(cv);ctx=cv.getContext("2d");if(!ctx){stop();return}size();raf=window.requestAnimationFrame(frame)};
   const setOn=(v,fromOther)=>{on=!!v;if(!fromOther)ls.set(ONK,on?"1":"0");paintBtn();if(on)load(false);else stop()};
-  btn.addEventListener("click",()=>setOn(!on));
+  
+  const popup=document.createElement("div");popup.id="wxPopup";popup.hidden=true;
+  popup.innerHTML='<div class="wx-pop-title">날씨 설정</div><label class="wx-toggle"><input id="wxEnabled" type="checkbox"> 날씨 효과 사용</label><label class="wx-address-label" for="wxAddress">지역 주소 (읍·면·동까지 입력)</label><div class="wx-address-row"><input id="wxAddress" type="text" placeholder="예: 경기도 구리시 수택동" autocomplete="off"><button type="button" id="wxLookup">좌표 변환</button></div><div class="wx-coords"><div>위도 <strong id="wxLat"></strong></div><div>경도 <strong id="wxLon"></strong></div></div><div id="wxStatus" role="status" aria-live="polite"></div><div class="wx-pop-actions"><button type="button" id="wxClose">닫기</button></div>';
+  document.body.appendChild(popup);
+  const $=id=>popup.querySelector("#"+id), addr=$("wxAddress"), latText=$("wxLat"), lonText=$("wxLon"), status=$("wxStatus"), enabled=$("wxEnabled");
+  const showLoc=()=>{addr.value=location.address;latText.textContent=location.lat.toFixed(5);lonText.textContent=location.lon.toFixed(5)};
+  const placePopup=()=>{const r=btn.getBoundingClientRect();popup.style.position="fixed";popup.style.left=Math.max(8,Math.min(window.innerWidth-310,r.left)) + "px";popup.style.top=Math.min(window.innerHeight-260,r.bottom+6)+"px"};
+  const closePopup=()=>{popup.hidden=true};
+  btn.addEventListener("click",()=>{showLoc();enabled.checked=on;placePopup();popup.hidden=!popup.hidden});
+  $("wxClose").addEventListener("click",closePopup);
+  document.addEventListener("pointerdown",e=>{if(!popup.hidden&&!popup.contains(e.target)&&e.target!==btn)closePopup()});
+  window.addEventListener("resize",()=>{if(!popup.hidden)placePopup()});
+  enabled.addEventListener("change",()=>setOn(enabled.checked));
+  $("wxLookup").addEventListener("click",async()=>{
+    const query=addr.value.trim();if(!query){status.textContent="지역 주소를 입력해 주세요.";return}
+    status.textContent="주소를 좌표로 변환하고 있습니다…";
+    const lookup=async()=>{
+      const u="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(query)+"&count=10&language=ko&format=json";
+      const r=await fetch(u);if(!r.ok)throw new Error("주소 검색에 실패했습니다.");const j=await r.json();
+      const results=j.results||[];if(!results.length)throw new Error("해당 지역을 찾지 못했습니다. 시·군·구와 동 이름을 확인해 주세요.");
+      const norm=x=>String(x||"").replace(/\s/g,"");
+      const exact=results.find(x=>norm([x.admin1,x.admin2,x.admin3,x.name].join(" ")).includes(norm(query))||norm(query).includes(norm(x.name)));
+      return exact||results[0];
+    };
+    try{const r=await lookup();location={address:query,lat:+r.latitude,lon:+r.longitude};ls.set(LOC,JSON.stringify(location));ls.set(CK,"");showLoc();status.textContent="좌표 변환 및 저장 완료";if(on)load(true)}
+    catch(e){status.textContent=e.message||"좌표 변환에 실패했습니다."}
+  });
+  // Reset button's existing confirmation flow calls this only after the user confirms.
+  window.NEWMM_RESET_WEATHER_LOCATION=()=>{location={address:DEFAULT_ADDRESS,lat:DEFAULT_LAT,lon:DEFAULT_LON};ls.set(LOC,JSON.stringify(location));ls.set(CK,"");if(!popup.hidden)showLoc();if(on)load(true)};
+  enabled.checked=on;showLoc();
   window.addEventListener("resize",size);
   window.addEventListener("storage",e=>{if(e.key===ONK){const v=e.newValue!=="0";if(v!==on)setOn(v,true)}});
   paintBtn();
@@ -1507,6 +1538,7 @@ document.addEventListener("keydown", e => {
 document.getElementById("resetAll").addEventListener("click", () => {
     if (!confirm("Firebase 사용 여부, 타이머 목표 시각, 바코드 설정(작업자·사업장·년도·모드·저장 형식·1~9번 값)과 분할 상태를 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
         return;
+    if (typeof window.NEWMM_RESET_WEATHER_LOCATION === "function") window.NEWMM_RESET_WEATHER_LOCATION();
     if (memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기"))
         EDS.forEach(ed => { ed.innerHTML = ""; });
     resetting = true;
