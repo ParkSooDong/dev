@@ -84,7 +84,7 @@ window.NEWMM_SHARED_STYLES = [":root {\n  --bg: #f3f1ec;\n  --ink: #1c1b19;\n  -
 /* ===== 날씨 효과(눈·비): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
    - 클릭하면 켜지고(눈·비가 내리는 화면 효과), 다시 클릭하면 멈춰요. 선택은 이 브라우저에 기억돼요
    - 날씨는 Open-Meteo(키 없음)의 현재 날씨를 15분마다 가져와요. 눈이면 눈, 비·소나기·뇌우면 비, 그 밖에는 효과 없음
-   - 위치: 경기도 이천시 마장면 이장로 329-38(장암리) 부근의 고정 좌표(아래 WX_LAT / WX_LON)로 날씨를 가져와요. 좌표는 주소를 지도에서 확인한 값이 아니라 근사값이라, 정확히 맞추려면 이 두 값만 바꾸면 돼요 */
+   - 위치: 경기도 서이천 부근의 고정 좌표(아래 WX_LAT / WX_LON)로 날씨를 가져와요. 좌표는 주소를 지도에서 확인한 값이 아니라 근사값이라, 정확히 맞추려면 이 두 값만 바꾸면 돼요 */
 window.NEWMM_WEATHERFX=function(document,window){
   if(document.getElementById("wxBtn"))return;
   const dc=document.getElementById("dcOpen")||document.getElementById("resetAll");if(!dc||!dc.parentNode)return; /* 날짜 계산기가 있으면 그 앞, 없는 화면(메모·달력 메모 헤더)은 [기본값으로 초기화] 앞 */
