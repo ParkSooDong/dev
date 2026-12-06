@@ -91,10 +91,11 @@ window.NEWMM_WEATHERFX=function(document,window){
   const DEFAULT_ADDRESS="경기도 이천시 마장면 이장로 329-38(장암리)", DEFAULT_LAT=37.23, DEFAULT_LON=127.37;
   const ONK="mm-wx-on", CK="mm-wx-cache", LOC="mm-wx-location-v1", EVERY=15*60e3;
   const readLoc=()=>{try{const v=JSON.parse(ls.get(LOC)||"null");if(v&&Number.isFinite(+v.lat)&&Number.isFinite(+v.lon))return {address:v.address||DEFAULT_ADDRESS,lat:+v.lat,lon:+v.lon}}catch(e){}return {address:DEFAULT_ADDRESS,lat:DEFAULT_LAT,lon:DEFAULT_LON}};
-  let location=readLoc();
   const ls={get:k=>{try{return window.localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{window.localStorage.setItem(k,v)}catch(e){}}};
+  let location=readLoc();
   const st=document.createElement("style");st.id="wx-css";
   st.textContent="#wxBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;line-height:1.2;border-radius:999px;border:1.5px solid var(--line,#d9d5cb);background:transparent;color:var(--mute,#76726a);font:inherit;cursor:pointer;transition:color .15s,background-color .15s,border-color .15s}#wxBtn[data-weather-enabled=true]{color:#1971c2;background:rgba(25,113,194,.12);border-color:#1971c2}#wxBtn[data-weather-enabled=false]{color:var(--mute,#76726a);background:rgba(127,127,127,.08);border-color:var(--line,#d9d5cb)}#wxBtn svg{display:block;flex:none}#wxPopup{z-index:10020;width:294px;box-sizing:border-box;padding:13px;border:1px solid var(--line,#d9d5cb);border-radius:12px;background:var(--bg,#fff);color:var(--ink,#222);box-shadow:0 8px 28px rgba(0,0,0,.2);font:inherit;font-size:13px}#wxPopup[hidden]{display:none}#wxPopup .wx-pop-title{font-weight:700;margin-bottom:10px}#wxPopup .wx-toggle{display:flex;gap:7px;align-items:center;margin:8px 0 12px}#wxPopup .wx-address-label{display:block;margin-bottom:5px}#wxPopup .wx-address-row{display:flex;gap:5px}#wxPopup input[type=text]{min-width:0;flex:1;width:100%;box-sizing:border-box;padding:7px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit}#wxPopup button{padding:7px 9px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}#wxPopup .wx-coords{display:flex;gap:16px;margin-top:9px;font-variant-numeric:tabular-nums}#wxPopup .wx-resolved{margin-top:7px;padding:7px 8px;border-radius:6px;background:rgba(127,127,127,.09);font-size:12px;line-height:1.45;overflow-wrap:anywhere}#wxPopup .wx-resolved b{display:block;margin-bottom:3px;font-size:11px;color:var(--muted,#777)}#wxPopup #wxResolvedAddress{display:block}#wxPopup #wxStatus{min-height:17px;margin-top:7px;font-size:12px;color:var(--muted,#777)}#wxPopup .wx-pop-actions{display:flex;justify-content:flex-end;margin-top:8px}#wxCv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40}";
+  st.textContent+="\n#wxPopup .wx-coords label{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px}\n#wxPopup .wx-coords input[type=text]{flex:none;font-variant-numeric:tabular-nums}\n#wxPopup .wx-coords input.bad{border-color:#e03131}\n#wxPopup .wx-coord-hint{margin-top:5px;font-size:11.5px;color:var(--muted,#777)}";
   document.head.appendChild(st);
   const btn=document.createElement("button");btn.type="button";btn.id="wxBtn";btn.className="fbbtn";btn.setAttribute("aria-label","날씨 효과 (눈·비)");
   btn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 15.5h10a3.5 3.5 0 0 0 .4-6.97A5.5 5.5 0 0 0 6.9 8.1 3.7 3.7 0 0 0 7 15.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 18.5l-1 2.5M12 18.5l-1 2.5M16 18.5l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -146,10 +147,10 @@ window.NEWMM_WEATHERFX=function(document,window){
   const setOn=(v,fromOther)=>{on=!!v;if(!fromOther)ls.set(ONK,on?"1":"0");paintBtn();if(on)load(false);else stop()};
   
   const popup=document.createElement("div");popup.id="wxPopup";popup.hidden=true;
-  popup.innerHTML='<div class="wx-pop-title">날씨 설정</div><label class="wx-toggle"><input id="wxEnabled" type="checkbox"> 날씨 효과 사용</label><label class="wx-address-label" for="wxAddress">지역 주소 (시·도 / 시·군·구 / 상세주소)</label><div class="wx-address-row"><input id="wxAddress" type="text" placeholder="예: 경기도 / 경기도 구리시 / 경기도 구리시 수택동" autocomplete="off"><button type="button" id="wxLookup">좌표 변환</button></div><div class="wx-coords"><div>위도 <strong id="wxLat"></strong></div><div>경도 <strong id="wxLon"></strong></div></div><div class="wx-resolved"><b>좌표로 확인된 주소</b><span id="wxResolvedAddress">주소 변환 후 표시됩니다.</span></div><div id="wxStatus" role="status" aria-live="polite"></div><div class="wx-pop-actions"><button type="button" id="wxClose">닫기</button></div>';
+  popup.innerHTML='<div class="wx-pop-title">날씨 설정</div><label class="wx-toggle"><input id="wxEnabled" type="checkbox"> 날씨 효과 사용</label><label class="wx-address-label" for="wxAddress">지역 주소 (시·도 / 시·군·구 / 상세주소)</label><div class="wx-address-row"><input id="wxAddress" type="text" placeholder="예: 경기도 / 경기도 구리시 / 경기도 구리시 수택동" autocomplete="off"><button type="button" id="wxLookup">좌표 변환</button></div><div class="wx-coords"><label>위도 <input id="wxLat" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 37.23" aria-label="위도 (-90 ~ 90)"></label><label>경도 <input id="wxLon" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 127.37" aria-label="경도 (-180 ~ 180)"></label></div><div class="wx-coord-hint">위도·경도를 직접 고치면 바뀐 좌표의 주소가 아래에 표시돼요.</div><div class="wx-resolved"><b>좌표로 확인된 주소</b><span id="wxResolvedAddress">주소 변환 후 표시됩니다.</span></div><div id="wxStatus" role="status" aria-live="polite"></div><div class="wx-pop-actions"><button type="button" id="wxClose">닫기</button></div>';
   document.body.appendChild(popup);
   const $=id=>popup.querySelector("#"+id), addr=$("wxAddress"), latText=$("wxLat"), lonText=$("wxLon"), resolvedText=$("wxResolvedAddress"), status=$("wxStatus"), enabled=$("wxEnabled");
-  const showLoc=()=>{addr.value=location.address;latText.textContent=location.lat.toFixed(5);lonText.textContent=location.lon.toFixed(5);resolvedText.textContent=location.resolvedAddress||location.detail||"주소 변환 후 표시됩니다."};
+  const showLoc=()=>{addr.value=location.address;if(document.activeElement!==latText)latText.value=location.lat.toFixed(5);if(document.activeElement!==lonText)lonText.value=location.lon.toFixed(5);resolvedText.textContent=location.resolvedAddress||location.detail||"주소 변환 후 표시됩니다."};
   const reverseAddress=async(lat,lon)=>{
     // Photon 역지오코딩을 우선 사용합니다. Nominatim의 브라우저 요청이
     // 차단되거나 응답하지 않는 경우를 피하고, 실패 시 Nominatim으로 재시도합니다.
@@ -189,40 +190,73 @@ window.NEWMM_WEATHERFX=function(document,window){
     const query=addr.value.trim();if(!query){status.textContent="지역 주소를 입력해 주세요.";return}
     status.textContent="주소를 좌표로 변환하고 있습니다…";
     const lookup=async()=>{
-      const norm=x=>String(x||"").replace(/[\s,]+/g,"").toLowerCase();
-      const parts=query.split(/\s+/).filter(Boolean);
-      const candidates=[];
-      for(let n=parts.length;n>=1;n--)candidates.push(parts.slice(0,n).join(" "));
+      const norm=x=>String(x||"").replace(/[ ,]+/g,"").toLowerCase();
+      const strip=x=>{const n=norm(x);return n.replace(/(특별자치시|특별자치도|특별시|광역시|도|시|군|구|읍|면|동|성)$/,"")||n};
+      /* 입력에 나라 이름이 있으면 그 나라 안에서만 찾아요 (예: 길림성, 중국 → 중국). 나라가 없으면 먼저 한국 안에서 찾아요 */
+      const CC={"대한민국":"kr","한국":"kr","중국":"cn","일본":"jp","미국":"us","대만":"tw","홍콩":"hk","마카오":"mo","베트남":"vn","태국":"th","필리핀":"ph","인도네시아":"id","말레이시아":"my","싱가포르":"sg","인도":"in","몽골":"mn","러시아":"ru","캐나다":"ca","호주":"au","뉴질랜드":"nz","영국":"gb","프랑스":"fr","독일":"de","이탈리아":"it","스페인":"es","네덜란드":"nl","스위스":"ch","튀르키예":"tr","터키":"tr","브라질":"br","멕시코":"mx","아랍에미리트":"ae","사우디아라비아":"sa","이집트":"eg","카자흐스탄":"kz","우즈베키스탄":"uz","캄보디아":"kh","라오스":"la","미얀마":"mm","네팔":"np","스리랑카":"lk","파키스탄":"pk","방글라데시":"bd"};
+      const all=query.split(/[ ,]+/).filter(Boolean);
+      let cc="";const rest=[];
+      all.forEach(t=>{if(!cc&&CC[t])cc=CC[t];else rest.push(t)});
+      const toks=rest.length?rest:all;
+      const foreign=!!cc&&cc!=="kr";
+      /* 일부 단어만 맞았을 때 안내 문구에 쓸 원래 순서의 주소 (나라 이름은 유지) */
+      const mk=sub=>{let p=0,usedCc=false;return all.filter(t=>{if(!usedCc&&cc&&CC[t]===cc){usedCc=true;return true}return p++<sub.length}).join(" ")};
+      /* 입력한 지명이 결과에 모두 들어 있는지 점수로 확인해요 (강원도 ↔ 강원특별자치도처럼 이름이 바뀐 경우도 인정) */
+      const scoreOf=(txt,sub)=>{const n=norm(txt);return sub.map(strip).filter(s=>s&&n.includes(s)).length};
+      const variants=[], seen=new Set();
+      const addV=(q,sub)=>{if(q&&!seen.has(q)){seen.add(q);variants.push({q,sub,matched:mk(sub)})}};
+      for(let n=toks.length;n>=1;n--){
+        const sub=toks.slice(0,n);
+        addV(sub.join(" "),sub);
+        if(sub.length>1){
+          addV(sub.join(", "),sub);
+          addV(sub.slice().reverse().join(", "),sub);
+          addV(sub[sub.length-1]+", "+sub[0],sub);
+          addV(sub[0]+", "+sub[sub.length-1],sub);
+        }
+      }
       let lastError=null;
-      // 1차: Open-Meteo 지오코딩. 상세주소가 없으면 상위 행정구역까지 단계적으로 검색합니다.
-      for(const q of candidates){
+      /* 1차: Open-Meteo 지오코딩. 한글 주소는 입력 순서에 따라 검색 결과가 달라서 여러 형태로 검색하고, 입력한 지명이 모두 맞는 결과만 사용해요 */
+      let omCalls=0;
+      for(const v of variants){
+        if(omCalls++>=8)break;
         try{
-          const u="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=10&language=ko&format=json";
+          const u="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(v.q)+"&count=10&language=ko&format=json"+(cc?"&countryCode="+cc.toUpperCase():"");
           const r=await fetch(u);if(!r.ok)throw new Error("주소 검색에 실패했습니다.");
           const j=await r.json();const results=j.results||[];
-          if(results.length){
-            const qn=norm(q);
-            const best=results.find(x=>norm([x.name,x.admin1,x.admin2,x.admin3].join(" ")).includes(qn))||results[0];
-            return {lat:+best.latitude,lon:+best.longitude,matched:q,detail:best.name||q,source:"Open-Meteo"};
+          let best=null,bs=0;
+          for(const x of results){const s=scoreOf([x.name,x.admin1,x.admin2,x.admin3,x.admin4].join(" "),v.sub);if(s>bs){bs=s;best=x}}
+          /* 해외는 나라로 이미 좁혀졌으므로 이름이 한글 표기와 조금 달라도(길림성↔지린성) 가장 잘 맞는 결과를 써요 */
+          if(!best&&foreign&&results.length&&v.sub.length===1)best=results[0];
+          if(best&&(bs===v.sub.length||(foreign&&v.sub.length===1))){
+            return {lat:+best.latitude,lon:+best.longitude,matched:v.matched,detail:[best.country,best.admin1,best.admin2,best.name].filter(Boolean).join(" ")||v.q,source:"Open-Meteo"};
           }
         }catch(e){lastError=e}
       }
-      // 2차: Nominatim으로 국내 행정구역·상세주소 검색. 전체 주소가 없으면 시/도 등 상위 단위로 재검색합니다.
+      /* 2차: Nominatim으로 행정구역·상세주소 검색. 전체 주소가 없으면 시/도 등 상위 단위로 재검색합니다. 나라를 입력했으면 그 나라 안에서, 아니면 한국 안에서 먼저 찾아요 */
+      const candidates=[];
+      for(let n=toks.length;n>=1;n--)candidates.push(toks.slice(0,n));
+      const scopes=cc?[cc]:["kr",""];
       let nominatimCalls=0;
-      for(const q of candidates){
-        try{
-          if(nominatimCalls++)await new Promise(resolve=>setTimeout(resolve,1100));
-          const u="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=kr&q="+encodeURIComponent(q);
-          const r=await fetch(u,{headers:{"Accept":"application/json"}});if(!r.ok)throw new Error("주소 검색에 실패했습니다.");
-          const results=await r.json();
-          if(results.length){
-            const qn=norm(q);
-            const best=results.find(x=>norm(x.display_name).includes(qn))||results[0];
-            const a=best.address||{};
-            const detail=[a.state,a.city||a.town||a.county,a.city_district||a.suburb||a.neighbourhood,a.road,a.house_number].filter(Boolean).join(" ")||best.display_name;
-            return {lat:+best.lat,lon:+best.lon,matched:q,detail,source:"OpenStreetMap"};
-          }
-        }catch(e){lastError=e}
+      for(const scope of scopes){
+        for(const sub of candidates){
+          try{
+            if(nominatimCalls++)await new Promise(resolve=>setTimeout(resolve,1100));
+            const q=sub.join(" ");
+            const u="https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&accept-language=ko"+(scope?"&countrycodes="+scope:"")+"&q="+encodeURIComponent(q);
+            const r=await fetch(u,{headers:{"Accept":"application/json"}});if(!r.ok)throw new Error("주소 검색에 실패했습니다.");
+            const results=await r.json();
+            if(results.length){
+              let best=results[0],bs=-1;
+              for(const x of results){const s=scoreOf(x.display_name,sub);if(s>bs){bs=s;best=x}}
+              /* 나라를 정하지 않은 전 세계 검색은 입력한 지명이 결과에 들어 있을 때만 믿어요 */
+              if(!scope&&bs<sub.length)continue;
+              const a=best.address||{};
+              const detail=[a.country,a.state,a.city||a.town||a.county,a.city_district||a.suburb||a.neighbourhood,a.road,a.house_number].filter(Boolean).join(" ")||best.display_name;
+              return {lat:+best.lat,lon:+best.lon,matched:mk(sub),detail,source:"OpenStreetMap"};
+            }
+          }catch(e){lastError=e}
+        }
       }
       throw new Error(lastError&&lastError.message?lastError.message:"해당 지역을 찾지 못했습니다. 시·도 또는 시·군·구까지만 입력해 주세요.");
     };
@@ -238,6 +272,31 @@ window.NEWMM_WEATHERFX=function(document,window){
       status.textContent=(usedParent?"입력한 상세 지역을 찾지 못해 "+r.matched+" 중심부를 사용했습니다. ":"검색 위치를 확인했습니다. ")+"좌표 저장 완료";
       if(on)load(true);
     }catch(e){status.textContent=e.message||"좌표 변환에 실패했습니다."}
+  });
+  /* 위도·경도 직접 수정: 값이 바뀌면 저장하고, 그 좌표의 주소를 찾아 아래 [좌표로 확인된 주소]에 표시해요 */
+  let coordSeq=0, coordTimer=0;
+  const parseCoord=(s,max)=>{const x=String(s).trim().replace(",",".");const v=Number(x);return x!==""&&Number.isFinite(v)&&Math.abs(v)<=max?v:null};
+  const applyCoords=async show=>{
+    const la=parseCoord(latText.value,90), lo=parseCoord(lonText.value,180);
+    latText.classList.toggle("bad",la===null&&latText.value.trim()!=="");lonText.classList.toggle("bad",lo===null&&lonText.value.trim()!=="");
+    if(la===null||lo===null){if(show)status.textContent="위도는 -90~90, 경도는 -180~180 범위의 숫자로 입력해 주세요.";return}
+    if(Math.abs(la-location.lat)<1e-7&&Math.abs(lo-location.lon)<1e-7){if(show)status.textContent="";return}
+    const my=++coordSeq;
+    location={address:location.address,lat:la,lon:lo,detail:"",resolvedAddress:""};ls.set(LOC,JSON.stringify(location));ls.set(CK,"");
+    status.textContent="좌표를 저장했습니다. 날씨를 다시 불러옵니다.";resolvedText.textContent="좌표의 주소를 확인하고 있습니다…";
+    if(on)load(true);
+    try{
+      const a=await reverseAddress(la,lo);if(my!==coordSeq)return;
+      location.resolvedAddress=a;location.address=a;ls.set(LOC,JSON.stringify(location));showLoc();status.textContent="좌표 저장 완료 · 바뀐 주소를 확인했습니다.";
+    }catch(e){
+      if(my!==coordSeq)return;
+      resolvedText.textContent="좌표 주소를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.";status.textContent="좌표는 저장했지만 주소 조회에 실패했습니다.";
+    }
+  };
+  [latText,lonText].forEach(el=>{
+    el.addEventListener("input",()=>{clearTimeout(coordTimer);coordTimer=setTimeout(()=>applyCoords(false),900)});
+    el.addEventListener("change",()=>{clearTimeout(coordTimer);applyCoords(true)});
+    el.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(coordTimer);applyCoords(true)}});
   });
   // Reset button's existing confirmation flow calls this only after the user confirms.
   window.NEWMM_RESET_WEATHER_LOCATION=()=>{location={address:DEFAULT_ADDRESS,lat:DEFAULT_LAT,lon:DEFAULT_LON,resolvedAddress:""};ls.set(LOC,JSON.stringify(location));ls.set(CK,"");if(!popup.hidden){showLoc();resolvedText.textContent="좌표의 주소를 확인하고 있습니다…";reverseAddress(DEFAULT_LAT,DEFAULT_LON).then(a=>{location.resolvedAddress=a;ls.set(LOC,JSON.stringify(location));showLoc()}).catch(()=>{resolvedText.textContent="좌표 주소를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."})}if(on)load(true)};
@@ -751,7 +810,7 @@ const memoAll = {
         gut.style.gridTemplateRows = v ? tpl : one;
         gut.style.gridTemplateColumns = v ? one : tpl;
         if (BAR) gut.style.paddingRight = uni ? sbw() + "px" : "";
-        ED.forEach((ed, i) => { const k = vis.indexOf(i); ed.classList.toggle("area-fold", k >= 0 && a[k] === 0); });
+        ED.forEach((ed, i) => ed.classList.remove("area-fold"));
         LB.forEach((lb, i) => { if (vis.indexOf(i) < 0) return; const sz = v ? lb.offsetHeight : lb.offsetWidth; ED[i].classList.toggle("area-tiny", sz < 40); });
         sync();
         if (BAR && window.fitOuterMemo) window.fitOuterMemo();
@@ -766,27 +825,42 @@ const memoAll = {
         ks.forEach(k => localStorage.removeItem(k));
     } catch (e) { } cur = null; };
     const reset = () => { const a = arr(); a.splice(0, a.length, ...dflt()); apply(); keep(); };
+    const axisInfo = () => { const v = mode() === "v", m = visIdx.length, axis = v ? box.clientHeight : box.clientWidth, avail = Math.max(0, axis - 10 * (m - 1)); return { v, m, avail, min: Math.max(0, Math.min(MINT, Math.floor(avail / m))) }; };
+    const fit = (sz, total, min) => {
+        const n = sz.length; if (!n) return [];
+        if (total <= min * n) return sz.map(() => total / n);
+        const out = sz.slice(), fixed = new Array(n).fill(false);
+        for (let it = 0; it < n + 1; it++) {
+            let fs = 0, ft = 0; out.forEach((x, i) => { if (fixed[i]) ft += x; else fs += sz[i]; });
+            const room = total - ft; let again = false;
+            out.forEach((x, i) => { if (!fixed[i]) { out[i] = fs > 0 ? sz[i] * room / fs : room / (n - fixed.filter(Boolean).length); if (out[i] < min) { out[i] = min; fixed[i] = true; again = true; } } });
+            if (!again) break;
+        }
+        return out;
+    };
+    const moveB = (k, sizes, delta) => {
+        const { m, avail, min } = axisInfo(); if (avail <= 0 || k >= m - 1) return;
+        const L0 = sizes.slice(0, k + 1).reduce((s, x) => s + x, 0);
+        const L = Math.min(avail - (m - k - 1) * min, Math.max((k + 1) * min, L0 + delta));
+        const ns = fit(sizes.slice(0, k + 1), L, min).concat(fit(sizes.slice(k + 1), avail - L, min));
+        const a = arr(); ns.forEach((x, i) => { a[i] = x / avail * 100; });
+        apply();
+    };
+    const curSizes = () => { const v = mode() === "v"; return visIdx.map(i => { const r = LB[i].getBoundingClientRect(); return v ? r.height : r.width; }); };
     SPL.forEach((s, k) => {
         s.tabIndex = 0; s.setAttribute("role", "separator"); s.setAttribute("aria-valuemin", "0"); s.setAttribute("aria-valuemax", "100");
         let drag = null;
         s.addEventListener("pointerdown", e => {
-            if (e.button > 0) return;
-            const v = mode() === "v", i1 = visIdx[k], i2 = visIdx[k + 1];
-            if (i2 === undefined) return;
+            if (e.button > 0 || visIdx[k + 1] === undefined) return;
             e.preventDefault();
-            const r1 = LB[i1].getBoundingClientRect(), r2 = LB[i2].getBoundingClientRect();
-            drag = { id: e.pointerId, v, start: v ? e.clientY : e.clientX, A: v ? r1.height : r1.width, B: v ? r2.height : r2.width };
+            const v = mode() === "v";
+            drag = { id: e.pointerId, v, start: v ? e.clientY : e.clientX, sizes: curSizes() };
             try { s.setPointerCapture(e.pointerId); } catch (x) { }
             s.classList.add("drag");
         });
         s.addEventListener("pointermove", e => {
             if (!drag || drag.id !== e.pointerId) return;
-            const tot = drag.A + drag.B; if (tot <= 0) return;
-            let nA = Math.min(tot, Math.max(0, drag.A + ((drag.v ? e.clientY : e.clientX) - drag.start)));
-            if (nA < 14) nA = 0; else if (tot - nA < 14) nA = tot;
-            const a = arr(), t = a[k] + a[k + 1];
-            a[k] = t * nA / tot; a[k + 1] = t - a[k];
-            apply();
+            moveB(k, drag.sizes, (drag.v ? e.clientY : e.clientX) - drag.start);
         });
         const end = e => { if (!drag || drag.id !== e.pointerId) return; try { s.releasePointerCapture(e.pointerId); } catch (x) { } drag = null; s.classList.remove("drag"); keep(); };
         s.addEventListener("pointerup", end);
@@ -795,12 +869,10 @@ const memoAll = {
         s.addEventListener("keydown", e => {
             const v = mode() === "v", key = e.key;
             if (key === "Home") { e.preventDefault(); reset(); return; }
-            const d = key === (v ? "ArrowUp" : "ArrowLeft") ? -5 : key === (v ? "ArrowDown" : "ArrowRight") ? 5 : 0;
+            const d = key === (v ? "ArrowUp" : "ArrowLeft") ? -1 : key === (v ? "ArrowDown" : "ArrowRight") ? 1 : 0;
             if (!d) return;
             e.preventDefault();
-            const a = arr(), t = a[k] + a[k + 1]; let w = Math.min(t, Math.max(0, a[k] + d));
-            if (w < 3) w = 0; else if (t - w < 3) w = t;
-            a[k] = w; a[k + 1] = t - w; apply(); keep();
+            moveB(k, curSizes(), d * Math.max(8, axisInfo().avail * 0.05)); keep();
         });
     });
     if (window.ResizeObserver) { let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!compare()) apply(); }); }).observe(box); }
@@ -842,7 +914,7 @@ const memoAll = {
         pvEnd(); });
     new MutationObserver(() => { if (layPop.hidden)
         pvEnd(); }).observe(layPop, { attributes: true, attributeFilter: ["hidden"] });
-    /* 이름표(가·나·다…): 지금 입력 중인 메모를 표시하고, 내용이 있으면 점을 붙여요. 누르면 그 영역이 전체의 80%, 나머지는 20%를 균등하게 나눠 가져요 (80%일 때 다시 누르면 기본 비율) */
+    /* 이름표(가·나·다…): 지금 입력 중인 메모를 표시하고, 내용이 있으면 점을 붙여요. 더블클릭하면 그 영역이 전체의 80%, 나머지는 20%를 균등하게 나눠 가져요 (80%일 때 다시 더블클릭하면 기본 비율). 한 번 클릭은 그 영역으로 이동만 해요 */
     let rl = null;
     window.refreshLabels = () => {
         let now = null; try { now = ta; } catch (e) { }
@@ -870,10 +942,9 @@ const memoAll = {
         lb.addEventListener("pointerdown", e => { tch = e.pointerType !== "mouse"; });
         lb.addEventListener("click", () => {
             if (Date.now() - dblAt < 450) return;
-            if (!compare()) lead(i, false);
             focusEd();
         });
-        const dbl = () => { if (Date.now() - dblAt < 450) return; dblAt = Date.now(); if (!compare()) lead(i, true); focusEd(); };
+        const dbl = () => { if (Date.now() - dblAt < 450) return; dblAt = Date.now(); if (!compare()) lead(i, false); focusEd(); };
         lb.addEventListener("dblclick", dbl);
         lb.addEventListener("pointerup", e => {
             if (e.pointerType === "mouse") return;
