@@ -141,7 +141,7 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
 /* ===== 날씨 효과(눈·비·안개·황사·번개·계절 입자·맑은 날 햇살): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
    - 클릭하면 켜지고(눈·비가 내리는 화면 효과), 다시 클릭하면 멈춰요. 선택은 이 브라우저에 기억돼요
    - 날씨는 Open-Meteo(키 없음)의 현재 날씨를 15분마다 가져와요. 눈이면 눈, 비·소나기·뇌우면 비(뇌우는 번개 번쩍임 추가), 안개·흐린 날은 옅은 안개막, 미세먼지가 나쁜 날(Open-Meteo 대기질)은 황사 느낌, 비·눈이 없는 날은 계절 입자(봄 벚꽃잎·가을 낙엽·여름 밤 반딧불)나 맑은 날 햇살·구름 그림자
-   - 날씨 설정 팝업의 [미리보기]로 실제 날씨와 상관없이 각 효과를 최대 60초 미리 볼 수 있어요
+   - 날씨 설정 팝업의 [미리보기]에서 효과를 여러 개 체크해 실제 날씨와 상관없이 [미리보기 끝내기] 전까지 계속 볼 수 있어요 (버튼 색·안내문구·화면 하단 표시로 실시간 아님을 알려요). 미리보기 전용 효과: 폭죽·색종이·별똥별·오로라·무지개·비눗방울·반짝이는 별
    - 위치: 경기도 서이천 부근의 고정 좌표(아래 WX_LAT / WX_LON)로 날씨를 가져와요. 좌표는 주소를 지도에서 확인한 값이 아니라 근사값이라, 정확히 맞추려면 이 두 값만 바꾸면 돼요 */
 window.NEWMM_WEATHERFX=function(document,window){
   if(document.getElementById("wxBtn"))return;
@@ -153,24 +153,26 @@ window.NEWMM_WEATHERFX=function(document,window){
   let location=readLoc();
   const st=document.createElement("style");st.id="wx-css";
   st.textContent="#wxBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;line-height:1.2;border-radius:999px;border:1.5px solid var(--line,#d9d5cb);background:transparent;color:var(--mute,#76726a);font:inherit;cursor:pointer;transition:color .15s,background-color .15s,border-color .15s}#wxBtn[data-weather-enabled=true]{color:#1971c2;background:rgba(25,113,194,.12);border-color:#1971c2}#wxBtn[data-weather-enabled=false]{color:var(--mute,#76726a);background:rgba(127,127,127,.08);border-color:var(--line,#d9d5cb)}#wxBtn svg{display:block;flex:none}#wxPopup{z-index:10020;width:294px;box-sizing:border-box;padding:13px;border:1px solid var(--line,#d9d5cb);border-radius:12px;background:var(--bg,#fff);color:var(--ink,#222);box-shadow:0 8px 28px rgba(0,0,0,.2);font:inherit;font-size:13px}#wxPopup[hidden]{display:none}#wxPopup .wx-pop-title{font-weight:700;margin-bottom:10px}#wxPopup .wx-toggle{display:flex;gap:7px;align-items:center;margin:8px 0 12px}#wxPopup .wx-address-label{display:block;margin-bottom:5px}#wxPopup .wx-address-row{display:flex;gap:5px}#wxPopup input[type=text]{min-width:0;flex:1;width:100%;box-sizing:border-box;padding:7px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit}#wxPopup button{padding:7px 9px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit;cursor:pointer;white-space:nowrap}#wxPopup .wx-coords{display:flex;gap:16px;margin-top:9px;font-variant-numeric:tabular-nums}#wxPopup .wx-resolved{margin-top:7px;padding:7px 8px;border-radius:6px;background:rgba(127,127,127,.09);font-size:12px;line-height:1.45;overflow-wrap:anywhere}#wxPopup .wx-resolved b{display:block;margin-bottom:3px;font-size:11px;color:var(--muted,#777)}#wxPopup #wxResolvedAddress{display:block}#wxPopup #wxStatus{min-height:17px;margin-top:7px;font-size:12px;color:var(--muted,#777)}#wxPopup .wx-pop-actions{display:flex;justify-content:flex-end;margin-top:8px}#wxCv{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:40}";
-  st.textContent+="\n#wxPopup .wx-coords label{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px}\n#wxPopup .wx-coords input[type=text]{flex:none;font-variant-numeric:tabular-nums}\n#wxPopup .wx-coords input.bad{border-color:#e03131}\n#wxPopup .wx-coord-hint{margin-top:5px;font-size:11.5px;color:var(--muted,#777)}\n#wxPopup .wx-preview{margin-top:11px;padding-top:10px;border-top:1px solid var(--line,#d9d5cb)}\n#wxPopup select{min-width:0;flex:1;box-sizing:border-box;padding:7px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit}\n#wxPopup select option{color:#222;background:#fff}";
+  st.textContent+="\n#wxPopup .wx-coords label{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:12px}\n#wxPopup .wx-coords input[type=text]{flex:none;font-variant-numeric:tabular-nums}\n#wxPopup .wx-coords input.bad{border-color:#e03131}\n#wxPopup .wx-coord-hint{margin-top:5px;font-size:11.5px;color:var(--muted,#777)}\n#wxPopup .wx-preview{margin-top:11px;padding-top:10px;border-top:1px solid var(--line,#d9d5cb)}\n#wxPopup select{min-width:0;flex:1;box-sizing:border-box;padding:7px;border:1px solid var(--line,#ccc);border-radius:6px;background:transparent;color:inherit;font:inherit}\n#wxPopup select option{color:#222;background:#fff}\n#wxBtn[data-weather-preview=true]{position:relative;color:#e8590c;background:rgba(232,89,12,.14);border-color:#e8590c;border-style:dashed}\n#wxBtn[data-weather-preview=true]::after{content:'미리';position:absolute;top:-7px;right:-6px;padding:0 4px;border-radius:8px;background:#e8590c;color:#fff;font-size:9px;line-height:14px;font-weight:700}\n#wxPvBar{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10010;max-width:calc(100vw - 24px);box-sizing:border-box;padding:7px 12px;border-radius:999px;border:1.5px solid #e8590c;background:#fff4e6;color:#c2410c;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#wxPopup .wx-pvlist{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin:6px 0 8px}\n#wxPopup .wx-pvlist label{display:flex;gap:5px;align-items:center;font-size:12.5px}\n#wxPopup #wxPv{width:100%}\n#wxPopup .wx-pvsub{grid-column:1/-1;margin-top:3px;font-size:11.5px;color:var(--muted,#777)}";
   document.head.appendChild(st);
   const btn=document.createElement("button");btn.type="button";btn.id="wxBtn";btn.className="fbbtn";btn.setAttribute("aria-label","날씨 효과");
   btn.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false"><path d="M7 15.5h10a3.5 3.5 0 0 0 .4-6.97A5.5 5.5 0 0 0 6.9 8.1 3.7 3.7 0 0 0 7 15.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 18.5l-1 2.5M12 18.5l-1 2.5M16 18.5l-1 2.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   dc.parentNode.insertBefore(btn,dc);
-  let on=ls.get(ONK)!=="0", real={}, pv=null, pvKey="", pvT=0, pvUi=()=>{}, cv=null, ctx=null, lc=null, lcx=null, pa=[], pb=[], bl=[], raf=0, last=0, wind=0, timer=0, W=0, H=0, flash=0, nextF=0, f2=0, dk=false, dkAt=0;
+  let on=ls.get(ONK)!=="0", real={}, pv=null, pvKeys=[], pvT=0, bar=null, pvUi=()=>{}, cv=null, ctx=null, lc=null, lcx=null, pa=[], pb=[], bl=[], raf=0, last=0, wind=0, timer=0, W=0, H=0, flash=0, nextF=0, f2=0, dk=false, dkAt=0, ev=[], nFw=0, nSt=0;
   const R=Math.random, rm=()=>!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   /* 효과 한 벌: kind(snow·rain)+lvl 세기 / fog 0~3(1=흐림 3=짙은 안개) / dust 0~3(2=나쁨 3=매우 나쁨) / thunder / season(spring·autumn·summer) / sun(1=구름 그림자 2=맑은 햇살) */
-  const norm=r=>Object.assign({kind:"",lvl:0,wind:0,fog:0,dust:0,thunder:0,season:"",sun:0},r||{});
+  const norm=r=>Object.assign({kind:"",lvl:0,wind:0,fog:0,dust:0,thunder:0,season:"",sun:0,fw:0,cf:0,st:0,au:0,rb:0,bb:0,tw:0},r||{});
   const E=()=>pv||real||{};
-  const any=e=>!!(e.kind||e.fog||e.dust||e.thunder||e.season||e.sun);
-  const PV={fog:{fog:3,wind:6},cloudy:{fog:1,wind:8},dust:{dust:3,wind:12},thunder:{kind:"rain",lvl:4,thunder:1,wind:22},spring:{season:"spring",wind:10},autumn:{season:"autumn",wind:14},firefly:{season:"summer",wind:2},sun:{sun:2,wind:6},snow:{kind:"snow",lvl:3,wind:8},rain:{kind:"rain",lvl:3,wind:10}};
-  const PVN={fog:"안개",cloudy:"흐린 날",dust:"황사·미세먼지",thunder:"번개(뇌우)",spring:"봄 벚꽃잎",autumn:"가을 낙엽",firefly:"여름 밤 반딧불",sun:"맑은 날 햇살·구름 그림자",snow:"눈",rain:"비"};
+  const any=e=>!!(e.kind||e.fog||e.dust||e.thunder||e.season||e.sun||e.fw||e.cf||e.st||e.au||e.rb||e.bb||e.tw);
+  const PV={fog:{fog:3,wind:6},cloudy:{fog:1,wind:8},dust:{dust:3,wind:12},thunder:{thunder:1,wind:22},spring:{season:"spring",wind:10},autumn:{season:"autumn",wind:14},firefly:{season:"summer",wind:2},sun:{sun:2,wind:6},snow:{kind:"snow",lvl:3,wind:8},rain:{kind:"rain",lvl:3,wind:10},fireworks:{fw:1,wind:4},confetti:{cf:1,wind:6},meteor:{st:1},aurora:{au:1},rainbow:{rb:1},bubble:{bb:1,wind:4},stars:{tw:1}};
+  const PVG=[["snow","rain"],["spring","autumn","firefly"],["fog","cloudy"]];
+  const PVN={fog:"안개",cloudy:"흐린 날",dust:"황사·미세먼지",thunder:"번개(뇌우)",spring:"봄 벚꽃잎",autumn:"가을 낙엽",firefly:"여름 밤 반딧불",sun:"맑은 날 햇살·구름 그림자",snow:"눈",rain:"비",fireworks:"폭죽",confetti:"색종이",meteor:"별똥별",aurora:"오로라",rainbow:"무지개",bubble:"비눗방울",stars:"반짝이는 별"};
   const label=()=>{const e=E(),a=[];if(e.kind)a.push(e.kind==="snow"?"눈":"비");if(e.thunder)a.push("번개");if(e.fog)a.push(e.fog>1?"안개":"흐림");if(e.dust)a.push("황사·미세먼지");if(e.season)a.push(e.season==="spring"?"벚꽃잎":e.season==="autumn"?"낙엽":"반딧불");if(e.sun)a.push(e.sun>1?"맑은 햇살":"구름 그림자");return a.join("·")};
-  const paintBtn=()=>{btn.dataset.weatherEnabled=on?"true":"false";
-    btn.setAttribute("aria-label","날씨 설정 — 날씨 효과 "+(on?"사용 중":"사용 안 함")+(pv?" · 미리보기 중":""));
+  const pvNames=()=>pvKeys.map(k=>PVN[k]).join("·");
+  const paintBtn=()=>{btn.dataset.weatherEnabled=on?"true":"false";btn.dataset.weatherPreview=pv?"true":"false";
+    btn.setAttribute("aria-label",pv?"날씨 설정 — 미리보기 중 (실제 날씨 아님)":"날씨 설정 — 날씨 효과 "+(on?"사용 중":"사용 안 함"));
     const lb=label();
-    btn.title="날씨 설정 열기 · 효과 "+(on?"사용 중":"사용 안 함")+(pv?" (미리보기: "+lb+")":on?(lb?" (현재: "+lb+")":" (현재 날씨 효과 없음)"):"")};
+    btn.title=pv?"미리보기 중 · 실제 날씨 아님 ("+pvNames()+") · 눌러서 날씨 설정 열기":"날씨 설정 열기 · 효과 "+(on?"사용 중":"사용 안 함")+(on?(lb?" (현재: "+lb+")":" (현재 날씨 효과 없음)"):"")};
   // 날씨 코드 → 효과 (WMO): 45·48 안개 / 51~57 이슬비 / 61~67·80~82 비 / 71~77·85~86 눈 / 95~99 뇌우(번개) / 0·1 맑음 / 2 구름 조금 / 3 흐림
   const parse=(c,aq,lat)=>{const w=c.weather_code,p=+c.precipitation||0,sn=+c.snowfall||0,cc=+c.cloud_cover||0,day=c.is_day!==0;let k="",l=0;
     if([71,73,75,77,85,86].includes(w)){k="snow";l=(w===71||w===77||w===85)?1:(w===73?2:3);l=Math.max(l,sn>1?3:sn>.3?2:1)}
@@ -194,9 +196,14 @@ window.NEWMM_WEATHERFX=function(document,window){
       const r=parse(j.current,aq,la);ls.set(CK,JSON.stringify({t:Date.now(),r}));apply(r);
     }catch(e){/* 날씨를 못 가져오면 효과만 없을 뿐 다른 기능에는 영향이 없어요 */}
   };
-  /* 미리보기: 실제 날씨와 상관없이 고른 효과를 최대 60초 보여줘요 (저장·날씨 설정은 바뀌지 않아요) */
-  const endPv=()=>{clearTimeout(pvT);if(!pv)return;pv=null;pvKey="";paintBtn();run();pvUi()};
-  const startPv=key=>{if(!PV[key])return;clearTimeout(pvT);pv=norm(PV[key]);pvKey=key;pvT=setTimeout(endPv,60e3);nextF=0;paintBtn();run();pvUi()};
+  /* 미리보기: 실제 날씨와 상관없이 고른 효과(여러 개 가능)를 [미리보기 끝내기]를 누르기 전까지 계속 보여줘요 (저장·날씨 설정은 바뀌지 않아요) */
+  const buildPv=keys=>{const e=norm({});for(const k of keys){const p=norm(PV[k]);if(p.kind)e.kind=p.kind;e.lvl=Math.max(e.lvl,p.lvl);e.wind=Math.max(e.wind,p.wind);e.fog=Math.max(e.fog,p.fog);e.dust=Math.max(e.dust,p.dust);e.thunder=e.thunder||p.thunder;if(p.season)e.season=p.season;e.sun=Math.max(e.sun,p.sun);for(const x of ["fw","cf","st","au","rb","bb","tw"])e[x]=e[x]||p[x]}
+    if(e.thunder){if(!e.kind){e.kind="rain";e.lvl=4}else if(e.kind==="rain")e.lvl=Math.max(e.lvl,4)}return e};
+  const showBar=()=>{if(!bar){bar=document.createElement("button");bar.type="button";bar.id="wxPvBar";bar.addEventListener("click",()=>endPv());(document.body||document.documentElement).appendChild(bar)}
+    bar.textContent="미리보기 중 · 실제 날씨 아님 ("+pvNames()+") · 눌러서 끝내기";bar.title="눌러서 미리보기를 끝내요"};
+  const hideBar=()=>{if(bar){bar.remove();bar=null}};
+  const endPv=()=>{if(!pv)return;pv=null;pvKeys=[];hideBar();paintBtn();run();pvUi()};
+  const startPv=keys=>{keys=keys.filter(k=>PV[k]);if(!keys.length){endPv();return}pvKeys=keys;pv=buildPv(keys);nextF=0;showBar();paintBtn();run();pvUi()};
   const lumOf=s=>{const m=/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/.exec(s||"");if(!m||(m[4]!==undefined&&+m[4]===0))return -1;return (.299*m[1]+.587*m[2]+.114*m[3])/255};
   const isDark=()=>{try{let l=lumOf(getComputedStyle(document.body).backgroundColor);if(l<0)l=lumOf(getComputedStyle(document.documentElement).backgroundColor);if(l<0)return !!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);return l<.45}catch(e){return false}};
   const mk=(k,init)=>{const p={k,x:R()*(W+120)-60,y:init?R()*H:-20-R()*60,ph:R()*6.28,sw:.4+R()*.9};
@@ -206,16 +213,20 @@ window.NEWMM_WEATHERFX=function(document,window){
     else if(k==="leaf"){p.v=34+R()*46;p.r=5+R()*5;p.rot=R()*6.28;p.vr=(R()-.5)*3.4;p.c=[[196,64,28],[226,122,32],[200,152,38],[150,70,34]][R()*4|0]}
     else if(k==="fly"){p.x=R()*W;p.y=R()*H;p.vx=(R()-.5)*20;p.vy=(R()-.5)*20;p.r=2+R()*1.6;p.sw=.8+R()*1.2}
     else if(k==="dust"){p.x=R()*W;p.y=R()*H;p.v=10+R()*18;p.r=.6+R()*1.2;p.vy=(R()-.5)*8}
+    else if(k==="bubble"){p.v=18+R()*30;p.r=5+R()*10;p.y=init?R()*H:H+20}
+    else if(k==="conf"){p.v=70+R()*90;p.w=5+R()*4;p.h=8+R()*5;p.rot=R()*6.28;p.vr=(R()-.5)*8;p.hu=R()*360|0}
+    else if(k==="star"){p.y=R()*H*.75;p.r=.7+R()*1.4;p.sw=.8+R()*2.2}
     return p};
   /* 화면 크기·효과가 정해지면 입자와 안개 덩어리를 새로 깔아요 */
-  const plan=()=>{const e=E(),ar=W*H/1e5;pa=[];pb=[];bl=[];
+  const plan=()=>{const e=E(),ar=W*H/1e5;pa=[];pb=[];bl=[];ev=[];nFw=0;nSt=0;
     const add=(k,n)=>{for(let i=0;i<n;i++){const p=mk(k,true);(k==="rain"?pa:pb).push(p)}};
     if(e.kind==="snow")add("snow",Math.round(Math.min(900,ar*([0,10,22,38][e.lvl]||38))));
     else if(e.kind==="rain")add("rain",Math.round(Math.min(900,ar*([0,14,34,60,90][e.lvl]||90))));
-    else if(e.season==="spring")add("petal",Math.round(Math.min(90,ar*7)));
+    if(e.season==="spring")add("petal",Math.round(Math.min(90,ar*7)));
     else if(e.season==="autumn")add("leaf",Math.round(Math.min(70,ar*6)));
     else if(e.season==="summer")add("fly",Math.round(Math.min(40,ar*2.4)));
     if(e.dust)add("dust",Math.round(Math.min(160,ar*(e.dust>2?16:8))));
+    if(e.bb)add("bubble",Math.round(Math.min(30,ar*3)));if(e.cf)add("conf",Math.round(Math.min(120,ar*10)));if(e.tw)add("star",Math.round(Math.min(70,ar*7)));
     const B=(c,n,y0,ys,rxs,rys,v0,vs,sg)=>{for(let i=0;i<n;i++)bl.push({c,x:R()*W*1.4-W*.2,y:H*(y0+R()*ys),rx:W*(rxs+R()*.3),ry:H*(rys+R()*.14),v:(v0+R()*vs)*(sg||(R()<.5?-1:1)),a:.7+R()*.6})};
     if(e.fog)B("f",6,.3,.75,.3,.1,5,10);
     if(e.dust)B("d",5,.1,.9,.3,.12,8,12,1);
@@ -237,10 +248,13 @@ window.NEWMM_WEATHERFX=function(document,window){
     if(t-dkAt>2000){dkAt=t;dk=isDark()}
     if(!document.hidden){
       ctx.clearRect(0,0,W,H);
+      if(e.tw||e.au||e.st||e.fw){ctx.fillStyle="rgba(8,14,38,"+(e.fw||e.st?.22:.3)+")";ctx.fillRect(0,0,W,H)} /* 밤하늘 느낌 */
       /* 1) 부드러운 층: 구름 그림자 → 햇살 → 안개 → 황사 */
-      if(e.sun||e.fog||e.dust){
+      if(e.sun||e.fog||e.dust||e.rb||e.au){
         lcx.clearRect(0,0,W,H);
         for(const b of bl){b.x+=b.v*dt;if(b.v>0&&b.x-b.rx>W)b.x=-b.rx;else if(b.v<0&&b.x+b.rx<0)b.x=W+b.rx}
+        if(e.rb){const cx=W/2,cy=H*.96,r0=Math.max(W*.58,H*.42),bw=r0*.05,al=.2+.05*Math.sin(t/2500);["255,70,70","255,150,50","255,225,70","80,200,100","70,150,255","90,80,200","160,90,210"].forEach((c,i)=>{lcx.strokeStyle="rgba("+c+","+al+")";lcx.lineWidth=bw;lcx.beginPath();lcx.arc(cx,cy,r0-i*bw,Math.PI,6.283);lcx.stroke()})}
+        if(e.au){const cs=["80,255,170","90,200,255","170,110,255","60,255,200"];for(let i=0;i<4;i++){const by=H*(.1+.07*i);lcx.beginPath();lcx.moveTo(0,H*.7);for(let x=0;x<=W;x+=24)lcx.lineTo(x,by+Math.sin(x/170+t/2600+i*2)*H*.05+Math.sin(x/70-t/1800+i)*H*.012);lcx.lineTo(W,H*.7);lcx.closePath();const g=lcx.createLinearGradient(0,by-H*.06,0,H*.7);g.addColorStop(0,"rgba("+cs[i]+",0)");g.addColorStop(.18,"rgba("+cs[i]+","+(.26+.08*Math.sin(t/2100+i))+")");g.addColorStop(1,"rgba("+cs[i]+",0)");lcx.fillStyle=g;lcx.fill()}}
         if(e.sun){const sa=e.sun>1?.085:.12;for(const b of bl)if(b.c==="s")blob(lcx,b,"28,38,58",sa*b.a);
           if(e.sun>1)beams(lcx,t,(1-.22*e.dust)*(dk?.8:1))}
         if(e.fog){const A=[0,.08,.15,.22][e.fog],fc=dk?"196,202,214":"228,231,237";lcx.fillStyle="rgba("+fc+","+A*.5+")";lcx.fillRect(0,0,W,H);for(const b of bl)if(b.c==="f")blob(lcx,b,fc,A*b.a)}
@@ -266,11 +280,25 @@ window.NEWMM_WEATHERFX=function(document,window){
             const al=.25+.75*Math.max(0,Math.sin(p.ph)),rr=p.r*5,g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rr);
             g.addColorStop(0,"rgba(235,255,120,"+.75*al+")");g.addColorStop(.35,"rgba(190,240,80,"+.28*al+")");g.addColorStop(1,"rgba(190,240,80,0)");
             ctx.fillStyle=g;ctx.fillRect(p.x-rr,p.y-rr,rr*2,rr*2);ctx.fillStyle="rgba(255,255,190,"+(.5+.5*al)+")";ctx.beginPath();ctx.arc(p.x,p.y,p.r*.6,0,6.283);ctx.fill();break}
+          case "bubble":{p.ph+=dt*p.sw;p.y-=p.v*dt;p.x+=(Math.sin(p.ph)*18+wind*10)*dt;ctx.strokeStyle="rgba(110,170,230,.7)";ctx.fillStyle="rgba(190,225,255,.18)";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();ctx.stroke();ctx.fillStyle="rgba(255,255,255,.8)";ctx.beginPath();ctx.arc(p.x-p.r*.35,p.y-p.r*.35,p.r*.22,0,6.283);ctx.fill();break}
+          case "conf":{p.ph+=dt*p.sw*2;p.rot+=p.vr*dt;p.y+=p.v*dt;p.x+=(Math.sin(p.ph)*30+wind*30)*dt;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.scale(1,Math.abs(Math.cos(p.ph)));ctx.fillStyle="hsl("+p.hu+",85%,58%)";ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);ctx.restore();break}
+          case "star":{p.ph+=dt*p.sw;const a=.3+.7*Math.abs(Math.sin(p.ph));ctx.fillStyle="rgba(255,250,225,"+a+")";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();if(p.r>1.5){ctx.fillRect(p.x-p.r*2.2,p.y-.4,p.r*4.4,.8);ctx.fillRect(p.x-.4,p.y-p.r*2.2,.8,p.r*4.4)}break}
           case "dust":{p.ph+=dt*.6;p.x+=(p.v+wind*30)*dt;p.y+=p.vy*dt+Math.sin(p.ph)*.15;if(p.x>W+8){p.x=-8;p.y=R()*H}if(p.y<-8)p.y=H+8;else if(p.y>H+8)p.y=-8;
             ctx.fillStyle=dk?"rgba(190,150,95,.35)":"rgba(165,120,60,.32)";ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();break}
         }
         if((p.k==="snow"||p.k==="petal"||p.k==="leaf")&&(p.y>H+14||p.x>W+80||p.x<-80))Object.assign(p,mk(p.k,false));
+        if((p.k==="conf"&&p.y>H+14)||(p.k==="bubble"&&p.y<-30))Object.assign(p,mk(p.k,false));
       }
+      /* 3-2) 폭죽·별똥별 (미리보기 전용 이벤트 효과) */
+      if(e.fw&&t>=nFw){if(ev.filter(o=>o.k==="rocket").length<3)ev.push({k:"rocket",x:W*(.12+R()*.76),y:H+8,vy:-H*(.8+R()*.3),ty:H*(.14+R()*.34),h:R()*360});nFw=t+700+R()*1500}
+      if(e.st&&t>=nSt){ev.push({k:"meteor",x:W*(.25+R()*.75),y:H*R()*.4,vx:-(520+R()*300),vy:260+R()*160,l:0,m:.8+R()*.5});nSt=t+1200+R()*3200}
+      for(let i=ev.length-1;i>=0;i--){const o=ev[i];
+        if(o.k==="rocket"){o.y+=o.vy*dt;ctx.fillStyle="hsla("+o.h+",100%,65%,.9)";ctx.fillRect(o.x-1,o.y,2,10);
+          if(o.y<=o.ty){const n=56+(R()*28|0);if(ev.length<700)for(let j=0;j<n;j++){const a=j/n*6.283+R()*.1,sp=70+R()*130;ev.push({k:"spark",x:o.x,y:o.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:0,m:.9+R()*.7,h:o.h+R()*40-20})}ev.splice(i,1)}}
+        else if(o.k==="spark"){o.l+=dt;o.vy+=140*dt;const dr=Math.max(0,1-1.6*dt);o.vx*=dr;o.vy*=dr;o.x+=o.vx*dt;o.y+=o.vy*dt;
+          if(o.l>=o.m)ev.splice(i,1);else{ctx.fillStyle="hsla("+o.h+",100%,62%,"+(1-o.l/o.m)+")";ctx.beginPath();ctx.arc(o.x,o.y,1.9,0,6.283);ctx.fill()}}
+        else if(o.k==="meteor"){o.l+=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;
+          if(o.l>=o.m)ev.splice(i,1);else{const a=1-o.l/o.m,g=ctx.createLinearGradient(o.x,o.y,o.x-o.vx*.14,o.y-o.vy*.14);g.addColorStop(0,"rgba(255,250,220,"+a+")");g.addColorStop(1,"rgba(255,250,220,0)");ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(o.x-o.vx*.14,o.y-o.vy*.14);ctx.stroke();ctx.lineWidth=1}}}
       /* 4) 번개: 가끔 화면이 순간 번쩍여요 (동작 줄이기 설정이면 한 번, 약하게) */
       if(e.thunder){const r=rm();if(!nextF)nextF=t+(pv?1200:3000+R()*5000);
         if(t>=nextF){flash=r?.12:.34;f2=r?0:t+110+R()*130;nextF=t+(pv?4500+R()*4500:7000+R()*14000)}
@@ -278,7 +306,7 @@ window.NEWMM_WEATHERFX=function(document,window){
       if(flash>.004){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(238,242,255,"+flash+")");g.addColorStop(1,"rgba(238,242,255,"+flash*.5+")");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);flash*=Math.pow(4e-4,dt)}else flash=0;
     }
     raf=window.requestAnimationFrame(frame)};
-  const stop=()=>{if(raf){window.cancelAnimationFrame(raf);raf=0}if(cv){cv.remove();cv=null;ctx=null}pa=[];pb=[];bl=[];last=0;flash=0;nextF=0;f2=0};
+  const stop=()=>{if(raf){window.cancelAnimationFrame(raf);raf=0}if(cv){cv.remove();cv=null;ctx=null}pa=[];pb=[];bl=[];ev=[];nFw=0;nSt=0;last=0;flash=0;nextF=0;f2=0};
   const run=()=>{stop();if(!(on||pv)||!any(E()))return;wind=Math.max(-1,Math.min(1,(E().wind||0)/40));dkAt=0;
     cv=document.createElement("canvas");cv.id="wxCv";cv.setAttribute("aria-hidden","true");
     (document.body||document.documentElement).appendChild(cv);ctx=cv.getContext("2d");
@@ -287,7 +315,7 @@ window.NEWMM_WEATHERFX=function(document,window){
   const setOn=(v,fromOther)=>{on=!!v;if(!fromOther)ls.set(ONK,on?"1":"0");paintBtn();if(on)load(false);else run()};
   
   const popup=document.createElement("div");popup.id="wxPopup";popup.hidden=true;
-  popup.innerHTML='<div class="wx-pop-title">날씨 설정</div><label class="wx-toggle"><input id="wxEnabled" type="checkbox"> 날씨 효과 사용</label><label class="wx-address-label" for="wxAddress">지역 주소 (시·도 / 시·군·구 / 상세주소)</label><div class="wx-address-row"><input id="wxAddress" type="text" placeholder="예: 경기도 / 경기도 구리시 / 경기도 구리시 수택동" autocomplete="off"><button type="button" id="wxLookup">좌표 변환</button></div><div class="wx-coords"><label>위도 <input id="wxLat" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 37.23" aria-label="위도 (-90 ~ 90)"></label><label>경도 <input id="wxLon" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 127.37" aria-label="경도 (-180 ~ 180)"></label></div><div class="wx-coord-hint">위도·경도를 직접 고치면 바뀐 좌표의 주소가 아래에 표시돼요.</div><div class="wx-resolved"><b>좌표로 확인된 주소</b><span id="wxResolvedAddress">주소 변환 후 표시됩니다.</span></div><div id="wxStatus" role="status" aria-live="polite"></div><div class="wx-preview"><label class="wx-address-label" for="wxPvSel">미리보기 (실제 날씨와 상관없이 화면 확인)</label><div class="wx-address-row"><select id="wxPvSel"><option value="fog">안개</option><option value="cloudy">흐린 날</option><option value="dust">황사·미세먼지</option><option value="thunder">번개(뇌우)</option><option value="spring">봄 벚꽃잎</option><option value="autumn">가을 낙엽</option><option value="firefly">여름 밤 반딧불</option><option value="sun">맑은 날 햇살·구름 그림자</option><option value="snow">눈</option><option value="rain">비</option></select><button type="button" id="wxPv" aria-pressed="false">미리보기</button></div><div class="wx-coord-hint" id="wxPvHint">고른 효과를 화면에 최대 60초 보여줘요. 날씨 설정은 바뀌지 않아요.</div></div><div class="wx-pop-actions"><button type="button" id="wxClose">닫기</button></div>';
+  popup.innerHTML='<div class="wx-pop-title">날씨 설정</div><label class="wx-toggle"><input id="wxEnabled" type="checkbox"> 날씨 효과 사용</label><label class="wx-address-label" for="wxAddress">지역 주소 (시·도 / 시·군·구 / 상세주소)</label><div class="wx-address-row"><input id="wxAddress" type="text" placeholder="예: 경기도 / 경기도 구리시 / 경기도 구리시 수택동" autocomplete="off"><button type="button" id="wxLookup">좌표 변환</button></div><div class="wx-coords"><label>위도 <input id="wxLat" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 37.23" aria-label="위도 (-90 ~ 90)"></label><label>경도 <input id="wxLon" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 127.37" aria-label="경도 (-180 ~ 180)"></label></div><div class="wx-coord-hint">위도·경도를 직접 고치면 바뀐 좌표의 주소가 아래에 표시돼요.</div><div class="wx-resolved"><b>좌표로 확인된 주소</b><span id="wxResolvedAddress">주소 변환 후 표시됩니다.</span></div><div id="wxStatus" role="status" aria-live="polite"></div><div class="wx-preview"><div class="wx-address-label">미리보기 (실제 날씨 아님 · 여러 개 선택 가능)</div><div class="wx-pvlist"><label><input type="checkbox" class="wxPvCk" value="snow">눈</label><label><input type="checkbox" class="wxPvCk" value="rain">비</label><label><input type="checkbox" class="wxPvCk" value="thunder">번개</label><label><input type="checkbox" class="wxPvCk" value="fog">안개</label><label><input type="checkbox" class="wxPvCk" value="cloudy">흐린 날</label><label><input type="checkbox" class="wxPvCk" value="dust">황사·미세먼지</label><label><input type="checkbox" class="wxPvCk" value="spring">봄 벚꽃잎</label><label><input type="checkbox" class="wxPvCk" value="autumn">가을 낙엽</label><label><input type="checkbox" class="wxPvCk" value="firefly">여름 밤 반딧불</label><label><input type="checkbox" class="wxPvCk" value="sun">맑은 날 햇살·구름 그림자</label><div class="wx-pvsub">이벤트·감성 효과 (실제 날씨에는 나오지 않아요)</div><label><input type="checkbox" class="wxPvCk" value="fireworks">폭죽</label><label><input type="checkbox" class="wxPvCk" value="confetti">색종이(축하)</label><label><input type="checkbox" class="wxPvCk" value="meteor">별똥별</label><label><input type="checkbox" class="wxPvCk" value="aurora">오로라</label><label><input type="checkbox" class="wxPvCk" value="rainbow">무지개</label><label><input type="checkbox" class="wxPvCk" value="bubble">비눗방울</label><label><input type="checkbox" class="wxPvCk" value="stars">반짝이는 별</label></div><button type="button" id="wxPv" aria-pressed="false">미리보기</button><div class="wx-coord-hint" id="wxPvHint">효과를 고르고 [미리보기]를 누르세요. 눈↔비, 벚꽃·낙엽·반딧불, 안개↔흐린 날은 둘 중 하나만 선택돼요.</div></div><div class="wx-pop-actions"><button type="button" id="wxClose">닫기</button></div>';
   document.body.appendChild(popup);
   const $=id=>popup.querySelector("#"+id), addr=$("wxAddress"), latText=$("wxLat"), lonText=$("wxLon"), resolvedText=$("wxResolvedAddress"), status=$("wxStatus"), enabled=$("wxEnabled");
   const showLoc=()=>{addr.value=location.address;if(document.activeElement!==latText)latText.value=location.lat.toFixed(5);if(document.activeElement!==lonText)lonText.value=location.lon.toFixed(5);resolvedText.textContent=location.resolvedAddress||location.detail||"주소 변환 후 표시됩니다."};
@@ -328,12 +356,14 @@ window.NEWMM_WEATHERFX=function(document,window){
   document.addEventListener("pointerdown",e=>{if(!popup.hidden&&!popup.contains(e.target)&&e.target!==btn)closePopup()});
   window.addEventListener("resize",()=>{if(!popup.hidden)placePopup()});
   enabled.addEventListener("change",()=>setOn(enabled.checked));
-  const pvSel=$("wxPvSel"), pvBtn=$("wxPv"), pvHint=$("wxPvHint");
+  const pvCks=[...popup.querySelectorAll(".wxPvCk")], pvBtn=$("wxPv"), pvHint=$("wxPvHint");
+  const pvChecked=()=>pvCks.filter(c=>c.checked).map(c=>c.value);
+  const pvIdle="효과를 고르고 [미리보기]를 누르세요. 눈↔비, 벚꽃·낙엽·반딧불, 안개↔흐린 날은 둘 중 하나만 선택돼요.";
   pvUi=()=>{pvBtn.textContent=pv?"미리보기 끝내기":"미리보기";pvBtn.setAttribute("aria-pressed",pv?"true":"false");
-    if(pv){pvSel.value=pvKey;pvHint.textContent="미리보기 중 · "+(PVN[pvKey]||"")+" (60초 뒤 자동으로 끝나요)"+(pvKey==="thunder"&&rm()?" · 동작 줄이기 설정이라 번쩍임을 약하게 보여줘요":"")}
-    else pvHint.textContent="고른 효과를 화면에 최대 60초 보여줘요. 날씨 설정은 바뀌지 않아요."};
-  pvBtn.addEventListener("click",()=>{if(pv)endPv();else startPv(pvSel.value)});
-  pvSel.addEventListener("change",()=>{if(pv)startPv(pvSel.value)});
+    if(pv){pvCks.forEach(c=>{c.checked=pvKeys.includes(c.value)});pvHint.textContent="미리보기 중 · 실제 날씨가 아니에요. [미리보기 끝내기]를 누를 때까지 계속돼요."+(pvKeys.includes("thunder")&&rm()?" (동작 줄이기 설정이라 번쩍임은 약하게)":"")}
+    else pvHint.textContent=pvIdle};
+  pvCks.forEach(c=>c.addEventListener("change",()=>{if(c.checked)for(const g of PVG)if(g.includes(c.value))pvCks.forEach(o=>{if(o!==c&&g.includes(o.value))o.checked=false});if(pv)startPv(pvChecked())}));
+  pvBtn.addEventListener("click",()=>{if(pv){endPv();return}const k=pvChecked();if(!k.length){pvHint.textContent="먼저 보고 싶은 효과를 하나 이상 체크하세요.";return}startPv(k)});
   $("wxLookup").addEventListener("click",async()=>{
     const query=addr.value.trim();if(!query){status.textContent="지역 주소를 입력해 주세요.";return}
     status.textContent="주소를 좌표로 변환하고 있습니다…";
