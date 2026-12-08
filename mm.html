@@ -5947,10 +5947,10 @@ async function poll() {
     const g = gen;
     try {
         const r = await fetchT(URL_AT, { cache: "no-store" }, 10000);
-        if (!r.ok || g !== gen)
+        if (!useFb || !r.ok || g !== gen)
             return;
         const at = await r.json();
-        if (g !== gen)
+        if (!useFb || g !== gen)
             return;
         if (typeof at === "number" && at > knownAt) {
             say("다른 기기의 변경을 불러오는 중…");
@@ -6082,6 +6082,7 @@ function setFb(on) {
     if (on !== useFb)
         saveLocal(); // 지금 쓰던 곳(로컬 또는 DB)의 내용을 각자의 저장공간에 먼저 보관
     useFb = on;
+    gen++; // 이전 모드에서 진행 중이던 poll/connect 폐기
     renderFb();
     clearTimers();
     ready = false;
