@@ -13203,6 +13203,7 @@ window.__BC_RESET__=function(){
 /* 메모(iframe)가 알려 준 만큼만 메모 칸 최소 높이를 늘려요 (기본 최소 높이보다 모자랄 때만) */
 let lastFit=0;
 const MIN_SLIM=220;
+const isMobile=()=>{try{return window.matchMedia("(pointer:coarse)").matches||window.innerWidth<=720}catch(e){return false}};
 /* 중간 확대 중에는 메모 칸이 화면 아래까지 남는 높이를 모두 쓰도록 최소 높이를 늘려요 */
 const midAvail=()=>{const r=$("mslot").getBoundingClientRect();return Math.floor(window.innerHeight-(r.top+window.scrollY)-(parseFloat(getComputedStyle(document.body).paddingBottom)||12))};
 window.__BC_FIT__=function(px){
@@ -13211,7 +13212,7 @@ window.__BC_FIT__=function(px){
   s.style.minHeight="";const base=parseFloat(getComputedStyle(s).minHeight)||360;
   let h=lastFit>base?lastFit:base;
   if(document.body.classList.contains("bc-mid")){const a=midAvail();if(a>h)h=a}
-  else{ /* 메모를 줄인 상태: 메모 칸 아래를 브라우저 하단에 맞춰요 (스크롤 없이 가·나·다가 모두 보이게). 너무 낮아지면 최소 높이만 보장 */
+  else if(!isMobile()){ /* 메모를 줄인 상태(데스크탑): 메모 칸 아래를 브라우저 하단에 맞춰요 (스크롤 없이 가·나·다가 모두 보이게). 너무 낮아지면 최소 높이만 보장. 모바일은 원래 높이 그대로 두고 화면을 스크롤해요 */
     h=Math.max(MIN_SLIM,midAvail());s.style.minHeight=h+"px";return}
   if(h>base)s.style.minHeight=h+"px";
 };
