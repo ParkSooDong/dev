@@ -1877,7 +1877,18 @@ function wkRows() {
     return { f0: 0, f1: 3 }; // 0부터 센 행 번호: 주간 메모 0~2행, 7일 3행
 }
 function wkGridRows() {
-    calGrid.style.gridTemplateRows = "";
+    // 주 단위: DBn 칸이 없으면(예: cal 파일) 6행이 통째로 비므로 5행으로 줄여 주간·일간·월간 메모가 세로 전체를 쓰게 해요
+    let rows = 0;
+    if (calView === "week") {
+        let n = 5;
+        try {
+            if (dbSlotItems.length)
+                n = 6;
+        }
+        catch (_) { }
+        rows = n;
+    }
+    calGrid.style.gridTemplateRows = rows ? "repeat(" + rows + ",minmax(90px,1fr))" : "";
     try {
         if (calView === "week") {
             const r = wkRows();
