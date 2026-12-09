@@ -12793,9 +12793,12 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
     const BC_MID_CODE = `
 const exMid = document.getElementById("exMid");
 let midOn = false;
+/* 버튼 상태는 따로 기억하지 않고 부모 페이지의 실제 상태(body.bc-mid)를 기준으로 해요: 처음부터 중간 확대로 시작해도 한 번만 눌러 바꿀 수 있어요 */
+const midNow = () => { try { return window.parent.document.body.classList.contains("bc-mid"); } catch (error) { return midOn; } };
 const midLabel = () => {
-    exMid.textContent = midOn ? "✕ 축소" : "↕ 중간 확대";
-    exMid.setAttribute("aria-label", midOn ? "중간 확대 닫기" : "중간 확대");
+    exMid.textContent = midOn ? "⬇ 메모 줄이기" : "⬆ 메모 넓히기";
+    exMid.title = midOn ? "메모 줄이기: 메모 영역을 다시 아래쪽으로 내려 작게 하고 바코드 3개 행을 모두 보여요" : "메모 넓히기: 바코드는 가운데 행만 보이게(위·아래 행은 스크롤) 하고 메모 영역을 위로 끌어올려 넓게 써요";
+    exMid.setAttribute("aria-label", midOn ? "메모 줄이기" : "메모 넓히기");
     exMid.setAttribute("aria-pressed", String(midOn));
 };
 {
@@ -12804,11 +12807,13 @@ const midLabel = () => {
     document.head.appendChild(st);
 }
 exMid.addEventListener("click", () => {
-    midOn = !midOn;
+    midOn = !midNow();
     midLabel();
     try { if (window.parent && window.parent.__BC_MID__) window.parent.__BC_MID__(midOn); } catch (error) { }
 });
 window.__BC_MIDSYNC__ = on => { midOn = !!on; midLabel(); };
+midOn = midNow();
+midLabel();
 `;
     function composeApp(name, options = null) {
         let html = APPS[name];
@@ -12929,7 +12934,7 @@ window.__BC_MIDSYNC__ = on => { midOn = !!on; midLabel(); };
         frame.srcdoc = composeApp(name).replace('document.body.classList.toggle("has-max", on);', function (m) {
             return m + ' try { if (window.parent && window.parent.__BC_MAX__) window.parent.__BC_MAX__(on); } catch (error) { }';
         }).replace('<button class="expand" id="ex"', function (m) {
-            return '<button class="expand" id="exMid" type="button" title="중간 확대: 바코드는 가운데 행만 보이게(위·아래 행은 스크롤) 하고 메모장을 위로 끌어올려 한 화면에서 넓게 써요 (닫기: ✕ 축소)" aria-label="중간 확대" aria-pressed="false">↕ 중간 확대</button>' + m;
+            return '<button class="expand" id="exMid" type="button" title="메모 줄이기: 메모 영역을 다시 아래쪽으로 내려 작게 하고 바코드 3개 행을 모두 보여요" aria-label="메모 줄이기" aria-pressed="true">⬇ 메모 줄이기</button>' + m;
         }).replace('ex.addEventListener("click", () => setMax(!pane.classList.contains("max")));', function (m) {
             return m + BC_MID_CODE;
         });
@@ -13230,6 +13235,7 @@ window.__BC_MID__=function(on){
   if(on)window.scrollTo(0,0);
 };
 window.__BC_MID__(true);
+$("stage").addEventListener("load",()=>midSyncFrames(document.body.classList.contains("bc-mid")),true); /* 메모 화면이 나중에 열려도 버튼 글자가 실제 상태와 같게 */
 window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on)};
 })();
 </script>
