@@ -3148,6 +3148,7 @@ deleteMonthlyMemo.addEventListener("click", () => {
    - 주차는 일요일 시작, 1월 1일이 들어 있는 주가 1주차 (예: 2026년 12월 8일 = 2026년 50주차)
    - 주간 메모는 그 주의 일요일 날짜(YYYY-MM-DD)를 키로 weekStore 에 저장하고, 월간·일간 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 */
 const weekStore = new Map();
+let wkSkipLoad = false, wkAnim = null; // wkSkipLoad: 직전·직후가 현재로 바뀔 때 그대로 남는 주간 메모 칸은 내용을 다시 읽지 않아요 (커서·입력 유지)
 let calView = "week", wkSun = null, wkZoomI = -1, wkAnchorY = -1, wkAnchorM = -1, wkShown = ["", "", ""];
 const WK_VIEW_KEY = "memo-cal-view", WK_LAY_KEY = "memo-cal-wk-lay";
 try {
@@ -3312,19 +3313,48 @@ for (let i = 0; i \u003c 3; i++) {
         p.body.focus();
     } });
     p.zoom.addEventListener("mousedown", ev => ev.preventDefault());
-    p.zoom.addEventListener("click", () => setWkZoom(wkZoomI === i ? -1 : i));
+    p.zoom.addEventListener("click", () => { const ix = WKP.indexOf(p); setWkZoom(wkZoomI === ix ? -1 : ix); });
     // 머리글을 더블클릭하면 그 주가 가운데(현재 주)로 옮겨져요. 가운데 주의 머리글을 더블클릭하면 기본 비율(직전·직후 주가 필요한 만큼만 차지)로 돌아가요
     p.head.addEventListener("dblclick", ev => {
         if (ev.target.closest && ev.target.closest(".wk-zoom"))
             return;
-        if (i === 1)
+        const ix = WKP.indexOf(p);
+        if (ix === 1)
             wkReset();
         else
-            wkRecenter(i);
+            wkRecenter(ix);
     });
+    // 확대하지 않은 상태에서 직전·직후 주간 메모의 제목칸·본문을 누르거나 키보드로 입력하면 그 주가 현재 주가 돼요.
+    // (확대해서 작업할 때는 현재 주로 옮기지 않고, 축소하면 그대로 직전·직후 상태로 돌아가요)
+    const wkPromote = () => {
+        const ix = WKP.indexOf(p);
+        if (ix \u003c 0 || ix === 1 || wkZoomI >= 0 || calView !== "week" || !wkSun)
+            return;
+        calWeekSet(wkAddDays(wkSun, (ix - 1) * 7));
+    };
+    p.sec.addEventListener("click", ev => {
+        const t = ev.target;
+        if (t && t.closest && t.closest(".wk-title, .wk-body"))
+            wkPromote();
+    });
+    p.sec.addEventListener("keydown", ev => { if (wkIsInputKey(ev))
+        wkPromote(); }, true);
     p.info = null;
 }
 calGrid.appendChild(weekArea);
+// 현재 주로 바꿀 만한 키보드 입력인지 (Esc·Tab·Shift 같은 조작 키, 복사·전체 선택은 제외)
+function wkIsInputKey(ev) {
+    const k = ev.key;
+    if (!k || ev.defaultPrevented)
+        return false;
+    if (k === "Escape" || k === "Tab" || k === "Shift" || k === "Control" || k === "Alt" || k === "AltGraph" || k === "Meta" || k === "CapsLock" || k === "NumLock" || k === "ScrollLock" || k === "ContextMenu")
+        return false;
+    if (k.length > 1 && k.charAt(0) === "F" && !isNaN(Number(k.slice(1))))
+        return false;
+    if ((ev.ctrlKey || ev.metaKey) && !ev.altKey)
+        return k.length === 1 && "vxzyVXZY".indexOf(k) >= 0;
+    return true;
+}
 
 // 4행에서 다른 달의 날짜 칸을 고르면(클릭·포커스) 5행 월간 메모가 그 달로 바뀌어요
 function wkCellPick(e) {
@@ -3545,10 +3575,14 @@ function renderWeekMemos() {
     }
     WKP.forEach((p, i) => {
         const sun = wkAddDays(wkSun, (i - 1) * 7), key = wkKeyOf(sun), v = weekStore.get(key) || { title: "", body: "" };
+        const keep = wkSkipLoad && wkShown[i] === key; // 직전·직후가 현재로 옮겨질 때 그대로 남은 칸: 내용·커서를 건드리지 않아요
         wkShown[i] = key;
         p.info = { i, sun };
-        p.title.value = v.title || "";
-        p.body.value = v.body || "";
+        p.sec.classList.toggle("cur", i === 1);
+        if (!keep) {
+            p.title.value = v.title || "";
+            p.body.value = v.body || "";
+        }
         p.title.disabled = calDis;
         p.body.disabled = calDis;
         p.sec.classList.toggle("zoom", wkZoomI === i);
@@ -3592,13 +3626,7 @@ function setWkZoom(i, keep) {
             closeDbSlotZoom(dbSlotZoomed);
         if (prev \u003c 0)
             zoomScroll = calGrid.scrollTop;
-        if (i !== 1) { // 직전·직후 주를 확대하면 그 주를 현재 주로 옮기고 확대해요
-            syncStore();
-            wkSetSun(wkAddDays(wkSun, (i - 1) * 7));
-            wkZoomI = 1;
-            renderCal();
-            i = 1;
-        }
+        // 직전·직후 주를 확대해도 현재 주로 옮기지 않아요: 그 자리에서 확대해 작업하고, 축소하면 직전·직후 상태로 돌아가요
     }
     wkZoomI = i;
     WKP.forEach((p, k) => {
@@ -3640,14 +3668,178 @@ function setWkZoom(i, keep) {
 }
 
 /* --- 주 단위 이동 --- */
+/* --- 직전이 현재가 되거나 직후가 현재가 될 때: 주간 메모 3칸 + 일간 메모 7칸 이동 애니메이션 ---
+   - 정확히 1주 앞뒤로 옮길 때만 써요 (직전·직후 클릭/입력, 머리글 더블클릭, 이전·다음 주 버튼 모두 해당)
+   - 주간 메모 3칸은 실제로 한 칸씩 돌려서 가던 칸이 그대로 현재 칸이 돼요(커서·입력 이어짐). 밀려난 칸은 반대편에서 새 주로 들어와요
+   - 일간 메모 7칸은 이동 방향에서 차례로 밀려 들어와요 */
+function wkStepDir(sun) {
+    if (calView !== "week" || !wkSun || wkZoomI >= 0 || !sun)
+        return 0;
+    const d = Math.round((Date.UTC(sun.getFullYear(), sun.getMonth(), sun.getDate()) - Date.UTC(wkSun.getFullYear(), wkSun.getMonth(), wkSun.getDate())) / 86400000);
+    return d === 7 ? 1 : d === -7 ? -1 : 0;
+}
+function wkAnimStop() {
+    if (!wkAnim)
+        return;
+    const a = wkAnim;
+    wkAnim = null;
+    try {
+        a.list.forEach(x => x.cancel());
+    }
+    catch (_) { }
+    try {
+        if (a.ghost)
+            a.ghost.remove();
+    }
+    catch (_) { }
+    try {
+        clearTimeout(a.timer);
+    }
+    catch (_) { }
+    weekArea.style.overflow = a.wo;
+    weekArea.style.position = a.wp;
+    calGrid.style.overflow = a.go;
+}
+// dir=1: 직후가 현재로, dir=-1: 직전이 현재로. 옮기기 전 칸 위치를 재고, 밀려나는 칸의 복제본을 만들어 두고, 칸 순서를 돌려요
+function wkRotate(dir) {
+    const first = new Map();
+    WKP.forEach(p => first.set(p.sec, p.sec.getBoundingClientRect()));
+    const wa = weekArea.getBoundingClientRect(), out = dir \u003e 0 ? WKP[0] : WKP[2], r0 = first.get(out.sec);
+    let ghost = null;
+    try {
+        if (r0 && r0.width \u003e 0 && r0.height \u003e 0) {
+            ghost = out.sec.cloneNode(true);
+            ghost.classList.remove("wk-gp", "cur", "zoom", "tiny");
+            ghost.removeAttribute("id");
+            ghost.setAttribute("inert", "");
+            ghost.setAttribute("aria-hidden", "true");
+            ghost.querySelectorAll("[contenteditable]").forEach(e => e.removeAttribute("contenteditable"));
+        }
+    }
+    catch (_) {
+        ghost = null;
+    }
+    if (dir \u003e 0) {
+        WKP.push(WKP.shift());
+        wkShown.push(wkShown.shift());
+    }
+    else {
+        WKP.unshift(WKP.pop());
+        wkShown.unshift(wkShown.pop());
+    }
+    return { first, ghost, wa, out: out.sec };
+}
+function wkSlide(dir, info) {
+    if (!info)
+        return;
+    const st = { list: [], ghost: null, timer: 0, wo: weekArea.style.overflow, wp: weekArea.style.position, go: calGrid.style.overflow };
+    try {
+        if (!weekArea.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches))
+            return;
+        const wa = weekArea.getBoundingClientRect();
+        if (!(wa.width \u003e 0 \u0026\u0026 wa.height \u003e 0))
+            return;
+        const v = wkLay.m === "v", DUR = 420, EASE = "cubic-bezier(.22,.8,.3,1)";
+        weekArea.style.overflow = "hidden";
+        if (getComputedStyle(weekArea).position === "static")
+            weekArea.style.position = "relative";
+        calGrid.style.overflow = "hidden";
+        wkAnim = st;
+        // 주간 메모 3칸: 가던 칸은 새 자리로 미끄러지고, 밀려난 칸은 반대편 끝에서 새 주를 담고 들어와요
+        WKP.forEach(p => {
+            const r = p.sec.getBoundingClientRect();
+            if (!(r.width \u003e 0 \u0026\u0026 r.height \u003e 0))
+                return;
+            const f = info.first.get(p.sec), fresh = p.sec === info.out;
+            let dx = 0, dy = 0;
+            if (fresh) {
+                if (v)
+                    dy = dir \u003e 0 ? wa.bottom - r.top : wa.top - r.bottom;
+                else
+                    dx = dir \u003e 0 ? wa.right - r.left : wa.left - r.right;
+            }
+            else if (f) {
+                dx = f.left - r.left;
+                dy = f.top - r.top;
+            }
+            if (!fresh && Math.abs(dx) \u003c 1 \u0026\u0026 Math.abs(dy) \u003c 1)
+                return;
+            st.list.push(p.sec.animate([
+                { transform: "translate(" + dx + "px," + dy + "px)", opacity: fresh ? 0.25 : 0.85 },
+                { transform: "translate(0px,0px)", opacity: 1 }
+            ], { duration: DUR, easing: EASE }));
+        });
+        // 밀려나는 옛 칸: 이동 방향으로 빠져나가며 사라져요
+        const g = info.ghost, r0 = info.first.get(info.out);
+        if (g \u0026\u0026 r0) {
+            g.style.cssText = "position:absolute;left:" + (r0.left - wa.left - weekArea.clientLeft) + "px;top:" + (r0.top - wa.top - weekArea.clientTop) + "px;width:" + r0.width + "px;height:" + r0.height + "px;margin:0;z-index:4;pointer-events:none;box-sizing:border-box;";
+            weekArea.appendChild(g);
+            st.ghost = g;
+            let ex = 0, ey = 0;
+            if (v)
+                ey = dir \u003e 0 ? -(r0.bottom - wa.top) : wa.bottom - r0.top;
+            else
+                ex = dir \u003e 0 ? -(r0.right - wa.left) : wa.right - r0.left;
+            st.list.push(g.animate([
+                { transform: "translate(0px,0px)", opacity: 1 },
+                { transform: "translate(" + ex + "px," + ey + "px)", opacity: 0 }
+            ], { duration: DUR, easing: EASE, fill: "forwards" }));
+        }
+        // 일간 메모 7칸: 이동 방향에서 차례로 밀려 들어와요 (다음 주면 오른쪽에서, 이전 주면 왼쪽에서)
+        const cw = CELLS[0] ? CELLS[0].getBoundingClientRect().width : 0, off = Math.max(24, Math.min(90, Math.round(cw * 0.6)));
+        for (let i = 0; i \u003c 7; i++) {
+            const c = CELLS[i];
+            if (!c || !c.animate)
+                continue;
+            st.list.push(c.animate([
+                { transform: "translateX(" + (dir * off) + "px)", opacity: 0 },
+                { transform: "translateX(0px)", opacity: 1 }
+            ], { duration: 360, delay: (dir \u003e 0 ? i : 6 - i) * 30, easing: EASE, fill: "backwards" }));
+        }
+        const done = () => { if (wkAnim === st)
+            wkAnimStop(); };
+        st.timer = setTimeout(done, DUR + 7 * 30 + 500);
+        Promise.all(st.list.map(a => a.finished.catch(() => { }))).then(done);
+    }
+    catch (_) {
+        if (wkAnim === st)
+            wkAnimStop();
+    }
+}
 function calWeekSet(sun) {
     if (window.cfSelClear)
         window.cfSelClear();
+    wkAnimStop();
+    const dir = wkStepDir(sun);
     syncStore();
+    let info = null;
+    if (dir) {
+        try {
+            info = wkRotate(dir);
+        }
+        catch (_) {
+            info = null;
+        }
+    }
+    const act = document.activeElement;
     wkSetSun(sun);
-    renderCal();
+    wkSkipLoad = !!info;
+    try {
+        renderCal();
+    }
+    finally {
+        wkSkipLoad = false;
+    }
     if (wkZoomI \u003c 0 && !monthZoom && !alwaysZoom)
         calGrid.scrollTop = 0;
+    if (info) {
+        try {
+            if (act && WKP.some(p => p.body === act))
+                ta = act; // 입력 중이던 칸이 그대로 현재 칸이 되므로 툴바 대상도 유지
+        }
+        catch (_) { }
+        wkSlide(dir, info);
+    }
 }
 const calWeekGo = dw => calWeekSet(wkAddDays(wkSun, dw));
 function calWeekYear(dir) {
