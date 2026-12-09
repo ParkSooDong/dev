@@ -5043,7 +5043,7 @@ try {
     saved = JSON.parse(localStorage.getItem(stateKey()));
 }
 catch (e) { }
-let useFb = !!(saved && saved.fb === true);
+let useFb = !!(saved && saved.fb === true) && DB_URLS.some(isSet); // DB 주소가 하나도 없으면 저장해 둔 DB 모드여도 PC(로컬)로 시작
 let dirty = !!(saved && useFb && saved.d), knownAt = (saved && useFb && +saved.at) || 0;
 let editAt = (saved && useFb && +saved.ts) || 0; // 이 PC에서 마지막으로 편집한 시각
 let ready = false, saving = false, again = false, connecting = false, firstTry = false, idleT = null, maxT = null, localT = null, savePaused = false;
