@@ -743,8 +743,10 @@ const memoAll = {
     const pn = gid("pane");
     const isMax = () => !!(pn && pn.classList.contains("max"));
     const defV3 = () => isMax() ? [10, 80, 10] : [20, 60, 20], defH3 = () => isMax() ? [35, 35, 30] : EQ.slice();
-    const ctx = () => isMax() ? "x" : "n";
-    const defMode = () => "v";
+    /* 메모 칸의 상태: x=확대, n=메모를 넓힌 상태(처음 화면, 기본 세로 분할), s=메모를 줄인 상태(기본 가로 분할). 상태마다 분할 상태를 따로 기억해요 */
+    const slim = () => { try { const p = window.parent; return !!(p && p !== window && !p.document.body.classList.contains("bc-mid")); } catch (e) { return false; } };
+    const ctx = () => isMax() ? "x" : slim() ? "s" : "n";
+    const defMode = () => ctx() === "s" ? "h" : "v";
     const sbw = () => Math.max(0, box.offsetWidth - box.clientWidth);
     const scope = () => { try { return useFb ? "d" + (dbIdx + 1) : "pc"; } catch (e) { return "pc"; } };
     const LB = Array.from(gut.querySelectorAll(".lb")), ED = EDS;
@@ -821,7 +823,7 @@ const memoAll = {
     };
     window.refreshSplit = apply;
     window.clearLayoutPrefs = () => { try {
-        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = /-[nxm]$/;
+        const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x", "memo-layout-s"], re = /-[nxms]$/;
         for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && ((k.indexOf(KP) === 0 && re.test(k)) || k.indexOf("memo-area-ratios-") === 0)) ks.push(k);
@@ -12811,7 +12813,7 @@ exMid.addEventListener("click", () => {
     midLabel();
     try { if (window.parent && window.parent.__BC_MID__) window.parent.__BC_MID__(midOn); } catch (error) { }
 });
-window.__BC_MIDSYNC__ = on => { midOn = !!on; midLabel(); };
+window.__BC_MIDSYNC__ = on => { midOn = !!on; midLabel(); try { if (typeof window.refreshSplit === "function") { window.refreshSplit(); requestAnimationFrame(window.refreshSplit); } } catch (error) { } };
 midOn = midNow();
 midLabel();
 `;
@@ -13200,6 +13202,7 @@ window.__BC_RESET__=function(){
 };
 /* 메모(iframe)가 알려 준 만큼만 메모 칸 최소 높이를 늘려요 (기본 최소 높이보다 모자랄 때만) */
 let lastFit=0;
+const MIN_SLIM=220;
 /* 중간 확대 중에는 메모 칸이 화면 아래까지 남는 높이를 모두 쓰도록 최소 높이를 늘려요 */
 const midAvail=()=>{const r=$("mslot").getBoundingClientRect();return Math.floor(window.innerHeight-(r.top+window.scrollY)-(parseFloat(getComputedStyle(document.body).paddingBottom)||12))};
 window.__BC_FIT__=function(px){
@@ -13208,6 +13211,8 @@ window.__BC_FIT__=function(px){
   s.style.minHeight="";const base=parseFloat(getComputedStyle(s).minHeight)||360;
   let h=lastFit>base?lastFit:base;
   if(document.body.classList.contains("bc-mid")){const a=midAvail();if(a>h)h=a}
+  else{ /* 메모를 줄인 상태: 메모 칸 아래를 브라우저 하단에 맞춰요 (스크롤 없이 가·나·다가 모두 보이게). 너무 낮아지면 최소 높이만 보장 */
+    h=Math.max(MIN_SLIM,midAvail());s.style.minHeight=h+"px";return}
   if(h>base)s.style.minHeight=h+"px";
 };
 /* 중간 확대: 바코드 3개 행 중 가운데(2번째) 행만 보이게 하나의 스크롤바로 묶고, 메모장을 위로 끌어올려요. 닫으면 처음 화면과 같아요 */
@@ -13225,14 +13230,15 @@ const midFit=()=>{
 const midSyncFrames=on=>{document.querySelectorAll("#stage iframe").forEach(f=>{try{if(f.contentWindow.__BC_MIDSYNC__)f.contentWindow.__BC_MIDSYNC__(on)}catch(e){}})};
 const midOff=()=>{if(!document.body.classList.contains("bc-mid"))return;document.body.classList.remove("bc-mid");midFit();midSyncFrames(false)};
 gw.addEventListener("scroll",()=>{if(!document.body.classList.contains("bc-mid"))return;const m=midRow();midScrolled=!!m&&Math.abs(gw.scrollTop-m.t)>3});
-if(window.ResizeObserver)new ResizeObserver(()=>{if(document.body.classList.contains("bc-mid"))midFit()}).observe($("g"));
-window.addEventListener("resize",()=>{if(document.body.classList.contains("bc-mid"))midFit()});
+if(window.ResizeObserver)new ResizeObserver(()=>{midFit()}).observe($("g"));
+window.addEventListener("resize",()=>{midFit()});
 window.__BC_MID__=function(on){
   if(on&&$("mslot").classList.contains("max"))return;
   midScrolled=false;
   document.body.classList.toggle("bc-mid",!!on);
   midFit();
-  if(on)window.scrollTo(0,0);
+  window.scrollTo(0,0);
+  midSyncFrames(!!on); /* 메모 화면의 버튼 글자·분할 상태도 이 상태에 맞춰요 */
 };
 window.__BC_MID__(true);
 $("stage").addEventListener("load",()=>midSyncFrames(document.body.classList.contains("bc-mid")),true); /* 메모 화면이 나중에 열려도 버튼 글자가 실제 상태와 같게 */
