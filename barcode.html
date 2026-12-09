@@ -742,9 +742,9 @@ const memoAll = {
     const BAR = true, KP = "memo-lay2-", MINT = 34;
     const pn = gid("pane");
     const isMax = () => !!(pn && pn.classList.contains("max"));
-    const defV3 = () => isMax() ? [10, 80, 10] : [60, 20, 20], defH3 = () => isMax() ? [35, 35, 30] : EQ.slice();
+    const defV3 = () => isMax() ? [10, 80, 10] : [20, 60, 20], defH3 = () => isMax() ? [35, 35, 30] : EQ.slice();
     const ctx = () => isMax() ? "x" : "n";
-    const defMode = () => ctx() === "n" ? "h" : "v";
+    const defMode = () => "v";
     const sbw = () => Math.max(0, box.offsetWidth - box.clientWidth);
     const scope = () => { try { return useFb ? "d" + (dbIdx + 1) : "pc"; } catch (e) { return "pc"; } };
     const LB = Array.from(gut.querySelectorAll(".lb")), ED = EDS;
@@ -13191,7 +13191,7 @@ window.__BC_RESET__=function(){
   cells[3].inp.value=$("w").value;
   applyYear();drawAll();saveState();
   $("mslot").classList.remove("max");document.body.classList.remove("has-max");
-  if(window.__BC_MID__){document.body.classList.remove("bc-mid");$("gwrap").style.height="";window.__BC_FIT__();document.querySelectorAll("#stage iframe").forEach(f=>{try{if(f.contentWindow.__BC_MIDSYNC__)f.contentWindow.__BC_MIDSYNC__(false)}catch(e){}})}
+  if(window.__BC_MID__){window.__BC_MID__(true)}
 };
 /* 메모(iframe)가 알려 준 만큼만 메모 칸 최소 높이를 늘려요 (기본 최소 높이보다 모자랄 때만) */
 let lastFit=0;
@@ -13229,6 +13229,7 @@ window.__BC_MID__=function(on){
   midFit();
   if(on)window.scrollTo(0,0);
 };
+window.__BC_MID__(true);
 window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on)};
 })();
 </script>
