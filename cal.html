@@ -1652,7 +1652,7 @@ const monthMemoLabel = monthMemo.querySelector("#monthMemoLabel"), monthMemoTitl
 makeRich(monthMemoBody);
 let monthZoom = false, alwaysZoom = false;
 function syncMemoZoomState() {
-    calGrid.classList.toggle("zooming", monthZoom || alwaysZoom || zoomI >= 0);
+    calGrid.classList.toggle("zooming", monthZoom || alwaysZoom || zoomI >= 0 || wkZoomI >= 0);
     window.dispatchEvent(new Event("resize"));
     requestAnimationFrame(zoomPin);
 }
@@ -1818,6 +1818,787 @@ deleteMonthlyMemo.addEventListener("click", () => {
     monthMemoBody.dispatchEvent(new Event("input", { bubbles: true }));
     toast(calY + "년 " + (calM + 1) + "월 월간 메모를 삭제했어요");
 });
+/* ===== 주 단위 화면 · [화면 구성] · [메모 삭제] =====
+   - [화면 구성] 일 단위(기본): 기존 7x6 한 달 달력 / 주 단위: 1~3행 직전·현재·직후 주간 메모, 4행 선택한 주의 7일, 5행 [메모]+월간 메모, 6행 DB 칸
+   - 주차는 일요일 시작, 1월 1일이 들어 있는 주가 1주차 (예: 2026년 12월 8일 = 2026년 50주차)
+   - 주간 메모는 그 주의 일요일 날짜(YYYY-MM-DD)를 키로 weekStore 에 저장하고, 월간·일간 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 */
+const weekStore = new Map();
+let calView = "day", wkSun = null, wkZoomI = -1, wkAnchorY = -1, wkAnchorM = -1, wkShown = ["", "", ""];
+const WK_VIEW_KEY = "memo-cal-view", WK_LAY_KEY = "memo-cal-wk-lay";
+try {
+    if (localStorage.getItem(WK_VIEW_KEY) === "week")
+        calView = "week";
+}
+catch (_) { }
+const wkAddDays = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
+function wkSundayOf(y, m0, d) { const t = new Date(y, m0, d); return new Date(t.getFullYear(), t.getMonth(), t.getDate() - t.getDay()); }
+const wkKeyOf = dt => dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+const wkDateOf = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+// 그 주(일요일 sun 시작)의 연도·주차: 토요일이 속한 해의 1월 1일이 들어 있는 주가 1주차
+function wkInfo(sun) {
+    const sat = wkAddDays(sun, 6), y = sat.getFullYear(), first = wkSundayOf(y, 0, 1);
+    return { y, n: Math.round((sun - first) / 604800000) + 1 };
+}
+function wkMax(y) {
+    const dec31 = new Date(y, 11, 31), sat = wkAddDays(dec31, -((dec31.getDay() + 1) % 7));
+    return wkInfo(wkAddDays(sat, -6)).n;
+}
+function wkFromYN(y, n) {
+    return wkAddDays(wkSundayOf(y, 0, 1), (Math.min(Math.max(1, n), wkMax(y)) - 1) * 7);
+}
+// 선택한 주를 바꿔요. 월간 메모의 기준 달(calY·calM)은 4행 첫 칸(일요일)이 속한 달로 맞추고,
+// 월말·월초가 걸친 주에서 다른 달의 날짜 칸을 고르면 wkPickMonth 가 그 달로 바꿔요
+function wkSetSun(sun) {
+    wkSun = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate());
+    calY = wkSun.getFullYear();
+    calM = wkSun.getMonth();
+    wkAnchorY = calY;
+    wkAnchorM = calM;
+}
+function wkPickMonth(k) {
+    if (calView !== "week" || !k)
+        return;
+    const t = wkDateOf(k);
+    if (t.getFullYear() === calY && t.getMonth() === calM)
+        return;
+    syncStore(); // 지금 월간 메모를 이전 달 자리에 먼저 저장
+    calY = t.getFullYear();
+    calM = t.getMonth();
+    wkAnchorY = calY;
+    wkAnchorM = calM;
+    renderMonthMemo();
+    try {
+        positionDbSlots();
+    }
+    catch (_) { }
+}
+// 주 단위 화면도 7열 x 6행 틀은 그대로예요: 1~3행 직전·현재·직후 주간 메모, 4행 선택한 주의 7일, 5행 [메모]·월간 메모, 6행 DBn.
+function wkRows() {
+    return { f0: 0, f1: 3 }; // 0부터 센 행 번호: 주간 메모 0~2행, 7일 3행
+}
+function wkGridRows() {
+    calGrid.style.gridTemplateRows = "";
+    try {
+        if (calView === "week") {
+            const r = wkRows();
+            weekArea.style.gridRow = (r.f0 + 1) + " / " + (r.f1 + 1);
+            for (let i = 0; i \u003c 7; i++)
+                CELLS[i].style.gridRow = String(r.f1 + 1);
+        }
+        else
+            weekArea.style.gridRow = "";
+    }
+    catch (_) { }
+}
+const WK_DOW = ["일", "월", "화", "수", "목", "금", "토"];
+const wkYMD = d => d.getFullYear() + "." + (d.getMonth() + 1) + "." + d.getDate() + ".";
+// 머리글 후보: 긴 것부터 짧은 것까지 ([현재 : 2026년 50주차 (2026.12.6.일요일부터 2026.12.12.토요일까지)] → [50주])
+function wkLabelCands(i, sun) {
+    const role = i === 0 ? "직전" : i === 1 ? "현재" : "직후", inf = wkInfo(sun), e = wkAddDays(sun, 6), nm = inf.y + "년 " + inf.n + "주차";
+    return [
+        "[" + role + " : " + nm + " (" + wkYMD(sun) + "일요일부터 " + wkYMD(e) + "토요일까지)]",
+        "[" + role + " : " + nm + " (" + (sun.getMonth() + 1) + "." + sun.getDate() + "~" + (e.getMonth() + 1) + "." + e.getDate() + ")]",
+        "[" + role + " : " + nm + "]",
+        "[" + nm + "]",
+        "[" + inf.n + "주차]",
+        "[" + inf.n + "주]"
+    ];
+}
+// 세로로 놓이면 [50주]처럼 간략하게, 가로로 놓이면 칸 너비에 맞는 가장 긴 머리글을 골라 보여줘요 (확대하면 항상 전체)
+function wkFitLabels() {
+    if (calView !== "week")
+        return;
+    WKP.forEach(p => {
+        if (!p.info)
+            return;
+        const c = wkLabelCands(p.info.i, p.info.sun), zoomed = p.sec.classList.contains("zoom");
+        p.label.title = c[0];
+        p.label.setAttribute("aria-label", c[0]);
+        if (wkLay.m === "v" && !zoomed) {
+            p.label.textContent = c[c.length - 1];
+            return;
+        }
+        let pick = c[c.length - 1];
+        for (const t of c) {
+            p.label.textContent = t;
+            if (p.label.scrollWidth \u003c= p.label.clientWidth) {
+                pick = t;
+                break;
+            }
+        }
+        p.label.textContent = pick;
+    });
+}
+const wkLabelOf = sun => { const i = wkInfo(sun); return i.y + "년 " + i.n + "주차"; };
+const wkRangeOf = sun => { const e = wkAddDays(sun, 6); return (sun.getMonth() + 1) + "." + sun.getDate() + " ~ " + (e.getMonth() + 1) + "." + e.getDate(); };
+
+/* --- 주간 메모 3칸 (직전 · 현재 · 직후) --- */
+const weekArea = document.createElement("div");
+weekArea.id = "wkArea";
+weekArea.setAttribute("role", "group");
+weekArea.setAttribute("aria-label", "주간 메모 (직전·현재·직후)");
+const WKP = [], WKS = [];
+const WK_TITLE_UNITS = 51;
+for (let i = 0; i \u003c 3; i++) {
+    const sec = document.createElement("section");
+    sec.className = "wkmemo wk-gp" + (i === 1 ? " cur" : "");
+    sec.setAttribute("aria-label", "주간 메모");
+    sec.innerHTML = '\u003cdiv class="wk-head">\u003cspan class="wk-label">\u003c/span>\u003cbutton type="button" class="wk-zoom" aria-label="주간 메모 확대" title="이 주간 메모를 달력 전체 크기로 확대">⤢\u003c/button>\u003c/div>\u003cinput class="wk-title" type="text" placeholder="주간 메모 제목 (한글 34자 기준)" aria-label="주간 메모 제목 (한글 34자 기준)">\u003cdiv class="rich wk-body" contenteditable="true" data-ph="주간 메모를 입력하세요" role="textbox" aria-multiline="true">\u003c/div>';
+    const p = { sec, head: sec.querySelector(".wk-head"), label: sec.querySelector(".wk-label"), zoom: sec.querySelector(".wk-zoom"), title: sec.querySelector(".wk-title"), body: sec.querySelector(".wk-body") };
+    makeRich(p.body);
+    WKP.push(p);
+    weekArea.appendChild(sec);
+    if (i \u003c 2) {
+        const s = document.createElement("div");
+        s.className = "wk-spl wk-gp";
+        s.setAttribute("role", "separator");
+        s.setAttribute("aria-valuemin", "0");
+        s.setAttribute("aria-valuemax", "100");
+        s.tabIndex = 0;
+        s.title = "드래그해서 크기 조절 (더블클릭: 기본 비율)";
+        WKS.push(s);
+        weekArea.appendChild(s);
+    }
+    p.title.addEventListener("input", () => {
+        if (titleW(p.title.value) > WK_TITLE_UNITS) {
+            const pos = p.title.selectionStart;
+            p.title.value = clipMonthTitle(p.title.value);
+            try {
+                p.title.setSelectionRange(Math.min(pos, p.title.value.length), Math.min(pos, p.title.value.length));
+            }
+            catch (_) { }
+        }
+        ta = p.body;
+        p.body.dispatchEvent(new Event("input", { bubbles: true })); // 본문과 같은 저장 흐름(자동 저장·DB 동기화)
+    });
+    p.title.addEventListener("keydown", ev => { if (ev.key === "Enter" && !ev.isComposing) {
+        ev.preventDefault();
+        p.body.focus();
+    } });
+    p.zoom.addEventListener("mousedown", ev => ev.preventDefault());
+    p.zoom.addEventListener("click", () => setWkZoom(wkZoomI === i ? -1 : i));
+    // 머리글을 더블클릭하면 그 주가 가운데(현재 주)로 옮겨져요. 가운데 주의 머리글을 더블클릭하면 기본 비율(80%)로 돌아가요
+    p.head.addEventListener("dblclick", ev => {
+        if (ev.target.closest && ev.target.closest(".wk-zoom"))
+            return;
+        if (i === 1)
+            wkReset();
+        else
+            wkRecenter(i);
+    });
+    p.info = null;
+}
+calGrid.appendChild(weekArea);
+
+// 4행에서 다른 달의 날짜 칸을 고르면(클릭·포커스) 5행 월간 메모가 그 달로 바뀌어요
+function wkCellPick(e) {
+    if (calView !== "week" || !e.target || !e.target.closest)
+        return;
+    const c = e.target.closest(".calcell");
+    if (!c)
+        return;
+    const i = CELLS.indexOf(c);
+    if (i >= 0 && i \u003c 7 && EDS[i].dataset.date)
+        wkPickMonth(EDS[i].dataset.date);
+}
+calGrid.addEventListener("pointerdown", wkCellPick, true);
+calGrid.addEventListener("focusin", wkCellPick);
+
+/* --- 가로/세로 배치와 크기 비율 (메모장의 가·나·다와 같은 방식) --- */
+const wkOk = a => Array.isArray(a) && a.length === 3 && a.every(x => typeof x === "number" && isFinite(x) && x >= 0) && Math.abs(a[0] + a[1] + a[2] - 100) \u003c 0.5;
+const wkDef = () => [10, 80, 10]; // 현재 주(가운데)가 80%, 직전·직후 주가 10%씩
+const wkLay = { m: "v", v: wkDef(), h: wkDef() };
+try {
+    const s = JSON.parse(localStorage.getItem(WK_LAY_KEY));
+    if (s) {
+        if (s.m === "h" || s.m === "v")
+            wkLay.m = s.m;
+        if (wkOk(s.v))
+            wkLay.v = s.v.slice();
+        if (wkOk(s.h))
+            wkLay.h = s.h.slice();
+    }
+}
+catch (_) { }
+const wkKeep = () => { try {
+    localStorage.setItem(WK_LAY_KEY, JSON.stringify(wkLay));
+}
+catch (_) { } };
+const WK_MINPX = 28;
+function wkAxis() {
+    const v = wkLay.m === "v", axis = v ? weekArea.clientHeight : weekArea.clientWidth, avail = Math.max(0, axis - 20);
+    return { v, avail, min: Math.max(0, Math.min(WK_MINPX, Math.floor(avail / 3))) };
+}
+function wkApply() {
+    const v = wkLay.m === "v", a = wkLay[wkLay.m];
+    weekArea.classList.toggle("lv", v);
+    weekArea.classList.toggle("lh", !v);
+    WKP.forEach((p, i) => p.sec.style.setProperty("--gp", String(2 * i + 1)));
+    WKS.forEach((s, k) => {
+        s.style.setProperty("--gp", String(2 * k + 2));
+        s.setAttribute("aria-orientation", v ? "horizontal" : "vertical");
+        s.setAttribute("aria-valuenow", String(Math.round(a.slice(0, k + 1).reduce((x, y) => x + y, 0))));
+        s.setAttribute("aria-label", "주간 메모 " + (k + 1) + "·" + (k + 2) + " 크기 조절 (드래그, 방향키, 더블클릭: 기본 비율)");
+    });
+    const { min } = wkAxis();
+    const tpl = a.map(x => "minmax(" + min + "px," + (x > 0 ? +x.toFixed(4) : 0) + "fr)").join(" 10px "), one = "minmax(0,1fr)";
+    weekArea.style.gridTemplateRows = v ? tpl : one;
+    weekArea.style.gridTemplateColumns = v ? one : tpl;
+    WKP.forEach(p => { const sz = v ? p.sec.offsetHeight : p.sec.offsetWidth; p.sec.classList.toggle("tiny", !p.sec.classList.contains("zoom") && sz \u003c 60); });
+    wkFitLabels();
+    wkViewUi();
+}
+const wkFit = (sz, total, min) => {
+    const n = sz.length;
+    if (!n)
+        return [];
+    if (total \u003c= min * n)
+        return sz.map(() => total / n);
+    const out = sz.slice(), fixed = new Array(n).fill(false);
+    for (let it = 0; it \u003c n + 1; it++) {
+        let fs = 0, ft = 0;
+        out.forEach((x, i) => { if (fixed[i])
+            ft += x;
+        else
+            fs += sz[i]; });
+        const room = total - ft;
+        let again = false;
+        out.forEach((x, i) => { if (!fixed[i]) {
+            out[i] = fs > 0 ? sz[i] * room / fs : room / (n - fixed.filter(Boolean).length);
+            if (out[i] \u003c min) {
+                out[i] = min;
+                fixed[i] = true;
+                again = true;
+            }
+        } });
+        if (!again)
+            break;
+    }
+    return out;
+};
+function wkMoveB(k, sizes, delta) {
+    const { avail, min } = wkAxis();
+    if (avail \u003c= 0)
+        return;
+    const L0 = sizes.slice(0, k + 1).reduce((s, x) => s + x, 0);
+    const L = Math.min(avail - (2 - k) * min, Math.max((k + 1) * min, L0 + delta));
+    const ns = wkFit(sizes.slice(0, k + 1), L, min).concat(wkFit(sizes.slice(k + 1), avail - L, min));
+    const a = wkLay[wkLay.m];
+    ns.forEach((x, i) => { a[i] = x / avail * 100; });
+    wkApply();
+}
+const wkSizes = () => { const v = wkLay.m === "v"; return WKP.map(p => { const r = p.sec.getBoundingClientRect(); return v ? r.height : r.width; }); };
+function wkReset() { wkLay[wkLay.m] = wkDef(); wkApply(); wkKeep(); }
+function wkRecenter(i) {
+    if (calView !== "week" || i === 1 || wkZoomI >= 0)
+        return;
+    calWeekSet(wkAddDays(wkSun, (i - 1) * 7));
+}
+WKS.forEach((s, k) => {
+    let drag = null;
+    s.addEventListener("pointerdown", e => {
+        if (e.button > 0)
+            return;
+        e.preventDefault();
+        const v = wkLay.m === "v";
+        drag = { id: e.pointerId, v, start: v ? e.clientY : e.clientX, sizes: wkSizes() };
+        try {
+            s.setPointerCapture(e.pointerId);
+        }
+        catch (x) { }
+        s.classList.add("drag");
+    });
+    s.addEventListener("pointermove", e => {
+        if (!drag || drag.id !== e.pointerId)
+            return;
+        wkMoveB(k, drag.sizes, (drag.v ? e.clientY : e.clientX) - drag.start);
+    });
+    const end = e => {
+        if (!drag || drag.id !== e.pointerId)
+            return;
+        try {
+            s.releasePointerCapture(e.pointerId);
+        }
+        catch (x) { }
+        drag = null;
+        s.classList.remove("drag");
+        wkKeep();
+    };
+    s.addEventListener("pointerup", end);
+    s.addEventListener("pointercancel", end);
+    s.addEventListener("dblclick", wkReset);
+    s.addEventListener("keydown", e => {
+        const v = wkLay.m === "v", key = e.key;
+        if (key === "Home") {
+            e.preventDefault();
+            wkReset();
+            return;
+        }
+        const d = key === (v ? "ArrowUp" : "ArrowLeft") ? -1 : key === (v ? "ArrowDown" : "ArrowRight") ? 1 : 0;
+        if (!d)
+            return;
+        e.preventDefault();
+        wkMoveB(k, wkSizes(), d * Math.max(8, wkAxis().avail * 0.05));
+        wkKeep();
+    });
+});
+if (window.ResizeObserver) {
+    let raf = 0;
+    new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (calView === "week")
+        wkApply(); }); }).observe(weekArea);
+}
+function wkSetLayout(m) {
+    wkLay.m = m === "h" ? "h" : "v";
+    wkKeep();
+    wkApply();
+}
+
+/* --- 주간 메모 화면 표시 · 저장 --- */
+function renderWeekMemos() {
+    if (calView !== "week" || !wkSun) {
+        wkShown = ["", "", ""];
+        return;
+    }
+    WKP.forEach((p, i) => {
+        const sun = wkAddDays(wkSun, (i - 1) * 7), key = wkKeyOf(sun), v = weekStore.get(key) || { title: "", body: "" };
+        wkShown[i] = key;
+        p.info = { i, sun };
+        p.title.value = v.title || "";
+        p.body.value = v.body || "";
+        p.title.disabled = calDis;
+        p.body.disabled = calDis;
+        p.sec.classList.toggle("zoom", wkZoomI === i);
+        p.zoom.textContent = wkZoomI === i ? "✕" : "⤢";
+        p.zoom.setAttribute("aria-label", wkZoomI === i ? "주간 메모 축소" : "주간 메모 확대");
+        p.zoom.title = wkZoomI === i ? "축소 (Esc)" : "이 주간 메모를 달력 전체 크기로 확대";
+    });
+    wkApply();
+}
+function wkSyncStore() {
+    if (calView !== "week")
+        return;
+    WKP.forEach((p, i) => {
+        const key = wkShown[i];
+        if (!key)
+            return;
+        const t = p.title.value.trim(), b = p.body.value;
+        if (t || b)
+            weekStore.set(key, { title: t, body: b });
+        else
+            weekStore.delete(key);
+    });
+}
+function wkSetDisabled() { WKP.forEach(p => { p.title.disabled = calDis; p.body.disabled = calDis; }); }
+const weekText = () => Array.from(weekStore.values()).map(x => (x.title || "") + (x.body || "")).join("");
+
+/* --- 주간 메모 확대/축소 (일간 메모 확대와 같은 범위: 달력 전체) --- */
+function setWkZoom(i, keep) {
+    i = Math.max(-1, Math.min(2, Math.trunc(i)));
+    const prev = wkZoomI;
+    if (i >= 0) {
+        if (window.cfSelClear)
+            window.cfSelClear();
+        if (zoomI >= 0)
+            calZoom(-1);
+        if (monthZoom)
+            setMonthZoom(false, false);
+        if (alwaysZoom)
+            setAlwaysZoom(false, false);
+        if (typeof dbSlotZoomed !== "undefined" && dbSlotZoomed)
+            closeDbSlotZoom(dbSlotZoomed);
+        if (prev \u003c 0)
+            zoomScroll = calGrid.scrollTop;
+        if (i !== 1) { // 직전·직후 주를 확대하면 그 주를 현재 주로 옮기고 확대해요
+            syncStore();
+            wkSetSun(wkAddDays(wkSun, (i - 1) * 7));
+            wkZoomI = 1;
+            renderCal();
+            i = 1;
+        }
+    }
+    wkZoomI = i;
+    WKP.forEach((p, k) => {
+        p.sec.classList.toggle("zoom", k === i);
+        p.zoom.textContent = k === i ? "✕" : "⤢";
+        p.zoom.setAttribute("aria-label", k === i ? "주간 메모 축소" : "주간 메모 확대");
+        p.zoom.title = k === i ? "축소 (Esc)" : "이 주간 메모를 달력 전체 크기로 확대";
+    });
+    calGrid.classList.toggle("zooming", i >= 0 || zoomI >= 0 || monthZoom || alwaysZoom);
+    if (i >= 0) {
+        calGrid.scrollTop = 0;
+        calGrid.scrollLeft = 0;
+        ta = WKP[i].body;
+        if (window.matchMedia && matchMedia("(pointer:fine)").matches) {
+            try {
+                WKP[i].body.focus({ preventScroll: true });
+            }
+            catch (e) { }
+        }
+    }
+    else if (!keep && prev >= 0 && zoomI \u003c 0 && !monthZoom && !alwaysZoom)
+        calGrid.scrollTop = zoomScroll;
+    wkApply();
+    calNavSync();
+    window.dispatchEvent(new Event("resize"));
+    requestAnimationFrame(zoomPin);
+}
+{ // 다른 칸이 확대되면 주간 메모 확대는 풀어요
+    const z0 = calZoom, m0 = setMonthZoom, a0 = setAlwaysZoom, d0 = typeof openDbSlotZoom === "function" ? openDbSlotZoom : null;
+    calZoom = function (i) { if (i >= 0 && wkZoomI >= 0)
+        setWkZoom(-1, true); return z0.apply(this, arguments); };
+    setMonthZoom = function (on) { if (on && wkZoomI >= 0)
+        setWkZoom(-1, true); return m0.apply(this, arguments); };
+    setAlwaysZoom = function (on) { if (on && wkZoomI >= 0)
+        setWkZoom(-1, true); return a0.apply(this, arguments); };
+    if (d0)
+        openDbSlotZoom = function () { if (wkZoomI >= 0)
+            setWkZoom(-1, true); return d0.apply(this, arguments); };
+}
+
+/* --- 주 단위 이동 --- */
+function calWeekSet(sun) {
+    if (window.cfSelClear)
+        window.cfSelClear();
+    syncStore();
+    wkSetSun(sun);
+    renderCal();
+    if (wkZoomI \u003c 0 && !monthZoom && !alwaysZoom)
+        calGrid.scrollTop = 0;
+}
+const calWeekGo = dw => calWeekSet(wkAddDays(wkSun, dw));
+function calWeekYear(dir) {
+    const i = wkInfo(wkSun), y = i.y + dir;
+    calWeekSet(wkFromYN(y, i.n));
+}
+function memoWeekKeys() {
+    const set = new Set();
+    memoDayKeys().forEach(k => { const d = wkDateOf(k); set.add(wkKeyOf(wkSundayOf(d.getFullYear(), d.getMonth(), d.getDate()))); });
+    weekStore.forEach((v, k) => { if (v && (v.title || v.body))
+        set.add(k); });
+    return set;
+}
+function calStepWeek(dir) {
+    if (!calMemoOnly) {
+        calWeekGo(dir * 7);
+        return;
+    }
+    syncStore();
+    const k = memoNear(memoWeekKeys(), wkKeyOf(wkSun), dir);
+    if (!k) {
+        toast(dir > 0 ? "이후에 메모가 있는 주가 없어요" : "이전에 메모가 있는 주가 없어요");
+        return;
+    }
+    calWeekSet(wkDateOf(k));
+}
+// 연·주차 입력: 2026년 50주차 / 2026.50 / 2026-W50 / 50 (연도 생략 = 지금 보는 해) / 날짜(2026.12.8)를 넣으면 그 날짜가 든 주
+function calParseWeek(str) {
+    const text = String(str).trim(), isW = /주|w/i.test(text), nums = (text.match(/\\d+/g) || []).map(Number), raw = text.match(/\\d+/g) || [];
+    if (!isW && raw.length >= 3 && raw[0].length === 4) {
+        const y = nums[0], m = nums[1], d = nums[2], t = new Date(y, m - 1, d);
+        return y >= 1000 && t.getMonth() === m - 1 && t.getDate() === d ? wkSundayOf(y, m - 1, d) : null;
+    }
+    let y, n;
+    if (raw.length >= 2 && raw[0].length === 4) {
+        y = nums[0];
+        n = nums[1];
+    }
+    else if (raw.length >= 2 && raw[1].length === 4) {
+        n = nums[0];
+        y = nums[1];
+    }
+    else if (raw.length === 1 && raw[0].length \u003c= 2) {
+        y = wkInfo(wkSun).y;
+        n = nums[0];
+    }
+    else
+        return null;
+    if (y \u003c 1000 || n \u003c 1 || n > wkMax(y))
+        return null;
+    return wkFromYN(y, n);
+}
+
+/* --- 화면 구성 전환 --- */
+function setCalView(v) {
+    v = v === "week" ? "week" : "day";
+    if (v === calView)
+        return;
+    if (window.cfSelClear)
+        window.cfSelClear();
+    syncStore();
+    if (wkZoomI >= 0)
+        setWkZoom(-1, true);
+    if (monthZoom)
+        setMonthZoom(false, false);
+    if (alwaysZoom)
+        setAlwaysZoom(false, false);
+    if (v === "week") {
+        let base;
+        const dz = zoomI >= 0 && EDS[zoomI].dataset.date ? EDS[zoomI].dataset.date : "";
+        if (dz)
+            base = wkDateOf(dz);
+        else if (calY === now0.getFullYear() && calM === now0.getMonth())
+            base = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate());
+        else
+            base = new Date(calY, calM, 1);
+        calView = "week";
+        wkSetSun(wkSundayOf(base.getFullYear(), base.getMonth(), base.getDate()));
+        zoomI = dz ? base.getDay() : -1;
+    }
+    else {
+        const dz = zoomI >= 0 && EDS[zoomI].dataset.date ? EDS[zoomI].dataset.date : "";
+        calView = "day";
+        if (dz) {
+            const t = wkDateOf(dz);
+            calY = t.getFullYear();
+            calM = t.getMonth();
+            zoomI = new Date(calY, calM, 1).getDay() + t.getDate() - 1;
+        }
+        else
+            zoomI = -1;
+    }
+    try {
+        localStorage.setItem(WK_VIEW_KEY, calView);
+    }
+    catch (_) { }
+    renderCal();
+    if (zoomI \u003c 0)
+        calGrid.scrollTop = 0;
+    toast(v === "week" ? "주 단위 화면으로 바꿨어요" : "일 단위 화면으로 바꿨어요");
+}
+
+/* --- 헤더: [화면 구성] [메모 삭제] (메모장의 [표시 영역]·[영역 삭제]와 같은 자리) --- */
+const wkStyle = document.createElement("style");
+wkStyle.id = "wk-css";
+wkStyle.textContent = [
+    "#wkArea { display:none; grid-column:1 / -1; grid-row:1 / 4; min-width:0; min-height:0; }" /* 행은 wkGridRows 가 정해요 */,
+    "#wkArea.on { display:grid; }",
+    "#wkArea.lv > .wk-gp { grid-column:1; grid-row:var(--gp); }",
+    "#wkArea.lh > .wk-gp { grid-row:1; grid-column:var(--gp); }",
+    ".calcell.wkhide { display:none; }",
+    ".wkmemo { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; box-sizing:border-box; border:1.5px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }",
+    ".wkmemo.cur { border-color:#339af0; }",
+    ".wkmemo .wk-head { flex:none; display:flex; align-items:center; gap:6px; min-width:0; padding:3px 6px; border-bottom:1px solid var(--line); font-size:11px; font-weight:700; }",
+    ".wkmemo .wk-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }",
+    "",
+    ".wkmemo.cur .wk-label { color:#1c7ed6; }",
+    ".wkmemo .wk-zoom { flex:none; width:22px; height:22px; padding:0; border:0; border-radius:5px; background:transparent; color:var(--mute); font:inherit; font-size:14px; cursor:pointer; }",
+    ".wkmemo .wk-zoom:focus-visible { background:var(--line); color:var(--ink); }",
+    "@media (hover:hover) and (pointer:fine) { .wkmemo .wk-zoom:hover { background:var(--line); color:var(--ink); } }",
+    ".wkmemo .wk-title { flex:none; box-sizing:border-box; width:100%; height:calc(1.4em + 10px); padding:4px 7px; border:0; border-bottom:1px dashed var(--line); border-radius:0; background:transparent; color:var(--mfg); font:inherit; font-size:12px; font-weight:600; outline:none; }",
+    ".wkmemo .wk-title:focus { background:rgba(51,154,240,.08); }",
+    ".wkmemo .wk-title::placeholder { color:var(--mute); font-weight:400; opacity:.65; }",
+    ".wkmemo .wk-body { flex:1; min-height:0; width:auto; padding:5px 7px; border:0; border-radius:0; background:transparent; font-size:12px; line-height:1.45; }",
+    ".wkmemo.tiny .wk-title, .wkmemo.tiny .wk-body { display:none; }",
+    ".wkmemo.tiny .wk-head { border-bottom:0; }",
+    ".wk-spl { background:var(--line); border-radius:4px; touch-action:none; opacity:.55; outline:none; }",
+    "#wkArea.lv > .wk-spl { cursor:ns-resize; }",
+    "#wkArea.lh > .wk-spl { cursor:ew-resize; }",
+    ".wk-spl:hover, .wk-spl:focus-visible, .wk-spl.drag { opacity:1; background:#339af0; }",
+    ".wkmemo.zoom { position:absolute; inset:0; z-index:5; grid-column:auto !important; grid-row:auto !important; align-self:stretch; justify-self:stretch; width:auto; height:auto; box-shadow:0 2px 10px rgba(0,0,0,.2); }",
+    ".wkmemo.zoom .wk-head { padding:6px 8px; font-size:14px; }",
+    ".wkmemo.zoom .wk-zoom { width:26px; height:26px; font-size:15px; }",
+    ".wkmemo.zoom .wk-title { height:calc(1.4em + 14px); padding:7px 10px; font-size:14px; }",
+    ".wkmemo.zoom .wk-body { padding:10px 12px; font-size:14px; line-height:1.5; }",
+    ".wkmemo.zoom.tiny .wk-title, .wkmemo.zoom.tiny .wk-body { display:block; }",
+    "#calNav.wkmode #calTitle { width:9.6em; }",
+    "#calViewCtl { display:inline-flex; align-items:center; gap:6px; margin-left:6px; flex-wrap:wrap; }",
+    "#calViewCtl .fbbtn { font-size:12px; padding:2px 11px; }",
+    "#calViewCtl .fbbtn.dng { color:#c92a2a; border-color:#e0a0a0; }",
+    "#calViewPick { position:fixed; z-index:160; width:min(330px,92vw); max-height:80vh; overflow:auto; box-sizing:border-box; padding:10px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.3); font-size:13px; }",
+    "#calViewPick[hidden], #calMemoDel[hidden] { display:none; }",
+    "#calViewPick .vp-opt { display:flex; align-items:flex-start; gap:8px; margin:6px 0; padding:7px 9px; border:1.5px solid var(--line); border-radius:8px; cursor:pointer; user-select:none; }",
+    "#calViewPick .vp-opt.on { border-color:#339af0; background:rgba(51,154,240,.1); }",
+    "#calViewPick .vp-opt input { margin:2px 0 0; }",
+    "#calViewPick .vp-opt small { display:block; margin-top:2px; font-size:11.5px; font-weight:400; color:var(--mute); line-height:1.4; }",
+    "#calViewPick .vp-lay { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }",
+    "#calViewPick .vp-lay[hidden] { display:none; }",
+    "#calViewPick .vp-row, #calMemoDel .md-row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; }",
+    "#calViewPick button, #calMemoDel button { font:inherit; font-size:12.5px; padding:3px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--ink); cursor:pointer; }",
+    "#calViewPick button:hover, #calMemoDel button:hover { background:var(--line); }",
+    "#calViewPick button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
+    "#calMemoDel button.dng { background:#c92a2a; border-color:#c92a2a; color:#fff; }",
+    "#calMemoDel button:disabled { opacity:.4; cursor:default; }",
+    "#calMemoDel { position:fixed; inset:0; z-index:210; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(0,0,0,.4); }",
+    "#calMemoDel .box { width:min(430px,100%); max-height:calc(100vh - 24px); overflow:auto; box-sizing:border-box; padding:14px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13.5px; }",
+    "#calMemoDel h3 { margin:0 0 4px; font-size:15px; }",
+    "#calMemoDel p { margin:0 0 6px; color:var(--mute); font-size:12.5px; line-height:1.45; }",
+    "#calMemoDel .md-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:8px 0; }",
+    "#calMemoDel .md-grid label { display:flex; align-items:center; gap:6px; padding:7px 8px; border:1px solid var(--line); border-radius:7px; cursor:pointer; user-select:none; }",
+    "#calMemoDel .md-grid label.has b { color:#339af0; }",
+    "#calMemoDel .md-grid label i { font-style:normal; font-size:11px; color:var(--mute); margin-left:auto; }",
+    "#calMemoDel .md-grid input { margin:0; }",
+    "#calMemoDel .sum { margin-left:auto; font-size:12px; color:var(--mute); }"
+].join("\\n");
+document.head.appendChild(wkStyle);
+const viewCtl = document.createElement("span");
+viewCtl.id = "calViewCtl";
+const viewBtn = document.createElement("button");
+viewBtn.type = "button";
+viewBtn.className = "fbbtn";
+viewBtn.id = "calViewBtn";
+viewBtn.setAttribute("aria-haspopup", "dialog");
+viewBtn.setAttribute("aria-expanded", "false");
+viewBtn.title = "달력 화면 구성을 고릅니다 (일 단위: 한 달 7x6 / 주 단위: 직전·현재·직후 주간 메모 + 7일)";
+const delMemoBtn = document.createElement("button");
+delMemoBtn.type = "button";
+delMemoBtn.className = "fbbtn dng";
+delMemoBtn.id = "calMemoDelBtn";
+delMemoBtn.textContent = "메모 삭제";
+delMemoBtn.title = "삭제할 메모 종류(기본·월간·주간·일간)를 골라 지웁니다 (전체 또는 체크한 종류만)";
+viewCtl.append(viewBtn, delMemoBtn);
+{
+    const hdr = document.querySelector("header");
+    if (hdr)
+        hdr.append(viewCtl);
+}
+const viewPick = document.createElement("div");
+viewPick.id = "calViewPick";
+viewPick.hidden = true;
+viewPick.setAttribute("role", "dialog");
+viewPick.setAttribute("aria-label", "화면 구성");
+viewPick.innerHTML = '\u003cb>화면 구성\u003c/b>' +
+    '\u003clabel class="vp-opt" data-v="day">\u003cinput type="radio" name="calViewRadio" value="day">\u003cspan>일 단위 (기본)\u003csmall>한 달을 7x6 달력으로 봐요. ◀ ▶ 는 한 달씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
+    '\u003clabel class="vp-opt" data-v="week">\u003cinput type="radio" name="calViewRadio" value="week">\u003cspan>주 단위\u003csmall>1~3행: 직전·현재·직후 주간 메모, 4행: 선택한 주의 7일, 5행: [메모]·월간 메모, 6행: DB(DB 칸이 없으면 5행으로 줄어요). ◀ ▶ 는 한 주씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
+    '\u003cdiv class="vp-lay" hidden>\u003cb>주간 메모 배치\u003c/b>\u003cdiv class="vp-row">\u003cbutton type="button" data-lay="v">세로(위→아래)\u003c/button>\u003cbutton type="button" data-lay="h">가로(왼쪽→오른쪽)\u003c/button>\u003cbutton type="button" data-lay="reset">기본 비율\u003c/button>\u003c/div>\u003c/div>' +
+    '\u003cdiv class="vp-row" style="justify-content:flex-end">\u003cbutton type="button" data-close>닫기\u003c/button>\u003c/div>';
+document.body.append(viewPick);
+function wkViewUi() {
+    const week = calView === "week";
+    viewBtn.textContent = "화면 구성: " + (week ? "주" : "일") + " ▾";
+    viewPick.querySelectorAll(".vp-opt").forEach(l => {
+        const on = l.dataset.v === calView;
+        l.classList.toggle("on", on);
+        l.querySelector("input").checked = on;
+    });
+    viewPick.querySelector(".vp-lay").hidden = !week;
+    viewPick.querySelectorAll("[data-lay=v],[data-lay=h]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lay === wkLay.m)));
+}
+function closeViewPick() { viewPick.hidden = true; viewBtn.setAttribute("aria-expanded", "false"); }
+function openViewPick() {
+    wkViewUi();
+    viewPick.hidden = false;
+    viewBtn.setAttribute("aria-expanded", "true");
+    const r = viewBtn.getBoundingClientRect(), w = viewPick.offsetWidth || 330;
+    viewPick.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+    viewPick.style.top = (r.bottom + 6) + "px";
+}
+viewBtn.addEventListener("click", () => { if (viewPick.hidden)
+    openViewPick();
+else
+    closeViewPick(); });
+viewPick.addEventListener("change", e => { if (e.target && e.target.name === "calViewRadio") {
+    setCalView(e.target.value);
+    wkViewUi();
+} });
+viewPick.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b)
+        return;
+    if (b.hasAttribute("data-close"))
+        closeViewPick();
+    else if (b.dataset.lay === "reset") {
+        wkReset();
+    }
+    else if (b.dataset.lay)
+        wkSetLayout(b.dataset.lay);
+});
+document.addEventListener("mousedown", e => { if (!viewPick.hidden && !viewPick.contains(e.target) && e.target !== viewBtn)
+    closeViewPick(); });
+
+/* --- [메모 삭제]: 기본 메모 · 월간 메모 · 주간 메모 · 일간 메모를 골라 지워요 --- */
+const memoDel = document.createElement("div");
+memoDel.id = "calMemoDel";
+memoDel.hidden = true;
+memoDel.innerHTML = '\u003cdiv class="box" role="dialog" aria-modal="true" aria-label="메모 삭제">\u003ch3>메모 삭제\u003c/h3>\u003cp>지울 메모 종류를 체크하세요. 체크한 종류의 메모(제목·본문·표·이미지 포함)가 모든 달·주·날짜에 걸쳐 전부 삭제돼요. 전체 선택하면 전체 삭제예요.\u003c/p>\u003cdiv class="md-grid">\u003c/div>\u003cdiv class="md-row">\u003cbutton type="button" data-all>전체 선택\u003c/button>\u003cbutton type="button" data-none>전체 해제\u003c/button>\u003cspan class="sum">\u003c/span>\u003c/div>\u003cdiv class="md-row" style="justify-content:flex-end;margin-top:10px">\u003cbutton type="button" class="dng" data-ok>삭제\u003c/button>\u003cbutton type="button" data-cancel>취소\u003c/button>\u003c/div>\u003c/div>';
+document.body.append(memoDel);
+const MD_KINDS = [["a", "기본 메모"], ["m", "월간 메모"], ["w", "주간 메모"], ["d", "일간 메모"]];
+const mdBoxes = {};
+{
+    const grid = memoDel.querySelector(".md-grid");
+    MD_KINDS.forEach(([k, name]) => {
+        const lab = document.createElement("label"), cb = document.createElement("input"), nm = document.createElement("b"), cnt = document.createElement("i");
+        cb.type = "checkbox";
+        nm.textContent = name;
+        lab.append(cb, nm, cnt);
+        grid.append(lab);
+        mdBoxes[k] = { lab, cb, cnt };
+        cb.addEventListener("change", mdSum);
+    });
+}
+const mdSumEl = memoDel.querySelector(".sum"), mdOk = memoDel.querySelector("[data-ok]");
+const mdChosen = () => MD_KINDS.map(x => x[0]).filter(k => mdBoxes[k].cb.checked);
+function mdCounts() {
+    syncStore();
+    const days = new Set([...store.keys(), ...titles.keys()].filter(k => store.get(k) || titles.get(k)));
+    return {
+        a: alwaysMemo.title || alwaysMemo.body ? 1 : 0,
+        m: Array.from(monthStore.values()).filter(v => v && (v.title || v.body)).length,
+        w: Array.from(weekStore.values()).filter(v => v && (v.title || v.body)).length,
+        d: days.size
+    };
+}
+function mdSum() {
+    const c = mdChosen();
+    mdSumEl.textContent = c.length ? c.length + "종류 선택" : "선택 없음";
+    mdOk.disabled = !c.length;
+}
+function openMemoDel() {
+    closeViewPick();
+    const n = mdCounts();
+    MD_KINDS.forEach(([k]) => {
+        mdBoxes[k].cb.checked = false;
+        mdBoxes[k].cnt.textContent = k === "a" ? (n.a ? "있음" : "비어 있음") : (n[k] ? n[k] + "개" : "비어 있음");
+        mdBoxes[k].lab.classList.toggle("has", !!n[k]);
+    });
+    mdSum();
+    memoDel.hidden = false;
+}
+const closeMemoDel = () => { memoDel.hidden = true; };
+delMemoBtn.addEventListener("click", openMemoDel);
+memoDel.querySelector("[data-cancel]").addEventListener("click", closeMemoDel);
+memoDel.addEventListener("mousedown", e => { if (e.target === memoDel)
+    closeMemoDel(); });
+memoDel.querySelector("[data-all]").addEventListener("click", () => { MD_KINDS.forEach(([k]) => { mdBoxes[k].cb.checked = true; }); mdSum(); });
+memoDel.querySelector("[data-none]").addEventListener("click", () => { MD_KINDS.forEach(([k]) => { mdBoxes[k].cb.checked = false; }); mdSum(); });
+mdOk.addEventListener("click", () => {
+    const c = mdChosen();
+    if (!c.length)
+        return;
+    const n = mdCounts(), has = c.filter(k => n[k] > 0);
+    if (!has.length) {
+        toast("선택한 종류에 삭제할 메모가 없어요");
+        closeMemoDel();
+        return;
+    }
+    const names = c.map(k => MD_KINDS.find(x => x[0] === k)[1]).join(", ");
+    if (!confirm(names + "를 모두 삭제할까요?\\n\\n" + c.map(k => "· " + MD_KINDS.find(x => x[0] === k)[1] + ": " + (k === "a" ? (n.a ? "있음" : "없음") : n[k] + "개")).join("\\n") + "\\n\\n(되돌릴 수 없어요)"))
+        return;
+    if (c.includes("d")) {
+        store.clear();
+        titles.clear();
+    }
+    if (c.includes("m"))
+        monthStore.clear();
+    if (c.includes("w"))
+        weekStore.clear();
+    if (c.includes("a"))
+        alwaysMemo = { title: "", body: "" };
+    renderCal();
+    monthMemoBody.dispatchEvent(new Event("input", { bubbles: true })); // 자동 저장 / DB 동기화
+    closeMemoDel();
+    toast(names + "를 삭제했어요");
+});
+document.addEventListener("keydown", e => {
+    if (e.key !== "Escape")
+        return;
+    if (!memoDel.hidden) {
+        closeMemoDel();
+        e.stopPropagation();
+    }
+    else if (!viewPick.hidden)
+        closeViewPick();
+}, true);
+wkViewUi();
 let ta = EDS[0]; // 툴바가 적용되는 메모 칸
 const now0 = new Date(), p2 = n => String(n).padStart(2, "0");
 const store = new Map(), titles = new Map(), monthStore = new Map();
@@ -2066,6 +2847,7 @@ function syncStore() {
     else
         monthStore.delete(mk);
     alwaysMemo = { title: alwaysMemoTitle.value.trim(), body: alwaysMemoBody.value };
+    wkSyncStore();
 }
 function renderMonthMemo() {
     const mk = monthKey(), v = monthStore.get(mk) || { title: "", body: "" };
@@ -2081,18 +2863,46 @@ function renderMonthMemo() {
 }
 function escH2(t) { return String(t).replace(/&/g, "&amp;").replace(/\u003c/g, "&lt;").replace(/>/g, "&gt;").replace(/\\r?\\n/g, "\u003cbr>"); }
 function renderCal() {
-    const off = new Date(calY, calM, 1).getDay(), dim = new Date(calY, calM + 1, 0).getDate(), td = dkey(now0.getFullYear(), now0.getMonth(), now0.getDate());
-    if (zoomI >= 0 && (zoomI - off + 1 \u003c 1 || zoomI - off + 1 > dim)) {
+    if (calView === "week") {
+        if (!wkSun)
+            wkSetSun(wkSundayOf(now0.getFullYear(), now0.getMonth(), now0.getDate()));
+        else if (calY !== wkAnchorY || calM !== wkAnchorM) { // 검색·비교·열기처럼 다른 기능이 달(月)을 직접 옮긴 경우: 일 단위 화면으로 보여줘요
+            calView = "day";
+            try {
+                localStorage.setItem(WK_VIEW_KEY, "day");
+            }
+            catch (_) { }
+            if (wkZoomI >= 0)
+                wkZoomI = -1;
+        }
+    }
+    const week = calView === "week";
+    const off = week ? 0 : new Date(calY, calM, 1).getDay(), dim = new Date(calY, calM + 1, 0).getDate(), td = dkey(now0.getFullYear(), now0.getMonth(), now0.getDate());
+    // 이 칸(i)의 날짜 [연, 월(0~11), 일] 또는 null. 주 단위에서는 0~6번 칸이 선택한 주의 일~토예요
+    const cellDate = i => {
+        if (week) {
+            if (i > 6)
+                return null;
+            const t = wkAddDays(wkSun, i);
+            return [t.getFullYear(), t.getMonth(), t.getDate()];
+        }
+        const d = i - off + 1;
+        return d >= 1 && d \u003c= dim ? [calY, calM, d] : null;
+    };
+    document.body.classList.toggle("wkview", week);
+    weekArea.classList.toggle("on", week);
+    if (zoomI >= 0 && !cellDate(zoomI)) {
         zoomI = -1;
         calGrid.classList.remove("zooming");
     } // 확대하던 날짜가 이 달에 없으면 해제
     for (let i = 0; i \u003c 42; i++) {
-        const e = EDS[i], c = CELLS[i], d = i - off + 1;
-        if (d >= 1 && d \u003c= dim) {
-            const k = dkey(calY, calM, d), wd = (off + d - 1) % 7, hn = holidayName(calY, calM, d);
+        const e = EDS[i], c = CELLS[i], dd = cellDate(i);
+        c.style.gridRow = String(week ? wkRows().f1 + 1 : Math.floor(i / 7) + 1);
+        if (dd) {
+            const y = dd[0], m0 = dd[1], d = dd[2], k = dkey(y, m0, d), wd = new Date(y, m0, d).getDay(), hn = holidayName(y, m0, d);
             e.dataset.date = k;
-            CAL_LBL[i] = calY + "년 " + (calM + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일";
-            calHeadFill(i, calY, calM, d, wd); // 칸 위 표시는 [11.26.목], 확대하면 긴 형태
+            CAL_LBL[i] = y + "년 " + (m0 + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일";
+            calHeadFill(i, y, m0, d, wd); // 칸 위 표시는 [11.26.목], 확대하면 긴 형태
             c.className = "calcell" + (wd === 0 ? " sun" : wd === 6 ? " sat" : "") + (hn ? " hol" : "") + (k === td ? " today" : "") + (i === zoomI ? " zoom" : "") + (titles.get(k) ? " has-t" : "");
             e.value = store.get(k) || "";
             e.disabled = calDis;
@@ -2105,7 +2915,7 @@ function renderCal() {
             CAL_HS[i].textContent = "";
             CAL_HL[i].textContent = "";
             c.firstChild.title = "";
-            c.className = "calcell off";
+            c.className = "calcell off" + (week ? " wkhide" : "");
             e.value = "";
             e.disabled = true;
             CAL_TT[i].value = "";
@@ -2113,7 +2923,9 @@ function renderCal() {
         }
         zbSet(i);
     }
-    if (monthZoom)
+    if (week && wkZoomI >= 0)
+        ta = WKP[wkZoomI].body;
+    else if (monthZoom)
         ta = monthMemoBody;
     else if (alwaysZoom)
         ta = alwaysMemoBody;
@@ -2121,11 +2933,15 @@ function renderCal() {
         ta = EDS[off];
     calNavSync();
     renderMonthMemo();
-    // 삭제 패널은 날짜가 없는 연속 2칸을 합쳐 사용: 1행 2열이 비어 있으면 1행 1~2열, 아니면 6행 1~2열.
-    const deleteRow = EDS[1].dataset.date ? 6 : 1;
+    renderWeekMemos();
+    wkGridRows();
+    monthMemo.style.gridRow = week ? "5" : "";
+    // 삭제 패널은 날짜가 없는 연속 2칸을 합쳐 사용: 1행 2열이 비어 있으면 1행 1~2열, 아니면 6행 1~2열. 주 단위에서는 5행 1~2열.
+    const deleteRow = week ? 5 : (EDS[1].dataset.date ? 6 : 1);
     deletePanel.style.gridColumn = "1 / span 2";
     deletePanel.style.gridRow = String(deleteRow);
     calLeg.hidden = !legacy.some(x => x);
+    wkViewUi();
     zoomPin(); // 다른 기기의 변경을 반영해 다시 그릴 때도 확대 중이면 맨 위로 고정
     window.dispatchEvent(new Event("resize"));
 }
@@ -2204,9 +3020,19 @@ function calZoomTo(y, m, d) {
         window.cfSelClear();
     syncStore();
     const t = new Date(y, m, d);
-    calY = t.getFullYear();
-    calM = t.getMonth();
-    zoomI = new Date(calY, calM, 1).getDay() + t.getDate() - 1;
+    if (calView === "week") {
+        wkSetSun(wkSundayOf(t.getFullYear(), t.getMonth(), t.getDate()));
+        calY = t.getFullYear(); // 확대한 날짜가 속한 달을 월간 메모 기준 달로
+        calM = t.getMonth();
+        wkAnchorY = calY;
+        wkAnchorM = calM;
+        zoomI = t.getDay();
+    }
+    else {
+        calY = t.getFullYear();
+        calM = t.getMonth();
+        zoomI = new Date(calY, calM, 1).getDay() + t.getDate() - 1;
+    }
     renderCal();
     ta = EDS[zoomI];
     calGrid.scrollTop = 0;
@@ -2235,20 +3061,24 @@ function calTitleText() {
         const p = EDS[zoomI].dataset.date.split("-").map(Number);
         return p[0] + "년 " + p[1] + "월 " + p[2] + "일";
     }
+    if (calView === "week" && wkSun)
+        return wkLabelOf(wkSun);
     return calY + "년 " + (calM + 1) + "월";
 }
-// 날짜 칸 확대 중에는 제목이 '2026년 11월 28일'로 바뀌고, 가까운 버튼은 하루씩·바깥 버튼은 한 달씩 움직여요
+// 날짜 칸 확대 중에는 제목이 '2026년 11월 28일'로 바뀌고, 가까운 버튼은 하루씩·바깥 버튼은 한 달씩 움직여요.
+// 주 단위 화면에서는 제목이 '2026년 50주차'로 바뀌고, 가까운 버튼은 한 주씩·바깥 버튼은 한 해(같은 주차)씩 움직여요
 function calNavSync() {
-    const z = zoomI >= 0;
+    const z = zoomI >= 0, wk = !z && calView === "week";
     calTitle.value = calTitleText();
     calTitle.classList.remove("bad");
     document.getElementById("calNav").classList.toggle("dayzoom", z);
+    document.getElementById("calNav").classList.toggle("wkmode", wk);
     const set = (id, label) => { const b = document.getElementById(id); b.title = label; b.setAttribute("aria-label", label); };
     const mo = calMemoOnly;
-    set("calPrev", z ? (mo ? "메모가 있는 이전 날" : "전날") : (mo ? "메모가 있는 이전 달" : "이전 달"));
-    set("calNext", z ? (mo ? "메모가 있는 다음 날" : "다음날") : (mo ? "메모가 있는 다음 달" : "다음 달"));
-    set("calPrevY", z ? (mo ? "메모가 있는 이전 달 같은 날" : "전달 같은 날") : "전년 동월");
-    set("calNextY", z ? (mo ? "메모가 있는 다음 달 같은 날" : "다음달 같은 날") : "다음해 동월");
+    set("calPrev", z ? (mo ? "메모가 있는 이전 날" : "전날") : wk ? (mo ? "메모가 있는 이전 주" : "이전 주") : (mo ? "메모가 있는 이전 달" : "이전 달"));
+    set("calNext", z ? (mo ? "메모가 있는 다음 날" : "다음날") : wk ? (mo ? "메모가 있는 다음 주" : "다음 주") : (mo ? "메모가 있는 다음 달" : "다음 달"));
+    set("calPrevY", z ? (mo ? "메모가 있는 이전 달 같은 날" : "전달 같은 날") : wk ? "전년 같은 주차" : "전년 동월");
+    set("calNextY", z ? (mo ? "메모가 있는 다음 달 같은 날" : "다음달 같은 날") : wk ? "다음해 같은 주차" : "다음해 동월");
     // 메모만 모드에서는 바깥쪽 « » 를 쓰지 않아요 (일 단위 ◀ ▶ 로 메모를 찾아 이동)
     ["calPrevY", "calNextY"].forEach(id => {
         const b = document.getElementById(id);
@@ -2259,7 +3089,7 @@ function calNavSync() {
     const mb = document.getElementById("calMemo");
     if (mb)
         mb.setAttribute("aria-pressed", String(mo));
-    calTitle.title = z ? "날짜를 입력하고 Enter: 2026.11.28 / 2026-11-28 / 2026년 11월 28일" : "연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월";
+    calTitle.title = z ? "날짜를 입력하고 Enter: 2026.11.28 / 2026-11-28 / 2026년 11월 28일" : wk ? "연·주차를 입력하고 Enter: 2026년 50주차 / 2026.50 / 2026-W50 / 50 (날짜도 가능: 2026.12.8 → 그 날짜가 든 주)" : "연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월";
 }
 // ===== '메모만' 건너뛰기: 켜면 하루/한 달 이동이 메모가 있는 가장 가까운 날/달로 이동 (끄면 기존 동작) =====
 let calMemoOnly = false;
@@ -2334,11 +3164,12 @@ document.getElementById("calMemo").addEventListener("click", () => {
     calMemoOnly = !calMemoOnly;
     calNavSync();
 });
-document.getElementById("calPrev").addEventListener("click", () => { if (zoomI >= 0) calStepDay(-1); else calStepMonth(-1); });
-document.getElementById("calNext").addEventListener("click", () => { if (zoomI >= 0) calStepDay(1); else calStepMonth(1); });
-document.getElementById("calToday").addEventListener("click", () => calGo(0));
-document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(-1); else calGo(-12); });
-document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(1); else calGo(12); });
+const wkNav = () => zoomI \u003c 0 && calView === "week";
+document.getElementById("calPrev").addEventListener("click", () => { if (zoomI >= 0) calStepDay(-1); else if (wkNav()) calStepWeek(-1); else calStepMonth(-1); });
+document.getElementById("calNext").addEventListener("click", () => { if (zoomI >= 0) calStepDay(1); else if (wkNav()) calStepWeek(1); else calStepMonth(1); });
+document.getElementById("calToday").addEventListener("click", () => { if (wkNav()) calWeekSet(wkSundayOf(now0.getFullYear(), now0.getMonth(), now0.getDate())); else calGo(0); });
+document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(-1); else if (wkNav()) calWeekYear(-1); else calGo(-12); });
+document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(1); else if (wkNav()) calWeekYear(1); else calGo(12); });
 /* 연·월 직접 입력: 4자리 연도와 1~2자리 월만 있으면 사이·앞뒤에 어떤 글자가 와도 해당 월로 이동 (2026.11 / 2026-11 / 2026년 11월 / 202611 / 11월 2026년) */
 function calParseYM(str) {
     const text = String(str);
@@ -2388,6 +3219,19 @@ calTitle.addEventListener("change", () => {
         calZoomTo(ymd[0], ymd[1] - 1, ymd[2]);
         return;
     }
+    if (calView === "week") {
+        const sun = calParseWeek(calTitle.value);
+        if (!sun) {
+            calTitle.classList.add("bad");
+            setTimeout(calTitleReset, 900);
+            return;
+        }
+        if (wkKeyOf(sun) === wkKeyOf(wkSun))
+            calTitleReset();
+        else
+            calWeekSet(sun);
+        return;
+    }
     const ym = calParseYM(calTitle.value);
     if (!ym) {
         calTitle.classList.add("bad");
@@ -2425,13 +3269,15 @@ const memoAll = {
     get value() {
         syncStore();
         const lg = legacy.some(x => x) ? legacy : null;
-        if (!store.size && !titles.size && !monthStore.size && !alwaysMemo.title && !alwaysMemo.body && !lg)
+        if (!store.size && !titles.size && !monthStore.size && !weekStore.size && !alwaysMemo.title && !alwaysMemo.body && !lg)
             return "";
         const o = { d: Object.fromEntries(store) };
         if (titles.size)
             o.t = Object.fromEntries(titles);
         if (monthStore.size)
             o.m = Object.fromEntries(monthStore);
+        if (weekStore.size)
+            o.w = Object.fromEntries(weekStore);
         if (alwaysMemo.title || alwaysMemo.body)
             o.a = alwaysMemo;
         if (lg)
@@ -2443,6 +3289,7 @@ const memoAll = {
         store.clear();
         titles.clear();
         monthStore.clear();
+        weekStore.clear();
         alwaysMemo = { title: "", body: "" };
         legacy = [];
         if (v.startsWith(SC)) {
@@ -2457,6 +3304,9 @@ const memoAll = {
                 for (const k in (p.m || {}))
                     if (p.m[k] && typeof p.m[k] === "object")
                         monthStore.set(k, { title: clipMonthTitle(String(p.m[k].title || "")), body: String(p.m[k].body || "") });
+                for (const k in (p.w || {}))
+                    if (p.w[k] && typeof p.w[k] === "object")
+                        weekStore.set(k, { title: clipMonthTitle(String(p.w[k].title || "")), body: String(p.w[k].body || "") });
                 if (p.a && typeof p.a === "object")
                     alwaysMemo = { title: clipTitleTo(String(p.a.title || ""), 45), body: String(p.a.body || "") };
                 legacy = Array.isArray(p.l) ? p.l.map(x => String(x || "")) : [];
@@ -2480,13 +3330,13 @@ const memoAll = {
         renderCal();
     },
     get disabled() { return calDis; },
-    set disabled(b) { calDis = !!b; EDS.forEach((e, i) => { e.disabled = calDis || !e.dataset.date; CAL_TT[i].disabled = e.disabled; }); monthMemoTitle.disabled = calDis; monthMemoBody.disabled = calDis; alwaysMemoTitle.disabled = calDis; alwaysMemoBody.disabled = calDis; deleteDailyMemo.setAttribute("aria-disabled", String(calDis)); deleteMonthlyMemo.setAttribute("aria-disabled", String(calDis)); },
-    get textContent() { return EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
+    set disabled(b) { calDis = !!b; wkSetDisabled(); EDS.forEach((e, i) => { e.disabled = calDis || !e.dataset.date; CAL_TT[i].disabled = e.disabled; }); monthMemoTitle.disabled = calDis; monthMemoBody.disabled = calDis; alwaysMemoTitle.disabled = calDis; alwaysMemoBody.disabled = calDis; deleteDailyMemo.setAttribute("aria-disabled", String(calDis)); deleteMonthlyMemo.setAttribute("aria-disabled", String(calDis)); },
+    get textContent() { return weekText() + EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
 };
-const ALL_EDS = EDS.concat([monthMemoBody]); /* NEWMM_SHARED_CODE:editorHooks */
+const ALL_EDS = EDS.concat([monthMemoBody], WKP.map(p => p.body)); /* NEWMM_SHARED_CODE:editorHooks */
 window.refreshSplit = () => { };
 window.refreshLabels = () => { };
-window.clearLayoutPrefs = () => { };
+window.clearLayoutPrefs = () => { try { localStorage.removeItem("memo-cal-wk-lay"); localStorage.removeItem("memo-cal-view"); } catch (e) { } };
 renderCal();
 /* 달력 여유 칸의 DB 메모장 편집 슬롯 기능은 제거했습니다. */
 document.addEventListener("focusin", e => { if (ALL_EDS.includes(e.target))
@@ -2511,9 +3361,42 @@ function applyDb() {
 const AREA_NM = CAL_LBL;
 (function () {
     const cellHas = i => EDS[i].value !== "" || CAL_TT[i].value !== ""; // 본문이나 제목이 있으면 내용이 있는 칸
-const lblK = k => { const y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10); return y + "년 " + m + "월 " + d + "일 " + CAL_WD[new Date(y, m - 1, d).getDay()] + "요일"; };
-const hasK = k => !!(store.get(k) || titles.get(k)); // 날짜 키(2026-12-29)로 본문이나 제목이 있는지
-const htmlOf = k => { const i = dIdx(k); if (i >= 0) return EDS[i].cleanHtml(); const v = store.get(k) || ""; return v.startsWith(RICH_PREFIX) ? ta.sanitize(v.slice(RICH_PREFIX.length)) : escH2(v); };
+const lblK = k => { if (isWk(k)) return wkLbl(k.slice(2)); const y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10); return y + "년 " + m + "월 " + d + "일 " + CAL_WD[new Date(y, m - 1, d).getDay()] + "요일"; };
+const hasK = k => isWk(k) ? wkHas(k.slice(2)) : !!(store.get(k) || titles.get(k)); // 날짜 키(2026-12-29)로 본문이나 제목이 있는지
+const htmlOf = k => { if (isWk(k)) return wkBodyHtml(weekStore.get(k.slice(2))); const i = dIdx(k); if (i >= 0) return EDS[i].cleanHtml(); const v = store.get(k) || ""; return v.startsWith(RICH_PREFIX) ? ta.sanitize(v.slice(RICH_PREFIX.length)) : escH2(v); };
+const isWk = k => typeof k === "string" && k.startsWith("w:"); // 주간 메모 키: "w:" + 일요일 날짜
+const wkHas = sk => { const v = weekStore.get(sk); return !!(v && (v.title || v.body)); };
+const wkListKeys = () => [...weekStore.keys()].filter(wkHas).sort();
+const wkBodyHtml = v => { const b = (v && v.body) || ""; return b.startsWith(RICH_PREFIX) ? ta.sanitize(b.slice(RICH_PREFIX.length)) : escH2(b); };
+const titleOf = k => isWk(k) ? ((weekStore.get(k.slice(2)) || {}).title || "") : (titles.get(k) || "");
+const wkLbl = sk => { const s = wkDateOf(sk), e = wkAddDays(s, 6), i = wkInfo(s); return i.y + "년 " + i.n + "주차 (" + (s.getMonth() + 1) + "." + s.getDate() + "~" + (e.getMonth() + 1) + "." + e.getDate() + ")"; };
+const wkSnip = sk => { const v = weekStore.get(sk) || {}, l = textLines(wkBodyHtml(v))[0] || ""; return ((v.title ? v.title + " — " : "") + l).slice(0, 40); };
+// 주간 메모 고르기 목록 (items: [{k: 일요일 날짜, label, snip}]) — 비교(max 2)·저장·열기에서 달력 모양 날짜 선택 대신 써요
+function wkPicker(items, sel, onChange, opts) {
+    const max = (opts && opts.max) || 0, host = document.createElement("div"), keys = items.map(x => x.k);
+    const upd = () => {
+        const pa = host.querySelector("[data-wall]");
+        if (pa) pa.checked = keys.length > 0 && keys.every(k => sel.has(k));
+        host.querySelectorAll("[data-wk]").forEach(b => { b.checked = sel.has(b.dataset.wk); b.parentNode.classList.toggle("on", b.checked); });
+        const n = sel.size;
+        host.querySelector("[data-wkc]").textContent = max ? (n ? "고른 주: " + [...sel].map(wkLbl).join(" → ") + " (" + n + "/" + max + ")" : "주간 메모를 " + max + "개 골라 주세요") : (n ? "선택한 주간 메모 " + n + "개" : "선택한 주간 메모가 없어요");
+    };
+    let h = max ? "" : '\u003clabel class="blk">\u003cinput type="checkbox" data-wall>전체 (' + items.length + "개)\u003c/label>";
+    h += '\u003cdiv class="wkl">' + items.map(x => '\u003clabel class="wkr">\u003cinput type="checkbox" data-wk="' + x.k + '">\u003cspan>' + escH(x.label) + "\u003c/span>\u003ci>" + escH(x.snip || "") + "\u003c/i>\u003c/label>").join("") + '\u003c/div>\u003cp class="hint" data-wkc>\u003c/p>';
+    host.innerHTML = h;
+    host.addEventListener("change", e => {
+        const t = e.target;
+        if (t.hasAttribute("data-wall")) keys.forEach(k => { if (t.checked) sel.add(k); else sel.delete(k); });
+        else if (t.dataset.wk) {
+            if (t.checked) sel.add(t.dataset.wk); else sel.delete(t.dataset.wk);
+            if (max) while (sel.size > max) sel.delete(sel.values().next().value);
+        }
+        upd();
+        onChange();
+    });
+    upd();
+    return host;
+}
 const htmlToText = h => { const d = document.createElement("div"); d.style.cssText = "position:fixed;left:-99999px;top:0;width:600px"; d.innerHTML = h; d.querySelectorAll("img,audio,script").forEach(n => n.remove()); document.body.appendChild(d); const t = d.innerText; d.remove(); return t; };
 if (!document.getElementById("calPkCss")) {
     const st = document.createElement("style");
@@ -2541,7 +3424,8 @@ if (!document.getElementById("calToolCss")) {
         "#fileDlg .sumn{display:flex;align-items:center;gap:8px;margin:0 0 8px}#fileDlg .sumn span{flex:1;text-align:center;font-weight:700}" +
         "#fileDlg .sumb{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;font-size:13px}" +
         "#fileDlg .smr{display:block;width:100%;text-align:left;font:inherit;font-size:13px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;cursor:pointer;line-height:1.5}" +
-        "#fileDlg .smr b{margin-right:6px}#fileDlg .smr i{color:var(--mute);font-style:normal}#fileDlg .sums{padding:5px 10px;font-size:12px;color:var(--mute)}";
+        "#fileDlg .smr b{margin-right:6px}#fileDlg .smr i{color:var(--mute);font-style:normal}#fileDlg .sums{padding:5px 10px;font-size:12px;color:var(--mute)}" +
+        "#fileDlg .wkl{max-height:40vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}#fileDlg .wkr{display:flex;align-items:center;gap:8px;margin:0;padding:5px 10px;border-bottom:1px solid var(--line);font-size:13px}#fileDlg .wkr span{font-weight:700;white-space:nowrap}#fileDlg .wkr i{color:var(--mute);font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fileDlg .wkr.on{background:rgba(51,154,240,.18)}";
     document.head.appendChild(st2);
 }
 // 달력 모양 날짜 선택: 7x6 칸(날짜 숫자 + 그 아래 체크박스), [전체(YYYY년 M월)] + ◀ ▶ 로 내용이 있는 달 이동, 선택은 달을 넘어 유지
@@ -2608,7 +3492,7 @@ const textLines = h => {
     box.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach(n => { n.insertBefore(tn(NL), n.firstChild); n.appendChild(tn(NL)); });
     return box.textContent.split(NL).map(x => x.split(NBSP).join(" ").split(ZW).join("").replace(/ +/g, " ").replace(/ [|]$/, "").trim()).filter(Boolean);
 };
-const linesOfK = k => { const t = titles.get(k) || ""; return (t ? ["제목: " + t] : []).concat(textLines(htmlOf(k))); };
+const linesOfK = k => { const t = titleOf(k); return (t ? ["제목: " + t] : []).concat(textLines(htmlOf(k))); };
 // 줄 단위 비교(LCS): 같음(eq) / 바뀜(chg) / 지워짐(del) / 새로 생김(add)
 const lcsRows = (A, B) => {
     const n = A.length, m = B.length;
@@ -2655,16 +3539,28 @@ const calMonthsWithMemo = () => [...new Set([...store.keys(), ...titles.keys()].
 function openCompare() {
     syncStore();
     const months = calMonthsWithMemo();
-    if (!months.length) { const m = "비교할 메모가 없어요"; say(m, "err"); toast(m); return; }
+    if (!months.length && !wkListKeys().length) { const m = "비교할 메모가 없어요"; say(m, "err"); toast(m); return; }
     const sel = new Set(), ck = (ta && ta.dataset && ta.dataset.date) || "";
     if (ck && hasK(ck)) sel.add(ck);
+    let wmode = !months.length || (calView === "week" && wkListKeys().length > 0);
+    if (wmode) { sel.clear(); const c0 = wkSun ? wkKeyOf(wkSun) : ""; if (c0 && wkHas(c0)) sel.add(c0); }
     const pick = () => {
         show('\u003ch3>비교\u003c/h3>\u003cfieldset>\u003clegend>비교할 날짜 2개 (먼저 고른 날짜가 원본, 나중에 고른 날짜가 변경본)\u003c/legend>\u003cdiv data-pk>\u003c/div>\u003c/fieldset>\u003cdiv class="acts">\u003cbutton type="button" data-x>취소\u003c/button>\u003cbutton type="button" class="ok" data-ok>비교\u003c/button>\u003c/div>');
         const okB = q("[data-ok]"), sync = () => { okB.disabled = sel.size !== 2; };
-        q("[data-pk]").appendChild(calPicker(months, hasK, sel, ck && hasK(ck) ? ck.slice(0, 7) : calY + "-" + p2(calM + 1), sync, { max: 2 }));
+        const pkh = q("[data-pk]"), drawPk = () => {
+            pkh.innerHTML = "";
+            const sw = document.createElement("div");
+            sw.className = "sumu";
+            sw.innerHTML = '\u003cbutton type="button" data-md="d" aria-pressed="' + !wmode + '"' + (months.length ? "" : " disabled") + '>일간 메모\u003c/button>\u003cbutton type="button" data-md="w" aria-pressed="' + wmode + '"' + (wkListKeys().length ? "" : " disabled") + '>주간 메모\u003c/button>';
+            sw.addEventListener("click", e => { const b = e.target.closest("[data-md]"); if (!b || b.disabled) return; const w = b.dataset.md === "w"; if (w === wmode) return; wmode = w; sel.clear(); drawPk(); });
+            pkh.appendChild(sw);
+            pkh.appendChild(wmode ? wkPicker(wkListKeys().map(k => ({ k, label: wkLbl(k), snip: wkSnip(k) })), sel, sync, { max: 2 }) : calPicker(months, hasK, sel, ck && hasK(ck) ? ck.slice(0, 7) : calY + "-" + p2(calM + 1), sync, { max: 2 }));
+            sync();
+        };
+        drawPk();
         sync();
         q("[data-x]").addEventListener("click", close);
-        okB.addEventListener("click", () => result([...sel]));
+        okB.addEventListener("click", () => result([...sel].map(k => wmode ? "w:" + k : k)));
     };
     const result = ks => {
         syncStore();
@@ -2685,9 +3581,20 @@ function openCompare() {
     };
     pick();
 }
+const gotoWeek = sk => {
+    close();
+    syncStore();
+    if (calView !== "week") setCalView("week");
+    if (wkZoomI >= 0) setWkZoom(-1, true);
+    calWeekSet(wkDateOf(sk));
+    ta = WKP[1].body;
+    try { WKP[1].body.focus({ preventScroll: true }); } catch (e) { }
+};
 const gotoDate = k => {
     close();
     syncStore();
+    if (calView === "week")
+        setCalView("day");
     const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
     if (calY !== y || calM !== m) { calY = y; calM = m; renderCal(); }
     const i = dIdx(k);
@@ -2716,7 +3623,7 @@ function openSummary() {
     const wd = d => CAL_WD[d.getDay()], md = d => (d.getMonth() + 1) + "월 " + d.getDate() + "일";
     const cut = (t, n) => t.length > n ? t.slice(0, n) + "…" : t;
     const ck = (ta && ta.dataset && ta.dataset.date) || "";
-    let anchor = ck ? D(ck) : new Date(calY, calM, (now0.getFullYear() === calY && now0.getMonth() === calM) ? now0.getDate() : 1), unit = "month", curText = "";
+    let anchor = ck ? D(ck) : (calView === "week" && wkSun) ? new Date(wkSun.getFullYear(), wkSun.getMonth(), wkSun.getDate()) : new Date(calY, calM, (now0.getFullYear() === calY && now0.getMonth() === calM) ? now0.getDate() : 1), unit = calView === "week" ? "week" : "month", curText = "";
     const range = () => {
         const y = anchor.getFullYear(), m = anchor.getMonth(), d = anchor.getDate();
         if (unit === "day") return [anchor, anchor];
@@ -2739,6 +3646,7 @@ function openSummary() {
         const t = titles.get(k) || "", h = htmlOf(k), ls = textLines(h);
         return { k, t, ls, chars: ls.join("").length, tbl: (h.match(/\u003ctable/g) || []).length, img: (h.match(/\u003cimg/g) || []).length, att: (h.match(/data-att/g) || []).length };
     };
+    const wmLine = sk => { const v = weekStore.get(sk); if (!v || !(v.title || v.body)) return ""; const ls = textLines(wkBodyHtml(v)); return (v.title || "") + (ls[0] ? (v.title ? " — " : "") + cut(ls[0], 50) : ""); };
     const mmLine = mk => {
         const v = monthStore.get(mk);
         if (!v || !(v.title || v.body)) return "";
@@ -2755,14 +3663,17 @@ function openSummary() {
         if (tot("tbl")) sp.push("표 " + tot("tbl") + "개");
         if (tot("img")) sp.push("그림 " + tot("img") + "개");
         if (tot("att")) sp.push("첨부 " + tot("att") + "개");
+        const sKey = wkKeyOf(wkSundayOf(anchor.getFullYear(), anchor.getMonth(), anchor.getDate()));
+        const wks = wkListKeys().filter(sk => unit === "year" ? sk.slice(0, 4) === String(s.getFullYear()) : unit === "month" ? sk.slice(0, 7) === a.slice(0, 7) : sk === sKey);
+        if (wks.length) sp.push("주간 메모 " + wks.length + "개");
         let h = '\u003cdiv class="sums">' + sp.join(" · ") + "\u003c/div>";
         const tx = [label(), sp.join(" · ")];
         if (unit === "year") {
             const g = new Map();
             ds.forEach(d => { const mk = d.k.slice(0, 7); if (!g.has(mk)) g.set(mk, []); g.get(mk).push(d); });
-            [...new Set([...g.keys(), ...[...monthStore.keys()].filter(mk => mk.slice(0, 4) === String(s.getFullYear()) && mmLine(mk))])].sort().forEach(mk => {
-                const arr = g.get(mk) || [], ts = arr.filter(d => d.t).slice(0, 6).map(d => d.t), more = arr.filter(d => d.t).length - ts.length, ml = mmLine(mk);
-                const line = (arr.length ? arr.length + "일" : "") + (ts.length ? " · " + ts.join(", ") + (more > 0 ? " 외 " + more + "개" : "") : "") + (ml ? " · 월간 메모: " + ml : "");
+            [...new Set([...g.keys(), ...[...monthStore.keys()].filter(mk => mk.slice(0, 4) === String(s.getFullYear()) && mmLine(mk)), ...wks.map(sk => sk.slice(0, 7))])].sort().forEach(mk => {
+                const arr = g.get(mk) || [], ts = arr.filter(d => d.t).slice(0, 6).map(d => d.t), more = arr.filter(d => d.t).length - ts.length, ml = mmLine(mk), wn = wks.filter(sk => sk.slice(0, 7) === mk).length;
+                const line = (arr.length ? arr.length + "일" : "") + (ts.length ? " · " + ts.join(", ") + (more > 0 ? " 외 " + more + "개" : "") : "") + (ml ? " · 월간 메모: " + ml : "") + (wn ? " · 주간 메모 " + wn + "개" : "");
                 h += '\u003cbutton type="button" class="smr" data-m="' + mk + '">\u003cb>' + (+mk.slice(5, 7)) + "월\u003c/b>" + escH(line) + "\u003c/button>";
                 tx.push((+mk.slice(5, 7)) + "월 " + line);
             });
@@ -2770,6 +3681,7 @@ function openSummary() {
         else {
             const ml = unit === "month" ? mmLine(K(s).slice(0, 7)) : "";
             if (ml) { h += '\u003cdiv class="smr">\u003cb>월간 메모\u003c/b>' + escH(ml) + "\u003c/div>"; tx.push("월간 메모 " + ml); }
+            wks.forEach(sk => { const line = wmLine(sk), wi = wkInfo(wkDateOf(sk)); h += '\u003cbutton type="button" class="smr" data-w="' + sk + '">\u003cb>' + wi.n + "주차\u003c/b>" + escH(line) + "\u003c/button>"; tx.push(wi.n + "주차 " + line); });
             ds.forEach(d => {
                 const dt = D(d.k), first = d.ls[0] ? cut(d.ls[0], 60) : "", more = d.ls.length > 1 ? " 외 " + (d.ls.length - 1) + "줄" : "";
                 const head = (dt.getMonth() + 1) + "." + p2(dt.getDate()) + " (" + wd(dt) + ")", body = (d.t ? d.t + (first ? " — " : "") : "") + first;
@@ -2777,7 +3689,7 @@ function openSummary() {
                 tx.push(head + " " + body + more);
             });
         }
-        if (!ds.length && !(unit !== "day" && h.indexOf("smr") >= 0)) h += '\u003cdiv class="sums">이 범위에는 메모가 없어요\u003c/div>';
+        if (!ds.length && h.indexOf("smr") \u003c 0) h += '\u003cdiv class="sums">이 범위에는 메모가 없어요\u003c/div>';
         sb.innerHTML = h;
         curText = tx.join(NL);
     };
@@ -2787,9 +3699,10 @@ function openSummary() {
     q("[data-sn]").addEventListener("click", () => { move(1); paint(); });
     q("[data-st]").addEventListener("click", () => { anchor = new Date(); paint(); });
     sb.addEventListener("click", e => {
-        const b = e.target.closest("[data-k],[data-m]");
+        const b = e.target.closest("[data-k],[data-m],[data-w]");
         if (!b) return;
-        if (b.dataset.k) gotoDate(b.dataset.k);
+        if (b.dataset.w) gotoWeek(b.dataset.w);
+        else if (b.dataset.k) gotoDate(b.dataset.k);
         else { anchor = new Date(+b.dataset.m.slice(0, 4), +b.dataset.m.slice(5, 7) - 1, 1); unit = "month"; paint(); }
     });
     q("[data-cp]").addEventListener("click", async () => { await copyText(curText); say("요약을 복사했어요", "ok"); });
@@ -2811,6 +3724,24 @@ const extrasHtml = () => {
         h += '\u003csection data-memo-always="1" data-memo-area="a" data-label="항상 메모">' + NL + (alwaysMemo.title ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(alwaysMemo.title) + "\u003c/div>" + NL : "") + body(alwaysMemo.body) + NL + "\u003c/section>" + NL;
     return h;
 };
+function importWeeks(ws, rep) {
+    const hb = h => { const d = document.createElement("div"); d.innerHTML = h; return !!(d.textContent.trim() || d.querySelector("img,audio,[data-record-widget],table")); };
+    ws.forEach(p => {
+        const sk = p.date.slice(2), cur = weekStore.get(sk) || { title: "", body: "" }, html = hb(p.html) ? p.html : "", nt = p.title ? clipTitleTo(p.title, WK_TITLE_UNITS) : "";
+        let title = cur.title || "", body = cur.body || "";
+        if (rep) { title = nt; body = html ? RICH_PREFIX + html : ""; }
+        else {
+            if (nt && !title) title = nt;
+            if (html) {
+                if (!body) body = RICH_PREFIX + html;
+                else { const c = body.startsWith(RICH_PREFIX) ? body.slice(RICH_PREFIX.length) : escH(body).replace(/\\r?\\n/g, "\u003cbr>"), ad = mergeAdd(body, html); if (ad) body = RICH_PREFIX + c + "\u003cbr>" + ad; }
+            }
+        }
+        if (title || body) weekStore.set(sk, { title, body }); else weekStore.delete(sk);
+    });
+    renderWeekMemos();
+    monthMemoBody.dispatchEvent(new Event("input", { bubbles: true })); // 자동 저장 / DB 동기화
+}
 const restoreExtras = list => {
     list.forEach(x => {
         if (x.kind === "month" && x.month.length === 7 && x.month[4] === "-") monthStore.set(x.month, { title: clipMonthTitle(x.title), body: RICH_PREFIX + x.html });
@@ -2822,14 +3753,15 @@ const restoreExtras = list => {
 // 열기(달력 형식 파일): 파일에 들어 있는 가장 빠른 달부터 보여 주고 ◀ ▶ 로 다른 달의 날짜도 골라 가져와요. [전체 복원]은 파일의 모든 날짜(+월간·항상 메모)를 제자리로
 function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
     const tgt = ta, cur = Math.max(0, EDS.indexOf(tgt)), esc = s => escH(s);
-    const extras = parts.extras || [];
+    const extras = parts.extras || [], wks = parts.weeks || [], dayless = !parts.length, wsel = new Set(wks.map(p => p.date.slice(2)));
     const byDate = new Map(parts.map(p => [p.date, p]));
     const months = [...new Set(parts.map(p => p.date.slice(0, 7)))].sort();
     const sel = new Set(parts.filter(p => p.date.slice(0, 7) === months[0]).map(p => p.date));
     show("\u003ch3>열기: " + esc(fname) + "\u003c/h3>" +
-        '\u003cfieldset>\u003clegend>복원\u003c/legend>\u003clabel class="blk">\u003cinput type="checkbox" data-rs' + (parts.backup ? " checked" : "") + ">전체 복원 (파일의 모든 날짜" + (extras.length ? "·월간 메모·항상 메모" : "") + "를 제자리에 · 백업 시점 내용으로 바꿔요)\u003c/label>" +
-        '\u003cp class="hint" data-rsh hidden>파일에 있는 날짜 ' + parts.length + "일" + (extras.length ? " · 월간/항상 메모 " + extras.length + "개" : "") + "는 파일 내용으로 바뀌고, 파일에 없는 날짜는 그대로 둬요.\u003c/p>\u003c/fieldset>" +
+        '\u003cfieldset>\u003clegend>복원\u003c/legend>\u003clabel class="blk">\u003cinput type="checkbox" data-rs' + (parts.backup ? " checked" : "") + ">전체 복원 (파일의 모든 날짜" + (extras.length ? "·월간 메모·항상 메모" : "") + (wks.length ? "·주간 메모" : "") + "를 제자리에 · 백업 시점 내용으로 바꿔요)\u003c/label>" +
+        '\u003cp class="hint" data-rsh hidden>파일에 있는 날짜 ' + parts.length + "일" + (extras.length ? " · 월간/항상 메모 " + extras.length + "개" : "") + (wks.length ? " · 주간 메모 " + wks.length + "개" : "") + "는 파일 내용으로 바뀌고, 파일에 없는 날짜는 그대로 둬요.\u003c/p>\u003c/fieldset>" +
         "\u003cfieldset data-pkfs>\u003clegend>파일에서 가져올 날짜 (◀ ▶ 로 다른 달도 고를 수 있어요)\u003c/legend>\u003cdiv data-pk>\u003c/div>\u003c/fieldset>" +
+        (wks.length ? '\u003cfieldset data-wkfs>\u003clegend>파일에서 가져올 주간 메모 (저장된 주 그대로 들어가요)\u003c/legend>\u003cdiv data-wpk>\u003c/div>\u003c/fieldset>' : "") +
         "\u003cfieldset data-dstfs>\u003clegend>넣을 위치\u003c/legend>" +
         '\u003clabel class="blk">\u003cinput type="radio" name="fdDst" value="own" checked>' + esc(ownLabel) + "\u003c/label>" +
         '\u003clabel class="blk">\u003cinput type="radio" name="fdDst" value="cur">커서가 있는 [' + (AREA_NM[cur] || "메모") + '] 영역으로 (고른 날짜를 모두 여기에)\u003c/label>\u003clabel class="blk" data-hdl>\u003cinput type="checkbox" data-hd checked>날짜·제목 줄도 함께 붙이기\u003c/label>\u003c/fieldset>' +
@@ -2841,18 +3773,21 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
     const sels = () => full() ? parts : parts.filter(p => sel.has(p.date));
     const refresh = () => {
         const f = full(), s = sels();
-        q("[data-pkfs]").hidden = f;
-        q("[data-dstfs]").hidden = f;
+        q("[data-pkfs]").hidden = f || dayless;
+        q("[data-dstfs]").hidden = f || dayless;
+        const wfs = q("[data-wkfs]");
+        if (wfs) wfs.hidden = f;
         q("[data-rsh]").hidden = !f;
         const eds = own() ? s.map(p => p.i >= 0 ? EDS[p.i] : { value: p.exists ? "x" : "" }) : (s.length ? [tgt] : []);
         const hdl = q("[data-hdl]");
         if (hdl) hdl.style.display = own() ? "none" : "";
-        q("[data-ex]").hidden = f ? false : !eds.some(e => e.value !== "");
+        q("[data-ex]").hidden = f ? false : !(eds.some(e => e.value !== "") || [...wsel].some(k => wkHas(k)));
         if (f) qa('[name="fdEx"]').forEach(r => { r.checked = r.value === "rep"; r.disabled = true; });
         else qa('[name="fdEx"]').forEach(r => { r.disabled = false; });
-        okB.disabled = !s.length;
+        okB.disabled = !s.length && !(wks.length && (f || wsel.size));
     };
-    q("[data-pk]").appendChild(calPicker(months, k => byDate.has(k), sel, months[0], refresh));
+    if (!dayless) q("[data-pk]").appendChild(calPicker(months, k => byDate.has(k), sel, months[0], refresh));
+    if (wks.length) q("[data-wpk]").appendChild(wkPicker(wks.map(p => ({ k: p.date.slice(2), label: wkLbl(p.date.slice(2)), snip: ((p.title ? p.title + " — " : "") + (textLines(p.html)[0] || "")).slice(0, 40) })), wsel, refresh));
     qa('[name="fdDst"]').forEach(r => r.addEventListener("change", refresh));
     rs.addEventListener("change", () => { okB.dataset.sure = ""; okB.textContent = "열기"; refresh(); });
     refresh();
@@ -2861,11 +3796,13 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
         if (tgt.disabled) { say("지금은 열 수 없어요. 잠시 후 다시 시도해 주세요", "err"); return; }
         if (full() && !okB.dataset.sure) { okB.dataset.sure = "1"; okB.textContent = "정말 복원할까요? 한 번 더 누르세요"; return; }
         const s = sels(), rep = (qa('[name="fdEx"]').find(r => r.checked) || {}).value === "rep";
-        const what = s.length === 1 ? lblK(s[0].date) : s.length + "일";
+        const ws = full() ? wks : wks.filter(p => wsel.has(p.date.slice(2)));
+        const what = [s.length ? (s.length === 1 ? lblK(s[0].date) : s.length + "일") : "", ws.length ? "주간 메모 " + ws.length + "개" : ""].filter(Boolean).join(" + ");
         if (own()) {
             syncStore();
             s.forEach(p => { if (onOwnImport) onOwnImport(p, rep); else put(EDS[p.i], p.html, rep); });
             if (onOwnDone) onOwnDone(s, rep);
+            if (ws.length) { syncStore(); importWeeks(ws, rep); }
             if (full() && extras.length) restoreExtras(extras);
             close();
             say((full() ? "전체 복원했어요: " : "열었어요: ") + fname + " → " + what + (full() && extras.length ? " + 월간/항상 메모 " + extras.length + "개" : ""), "ok");
@@ -2873,7 +3810,8 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
         else {
             const hd = q("[data-hd]"), withHd = !!(hd && hd.checked);
             const head = p => { if (!withHd || !(p.date || p.title)) return ""; const l = p.label || p.date || ""; return '\u003cdiv style="font-weight:700">' + esc(l + (p.title ? (l ? " · " : "") + p.title : "")) + "\u003c/div>"; };
-            put(tgt, s.map(p => head(p) + p.html).join("\u003cbr>"), rep);
+            if (s.length) put(tgt, s.map(p => head(p) + p.html).join("\u003cbr>"), rep);
+            if (ws.length) { syncStore(); importWeeks(ws, rep); }
             close();
             say("열었어요: " + fname + " → " + (AREA_NM[cur] || "커서가 있는") + " 영역 (" + what + ")", "ok");
         }
@@ -2906,6 +3844,13 @@ const calLocal = (query, scope) => {
         add({ kind: "title", k, label: "달력 · " + dLab(k) + " · 제목" }, textHits(titles.get(k) || "", query));
         add({ kind: "body", k, label: "달력 · " + dLab(k) + " · 본문" }, calHits(htmlOf(k), query));
     };
+    const addWeek = sk => {
+        const v = weekStore.get(sk);
+        if (!v || !(v.title || v.body)) return;
+        const lab = "달력 · " + wkLbl(sk) + " 주간 메모";
+        add({ kind: "wtitle", wk: sk, label: lab + " · 제목" }, textHits(v.title || "", query));
+        add({ kind: "wbody", wk: sk, label: lab + " · 본문" }, calHits(wkBodyHtml(v), query));
+    };
     const addMonth = mk => {
         const v = monthStore.get(mk);
         if (!v) return;
@@ -2924,10 +3869,19 @@ const calLocal = (query, scope) => {
         const mk = monthKey();
         allKeys.filter(k => k.slice(0, 7) === mk).forEach(addDate);
         addMonth(mk);
+        wkListKeys().filter(sk => sk.slice(0, 7) === mk).forEach(addWeek);
+    }
+    else if (scope === "week") {
+        const k0 = curDateKey(), sk = calView === "week" && wkSun ? wkKeyOf(wkSun) : (k0 ? wkKeyOf(wkSundayOf(+k0.slice(0, 4), +k0.slice(5, 7) - 1, +k0.slice(8, 10))) : "");
+        if (!sk) { toast("현재 주가 없어요. 날짜 칸에 커서를 두거나 주 화면에서 찾아 주세요"); return out; }
+        const s0 = wkDateOf(sk);
+        for (let n = 0; n \u003c 7; n++) { const k = wkKeyOf(wkAddDays(s0, n)); if (hasK(k)) addDate(k); }
+        addWeek(sk);
     }
     else {
         allKeys.forEach(addDate);
         [...monthStore.keys()].sort().forEach(addMonth);
+        wkListKeys().forEach(addWeek);
         const b = alwaysMemo.body || "";
         add({ kind: "atitle", label: "달력 · 항상 메모 · 제목" }, textHits(alwaysMemo.title || "", query));
         add({ kind: "abody", label: "달력 · 항상 메모 · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
@@ -2936,6 +3890,17 @@ const calLocal = (query, scope) => {
 };
 const calOpenLocal = (r, query) => {
     syncStore();
+    if (r.wk) {
+        if (calView !== "week") setCalView("week");
+        if (wkZoomI >= 0) setWkZoom(-1, true);
+        calWeekSet(wkDateOf(r.wk));
+        const pn = WKP[1];
+        if (r.kind === "wtitle") { try { pn.title.focus(); pn.title.setSelectionRange(r.at, r.at + query.length); } catch (e) { } }
+        else { ta = pn.body; try { pn.body.focus({ preventScroll: true }); } catch (e) { } pn.body.scrollIntoView({ block: "center" }); if (window.NEWMM_FIND_API) window.NEWMM_FIND_API.showNth(query, r.n); }
+        return;
+    }
+    if (calView === "week")
+        setCalView("day");
     const mk = r.mk || (r.k ? r.k.slice(0, 7) : "");
     if (mk) { const y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (calY !== y || calM !== m) { calY = y; calM = m; renderCal(); } }
     const jump = ed => { ta = ed; try { ed.focus({ preventScroll: true }); } catch (e) { } ed.scrollIntoView({ block: "center" }); if (window.NEWMM_FIND_API) window.NEWMM_FIND_API.showNth(query, r.n); };
@@ -2958,13 +3923,13 @@ const calFind = {
     scopes: () => {
         const l = [];
         if (calBridge()) l.push({ v: "all", t: "전체" }, { v: "memo", t: "메모장 전체" });
-        l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "day", t: "현재 일" }, { v: "area", t: "현재 영역" });
+        l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "week", t: "현재 주" }, { v: "day", t: "현재 일" }, { v: "area", t: "현재 영역" });
         return l;
     },
     runLocal: (query, scope) => calLocal(query, scope),
     run: async (query, scope) => {
         const out = [];
-        if (scope === "all" || scope === "cal" || scope === "month" || scope === "day") out.push(...calLocal(query, scope === "all" ? "cal" : scope));
+        if (scope === "all" || scope === "cal" || scope === "month" || scope === "week" || scope === "day") out.push(...calLocal(query, scope === "all" ? "cal" : scope));
         if (scope === "all" || scope === "memo") {
             const b = calBridge();
             if (b) { const w = await b.__NEWMM_ENSURE__("memo"); if (w && w.NEWMM_FINDX) out.push(...w.NEWMM_FINDX.runLocal(query, "memo")); }
@@ -2998,29 +3963,35 @@ window.NEWMM_FINDX = calFind;
     const SAVE_ADAPTER = {
         has: hasK,
         label: lblK,
-        summary: ps => ps.length === 1 ? lblK(ps[0]) : ps.length + "일 (" + ps[0] + " ~ " + ps[ps.length - 1] + ")",
+        summary: ps => { const w = ps.filter(isWk), d = ps.filter(k => !isWk(k)), a = []; if (d.length) a.push(d.length === 1 ? lblK(d[0]) : d.length + "일 (" + d[0] + " ~ " + d[d.length - 1] + ")"); if (w.length) a.push("주간 메모 " + w.length + "개"); return a.join(" + "); },
         empty: () => { const m = "저장할 메모가 없어요"; say(m, "err"); toast(m); },
         openDialog: () => { // 달력 모양(7x6)으로 날짜를 고르고, ◀ ▶ 로 메모가 있는 다른 달도 골라 한 파일로 저장해요. [전체 백업]은 모든 달·월간 메모·항상 메모를 한 파일로
             syncStore();
             const months = calMonthsWithMemo();
-            if (!months.length) { SAVE_ADAPTER.empty(); return; }
+            if (!months.length && !wkListKeys().length) { SAVE_ADAPTER.empty(); return; }
             const sel = new Set(), ck = (ta && ta.dataset && ta.dataset.date) || "";
             if (ck && hasK(ck)) sel.add(ck);
             else { const n = new Date(calY, calM + 1, 0).getDate(); for (let d = 1; d \u003c= n; d++) { const k = dkey(calY, calM, d); if (hasK(k)) sel.add(k); } }
             show('\u003ch3>저장\u003c/h3>\u003cfieldset>\u003clegend>저장할 날짜 (◀ ▶ 로 다른 달도 고를 수 있어요)\u003c/legend>\u003clabel class="blk">\u003cinput type="checkbox" data-bk>전체 백업 (모든 달의 메모 + 월간 메모 + 항상 메모를 한 파일로 · 열기에서 전체 복원)\u003c/label>\u003cdiv data-pk>\u003c/div>\u003c/fieldset>' +
+                '\u003cfieldset data-wkfs>\u003clegend>저장할 주간 메모\u003c/legend>\u003cdiv data-wpk>\u003c/div>\u003c/fieldset>' +
                 '\u003cfieldset>\u003clegend>파일 형식\u003c/legend>\u003clabel>\u003cinput type="radio" name="fdFmt" value="html" checked>HTML (.html)\u003c/label>\u003clabel>\u003cinput type="radio" name="fdFmt" value="txt">텍스트 (.txt)\u003c/label>\u003c/fieldset>' +
                 '\u003cfieldset>\u003clegend>파일 이름\u003c/legend>\u003cdiv class="nm">\u003cinput type="text" data-nm maxlength="120" autocomplete="off" spellcheck="false" aria-label="파일 이름">\u003cspan data-ext>.html\u003c/span>\u003c/div>\u003cp class="hint">[저장]을 누르면 저장 위치만 정하면 바로 저장돼요 (브라우저에 따라 바로 다운로드될 수도 있어요)\u003c/p>\u003c/fieldset>' +
                 '\u003cdiv class="acts">\u003cbutton type="button" data-x>취소\u003c/button>\u003cbutton type="button" class="ok" data-ok>저장\u003c/button>\u003c/div>');
             const nm = q("[data-nm]"), ext = q("[data-ext]"), okB = q("[data-ok]"), bk = q("[data-bk]");
             const fmt = () => (qa('[name="fdFmt"]').find(r => r.checked) || {}).value || "html";
-            const sync = () => { okB.disabled = !bk.checked && !sel.size; };
+            const wsel = new Set(), wkeys = wkListKeys();
+            const sync = () => { okB.disabled = !bk.checked && !sel.size && !wsel.size; };
+            if (calView === "week" && wkSun && wkHas(wkKeyOf(wkSun))) { wsel.add(wkKeyOf(wkSun)); if (!(ck && hasK(ck))) sel.clear(); }
             const pk = calPicker(months, hasK, sel, calY + "-" + p2(calM + 1), sync);
             q("[data-pk]").appendChild(pk);
+            q("[data-wkfs]").hidden = !wkeys.length;
+            if (wkeys.length) q("[data-wpk]").appendChild(wkPicker(wkeys.map(k => ({ k, label: wkLbl(k), snip: wkSnip(k) })), wsel, sync));
             sync();
             nm.value = "메모_" + stamp();
             bk.addEventListener("change", () => {
                 const on = bk.checked;
                 pk.hidden = on;
+                q("[data-wkfs]").hidden = on || !wkeys.length;
                 qa('[name="fdFmt"]').forEach(r => { r.disabled = on && r.value !== "html"; if (on) r.checked = r.value === "html"; });
                 ext.textContent = "." + fmt();
                 nm.value = (on ? "달력메모_전체백업_" : "메모_") + stamp();
@@ -3030,12 +4001,12 @@ window.NEWMM_FINDX = calFind;
             q("[data-x]").addEventListener("click", close);
             okB.addEventListener("click", async () => {
                 if (bk.checked) {
-                    const all = [...new Set([...store.keys(), ...titles.keys()])].filter(hasK).sort();
+                    const all = [...new Set([...store.keys(), ...titles.keys()])].filter(hasK).sort().concat(wkListKeys().map(k => "w:" + k));
                     backupMode = true;
                     try { await doSave(all, "html", nm.value, true); } finally { backupMode = false; }
                     return;
                 }
-                doSave([...sel].sort(), fmt(), nm.value);
+                doSave([...sel].sort().concat([...wsel].sort().map(k => "w:" + k)), fmt(), nm.value);
             });
             nm.focus();
             nm.select();
@@ -3046,10 +4017,10 @@ window.NEWMM_FINDX = calFind;
             '[data-att]{display:inline-block;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:999px;cursor:pointer}\\n' +
             'section[data-memo-area]{margin:0 0 24px}body.multi section[data-memo-area]::before{content:attr(data-label);display:block;font:700 12px sans-serif;color:#868e96;margin:0 0 6px;padding-bottom:3px;border-bottom:1px solid #d9d5cb}\\n' +
             '\u003c/style>\\n\u003c/head>\\n\u003cbody' + (multi ? ' class="multi"' : '') + '>\\n' +
-            parts.map(k => { const y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10), tt = titles.get(k) || ""; return '\u003csection data-memo-date="' + k + '" data-memo-area="' + (new Date(y, m - 1, 1).getDay() + d) + '" data-label="' + lblK(k) + '">\\n' + (tt ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(tt) + "\u003c/div>\\n" : "") + htmlOf(k) + "\\n\u003c/section>"; }).join("\\n") + tail,
+            parts.map(k => { if (isWk(k)) { const wt = titleOf(k); return '\u003csection data-memo-week="' + k.slice(2) + '" data-memo-area="w" data-label="' + wkLbl(k.slice(2)) + ' 주간 메모">\\n' + (wt ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(wt) + "\u003c/div>\\n" : "") + htmlOf(k) + "\\n\u003c/section>"; } const y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10), tt = titles.get(k) || ""; return '\u003csection data-memo-date="' + k + '" data-memo-area="' + (new Date(y, m - 1, 1).getDay() + d) + '" data-label="' + lblK(k) + '">\\n' + (tt ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(tt) + "\u003c/div>\\n" : "") + htmlOf(k) + "\\n\u003c/section>"; }).join("\\n") + tail,
         buildText: parts => {
-            const tx = k => { const i = dIdx(k), t = titles.get(k) || ""; return (t ? t + "\\n" : "") + (i >= 0 ? EDS[i].innerText : htmlToText(htmlOf(k))).replace(/\\u00a0/g, " ").replace(/\\u200b/g, ""); };
-            return "\\ufeff" + (parts.length > 1 ? parts.map(k => "=====[" + k + "]=====\\n" + tx(k).replace(/\\s+$/, "")).join("\\n\\n") + "\\n" : tx(parts[0]));
+            const tx = k => { const i = isWk(k) ? -1 : dIdx(k), t = titleOf(k); return (t ? t + "\\n" : "") + (i >= 0 ? EDS[i].innerText : htmlToText(htmlOf(k))).replace(/\\u00a0/g, " ").replace(/\\u200b/g, ""); };
+            return "\\ufeff" + (parts.length > 1 || isWk(parts[0]) ? parts.map(k => "=====[" + k + "]=====\\n" + tx(k).replace(/\\s+$/, "")).join("\\n\\n") + "\\n" : tx(parts[0]));
         }
     };
     const baseBuildHtml = SAVE_ADAPTER.buildHtml;
@@ -3075,6 +4046,14 @@ window.NEWMM_FINDX = calFind;
                     lastExtras.push({ kind: section.hasAttribute("data-memo-month") ? "month" : "always", month: section.getAttribute("data-memo-month") || "", title: tt, html: ta.sanitize(section.innerHTML) });
                     return null;
                 }
+                if (section.hasAttribute("data-memo-week")) { // 주간 메모 구역
+                    const wk = section.getAttribute("data-memo-week") || "", we = section.querySelector("[data-memo-title]"), wt = we ? clipTitle(we.textContent.trim()) : "";
+                    if (we)
+                        we.remove();
+                    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(wk))
+                        return null;
+                    return { i: -1, date: "w:" + wk, label: section.getAttribute("data-label") || wk, html: ta.sanitize(section.innerHTML), title: wt };
+                }
                 const date = section.getAttribute("data-memo-date");
                 const titleEl = section.querySelector("[data-memo-title]");
                 const title = titleEl ? clipTitle(titleEl.textContent.trim()) : "";
@@ -3084,8 +4063,8 @@ window.NEWMM_FINDX = calFind;
                 return { i: dk ? dIdx(dk) : -1, date: dk, label: section.getAttribute("data-label") || dk, html: ta.sanitize(section.innerHTML), title };
             },
             fromTextSection: (label, body) => ({
-                i: dIdx(label),
-                date: /^\\d{4}-\\d{2}-\\d{2}$/.test(label) ? label : "",
+                i: /^w:/.test(label) ? -1 : dIdx(label),
+                date: /^(w:)?\\d{4}-\\d{2}-\\d{2}$/.test(label) ? label : "",
                 label,
                 html: escH(body.replace(/^\\r?\\n/, "").replace(/\\s+$/, "")).replace(/\\r?\\n/g, "\\u003cbr\\u003e")
             }),
@@ -3099,6 +4078,14 @@ window.NEWMM_FINDX = calFind;
     /* NEWMM_SHARED_CODE:fileOpenDialog */
     const headHtml = t => '\u003cdiv style="font-weight:700">' + escH(t) + "\u003c/div>";
     function openOpen(fname, parts) {
+        const wparts = parts.filter(p => isWk(p.date || ""));
+        if (wparts.length) { // 주간 메모 구역은 따로 떼어 열기 창의 [주간 메모] 목록으로 보여줘요
+            const dp = parts.filter(p => !isWk(p.date || ""));
+            dp.backup = parts.backup;
+            dp.extras = parts.extras;
+            dp.weeks = wparts;
+            parts = dp;
+        }
         parts.forEach(p => { if (p.i \u003c 0 && p.date) p.exists = !!(store.get(p.date) || titles.get(p.date)); });
         let moved = 0, firstDate = "";
         return (parts.every(p => p.date) ? calOpenDialog : openOpenShared)(fname, parts, "저장된 날짜 그대로 (다른 달 날짜도 그 날짜에 저장)", (p, rep) => {
@@ -3191,6 +4178,10 @@ document.addEventListener("keydown", e => {
     }
     if (alwaysZoom) {
         setAlwaysZoom(false);
+        return;
+    }
+    if (wkZoomI >= 0) {
+        setWkZoom(-1);
         return;
     }
     if (pane.classList.contains("max"))
