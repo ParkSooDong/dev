@@ -42,6 +42,9 @@ button{font:inherit}
 .inrow button{flex:none;font-size:13px;font-weight:600;padding:2px 14px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;white-space:nowrap}
 .inrow button:disabled{opacity:.35;cursor:default}
 /* 메모 칸(iframe): 남은 높이를 쓰되 최소 높이를 보장해요. 모자라면 페이지가 스크롤돼요 */
+/* 중간 확대: 바코드 3개 행을 하나의 스크롤바로 묶어 가운데 행만 보이게 하고, 메모장을 그만큼 위로 끌어올려요 */
+#gwrap{min-width:0}
+body.bc-mid #gwrap{overflow-y:scroll;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;border-radius:10px}
 #mslot{position:relative;flex:1 1 0;min-height:360px}
 #stage{position:absolute;inset:0;isolation:isolate}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;visibility:hidden;z-index:0}
@@ -112,7 +115,7 @@ button{font:inherit}
 <label>모드<select id="m"><option value="light">라이트</option><option value="dark">다크</option></select></label>
 <label>저장 형식<select id="f"><option value="png">PNG</option><option value="svg">SVG</option></select></label>
 </div>
-<div class="grid" id="g"></div>
+<div id="gwrap"><div class="grid" id="g"></div></div>
 <div id="mslot"><div id="stage"></div></div>
 </main></div>
 <script>/* ===== 통합 공통 설정 ===== */
@@ -12784,6 +12787,27 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         memoHeader.style.minHeight = Math.ceil(calHeader.getBoundingClientRect().height) + "px";
     }
     window.addEventListener("resize", syncHeaderHeight, { passive: true });
+    /* 메모 화면(iframe) 안에서 실행되는 [중간 확대] 버튼 동작: 부모 페이지(바코드 3×3)가 가운데 행만 보이게 줄여요 */
+    const BC_MID_CODE = `
+const exMid = document.getElementById("exMid");
+let midOn = false;
+const midLabel = () => {
+    exMid.textContent = midOn ? "✕ 축소" : "↕ 중간 확대";
+    exMid.setAttribute("aria-label", midOn ? "중간 확대 닫기" : "중간 확대");
+    exMid.setAttribute("aria-pressed", String(midOn));
+};
+{
+    const st = document.createElement("style");
+    st.textContent = ".pane.max #exMid { display: none; }";
+    document.head.appendChild(st);
+}
+exMid.addEventListener("click", () => {
+    midOn = !midOn;
+    midLabel();
+    try { if (window.parent && window.parent.__BC_MID__) window.parent.__BC_MID__(midOn); } catch (error) { }
+});
+window.__BC_MIDSYNC__ = on => { midOn = !!on; midLabel(); };
+`;
     function composeApp(name, options = null) {
         let html = APPS[name];
         // 두 화면이 같이 쓰는 툴바·팝업 HTML을 원래 자리에 삽입하고, 화면마다 다른 부분은 슬롯으로 채웁니다.
@@ -12902,6 +12926,10 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         /* barcode: 메모를 확대하면 부모 페이지가 iframe 칸을 화면 전체로 넓혀요 */
         frame.srcdoc = composeApp(name).replace('document.body.classList.toggle("has-max", on);', function (m) {
             return m + ' try { if (window.parent && window.parent.__BC_MAX__) window.parent.__BC_MAX__(on); } catch (error) { }';
+        }).replace('<button class="expand" id="ex"', function (m) {
+            return '<button class="expand" id="exMid" type="button" title="중간 확대: 바코드는 가운데 행만 보이게(위·아래 행은 스크롤) 하고 메모장을 위로 끌어올려 한 화면에서 넓게 써요 (닫기: ✕ 축소)" aria-label="중간 확대" aria-pressed="false">↕ 중간 확대</button>' + m;
+        }).replace('ex.addEventListener("click", () => setMax(!pane.classList.contains("max")));', function (m) {
+            return m + BC_MID_CODE;
         });
         frames[name] = frame;
         stage.appendChild(frame);
@@ -13161,14 +13189,45 @@ window.__BC_RESET__=function(){
   cells[3].inp.value=$("w").value;
   applyYear();drawAll();saveState();
   $("mslot").classList.remove("max");document.body.classList.remove("has-max");
+  if(window.__BC_MID__){document.body.classList.remove("bc-mid");$("gwrap").style.height="";window.__BC_FIT__();document.querySelectorAll("#stage iframe").forEach(f=>{try{if(f.contentWindow.__BC_MIDSYNC__)f.contentWindow.__BC_MIDSYNC__(false)}catch(e){}})}
 };
 /* 메모(iframe)가 알려 준 만큼만 메모 칸 최소 높이를 늘려요 (기본 최소 높이보다 모자랄 때만) */
+let lastFit=0;
+/* 중간 확대 중에는 메모 칸이 화면 아래까지 남는 높이를 모두 쓰도록 최소 높이를 늘려요 */
+const midAvail=()=>{const r=$("mslot").getBoundingClientRect();return Math.floor(window.innerHeight-(r.top+window.scrollY)-(parseFloat(getComputedStyle(document.body).paddingBottom)||12))};
 window.__BC_FIT__=function(px){
   const s=$("mslot");if(s.classList.contains("max"))return;
+  if(px!=null)lastFit=px;
   s.style.minHeight="";const base=parseFloat(getComputedStyle(s).minHeight)||360;
-  if(px>base)s.style.minHeight=px+"px";
+  let h=lastFit>base?lastFit:base;
+  if(document.body.classList.contains("bc-mid")){const a=midAvail();if(a>h)h=a}
+  if(h>base)s.style.minHeight=h+"px";
 };
-window.__BC_MAX__=function(on){$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on)};
+/* 중간 확대: 바코드 3개 행 중 가운데(2번째) 행만 보이게 하나의 스크롤바로 묶고, 메모장을 위로 끌어올려요. 닫으면 처음 화면과 같아요 */
+const gw=$("gwrap");let midScrolled=false;
+const midRow=()=>{const g=$("g"),k=g.children;if(k.length<6)return null;const gr=g.getBoundingClientRect();let t=1e9,b=0;
+  for(let i=3;i<6;i++){const r=k[i].getBoundingClientRect();t=Math.min(t,r.top-gr.top);b=Math.max(b,r.bottom-gr.top)}
+  return {t:t,h:b-t}};
+const midFit=()=>{
+  if(!document.body.classList.contains("bc-mid")){gw.style.height="";midScrolled=false;gw.scrollTop=0;window.__BC_FIT__();return}
+  const m=midRow();if(!m)return;
+  gw.style.height=Math.ceil(m.h)+"px";
+  if(!midScrolled)gw.scrollTop=Math.round(m.t);
+  window.__BC_FIT__();
+};
+const midSyncFrames=on=>{document.querySelectorAll("#stage iframe").forEach(f=>{try{if(f.contentWindow.__BC_MIDSYNC__)f.contentWindow.__BC_MIDSYNC__(on)}catch(e){}})};
+const midOff=()=>{if(!document.body.classList.contains("bc-mid"))return;document.body.classList.remove("bc-mid");midFit();midSyncFrames(false)};
+gw.addEventListener("scroll",()=>{if(!document.body.classList.contains("bc-mid"))return;const m=midRow();midScrolled=!!m&&Math.abs(gw.scrollTop-m.t)>3});
+if(window.ResizeObserver)new ResizeObserver(()=>{if(document.body.classList.contains("bc-mid"))midFit()}).observe($("g"));
+window.addEventListener("resize",()=>{if(document.body.classList.contains("bc-mid"))midFit()});
+window.__BC_MID__=function(on){
+  if(on&&$("mslot").classList.contains("max"))return;
+  midScrolled=false;
+  document.body.classList.toggle("bc-mid",!!on);
+  midFit();
+  if(on)window.scrollTo(0,0);
+};
+window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",!!on);document.body.classList.toggle("has-max",!!on)};
 })();
 </script>
 <script>
