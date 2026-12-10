@@ -28,7 +28,15 @@ select option{color:#111}
 .cell{border:1.5px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--card)}
 .view{background:#fff;border-radius:8px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px 3px;overflow:hidden;width:100%}
 .view svg{display:block;width:100%;height:clamp(40px,min(12vw,8.5vh),110px)}
-.view[data-k=qr] svg{width:auto;max-width:100%;aspect-ratio:1;height:clamp(70px,min(24vw,17vh),200px)}
+.view[data-k=qr] svg{width:auto;max-width:100%;aspect-ratio:1} /* 높이는 바코드와 같게 */
+/* 좁은 화면: QR 글자를 오른쪽에 두고, QR은 바코드의 막대+글자 높이만큼 키워요 (행 높이는 바코드와 같아요) */
+@media (max-width:700px){
+  .view .txt{line-height:13px}
+  .view[data-k=qr]{flex-direction:row;gap:4px}
+  .view[data-k=qr] svg{flex:none;height:calc(clamp(40px,min(12vw,8.5vh),110px) + 16px);max-width:calc(100% - 28px)}
+  .view[data-k=qr] .txt{flex:0 1 auto;min-width:0;margin:0;text-align:left}
+}
+@media (max-width:480px){.view[data-k=qr] .txt.guide{display:none}}
 .txt{color:#111;font:clamp(10px,1.6vw,18px) ui-monospace,Menlo,monospace;margin-top:3px;word-break:break-all;text-align:center}
 .empty,.err{font-size:14px;color:var(--mute);text-align:center}
 .err{color:var(--err)}
@@ -13135,7 +13143,7 @@ function draw(i){
     const sv=view.querySelector("svg");sv.removeAttribute("width");sv.removeAttribute("height");
     view.dataset.k=kind;
     if(kind!=="qr")sv.setAttribute("preserveAspectRatio","none");
-    const t=document.createElement("div");t.className="txt";t.textContent=v;t.style.color=THEME[$("m").value].fg;if(guide)t.style.opacity=".45";view.append(t);bl.disabled=false}
+    const t=document.createElement("div");t.className="txt";t.textContent=v;t.style.color=THEME[$("m").value].fg;if(guide){t.style.opacity=".45";t.classList.add("guide")}view.append(t);bl.disabled=false}
   catch(e){d.className="err";d.textContent=e.message;view.append(d)}
 }
 const drawAll=()=>cells.forEach((_,i)=>draw(i));
