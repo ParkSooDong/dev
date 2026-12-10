@@ -2719,8 +2719,19 @@ document.getElementById("resetAll").addEventListener("click", () => {
   box-shadow: 0 10px 40px rgba(0,0,0,.35);
   font-size: 14px;
 }
-.pkbox.s-year {
-  width: min(760px,100%);
+.pkbox.s-year .pkbd {
+  display: flex;
+  flex-direction: column;
+}
+.pkbox.s-year .pkyears {
+  flex: 1;
+  grid-template-columns: repeat(5,1fr);
+  grid-auto-rows: minmax(32px,1fr);
+}
+.pkyr:disabled,
+.pkb:disabled {
+  opacity: .3;
+  cursor: default;
 }
 .pkbox.s-month {
   width: min(520px,100%);
@@ -2845,6 +2856,25 @@ document.getElementById("resetAll").addEventListener("click", () => {
   line-height: 1.75;
   grid-auto-rows: 19px;
   text-align: center;
+}
+div.pkmon {
+  cursor: default;
+}
+div.pkmon:not(.now):hover {
+  border-color: var(--line);
+}
+.pkmg .pkdd {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  padding: 0;
+  cursor: pointer;
+}
+.pkmg .pkdd:hover,
+.pkmg .pksel {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .pkmg i {
   font-style: normal;
@@ -5026,7 +5056,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     const openBtn = document.getElementById("calPick");
     if (!openBtn)
         return;
-    const PAST = 70, FUTURE = 30;
+    const MINY = 1000, MAXY = 9999; // 직접 입력과 같은 4자리 연도 전체
     const MQS = window.matchMedia ? [matchMedia("(max-width:720px)"), matchMedia("(pointer:coarse) and (max-height:480px)")] : [];
     const compact = () => MQS.some(q => q.matches); // 폭이 좁거나(모바일) 가로로 누운 휴대폰이면 연간 달력(나) 대신 1월~12월 버튼
     let bg = null, box = null, S = null; // S = { scr: "year"|"ym"|"month", y, m(0~11), back, sel: [연, 월0, 일] | null }
@@ -5052,7 +5082,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             y = t.getFullYear();
             m = t.getMonth();
         }
-        return { scr: "month", y, m, back: null, sel };
+        return { scr: compact() ? "month" : "ym", y, m, back: null, sel }; // 넓은 화면은 1년 달력부터
     }
     function build() {
         bg = el("div", "pkbg");
@@ -5072,8 +5102,11 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             e.stopImmediatePropagation(); // 달력의 Esc(확대 해제)가 같이 실행되지 않게
             close(true);
         }, true);
-        const onMq = () => { if (!bg.hidden)
-            render(); };
+        const onMq = () => { if (!bg.hidden) {
+            S.scr = compact() ? "month" : "ym";
+            S.back = null;
+            render();
+        } };
         MQS.forEach(q => { if (q.addEventListener)
             q.addEventListener("change", onMq);
         else if (q.addListener)
@@ -5102,6 +5135,10 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     }
     function go(scr, viaTitle) {
         S.back = viaTitle ? S.scr : null;
+        if (scr === "year") { // 연도 화면은 직전 달력과 같은 크기
+            S.h = box.offsetHeight;
+            S.pg = 0;
+        }
         S.scr = scr;
         render();
     }
@@ -5149,7 +5186,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     }
     function stepYear(dy) {
         const ny = S.y + dy;
-        if (ny \u003c now0.getFullYear() - PAST || ny > now0.getFullYear() + FUTURE)
+        if (MINY > ny || ny > MAXY)
             return;
         S.y = ny;
         render();
@@ -5157,27 +5194,32 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     function stepMonth(dm) {
         const t = new Date(S.y, S.m + dm, 1);
         const ny = t.getFullYear();
-        if (ny \u003c now0.getFullYear() - PAST || ny > now0.getFullYear() + FUTURE)
+        if (MINY > ny || ny > MAXY)
             return;
         S.y = ny;
         S.m = t.getMonth();
         render();
     }
     // ----- 가: 연도 선택 -----
-    function renderYear() {
-        head([el("span", "", "연도 선택")]);
-        const bd = el("div", "pkbd"), g = el("div", "pkyears"), T = now0.getFullYear();
-        for (let yr = T - PAST; yr \u003c= T + FUTURE; yr++) {
+    function renderYear() { // 25칸(5x5), 첫 화면은 올해가 한가운데. ◀ ▶ 로 25년씩 이동
+        const T = now0.getFullYear(), first = T - 12 + S.pg * 25, last = first + 24, min = MINY, max = MAXY;
+        const turn = d => { S.pg += d; render(); };
+        const prev = bt("pkb", "◀", "이전 연도들", () => turn(-1)), next = bt("pkb", "▶", "다음 연도들", () => turn(1));
+        prev.disabled = min >= first;
+        next.disabled = last >= max;
+        head([prev, el("span", "", Math.max(first, min) + "~" + Math.min(last, max)), next]);
+        const bd = el("div", "pkbd"), g = el("div", "pkyears");
+        for (let yr = first; last >= yr; yr++) {
             const b = bt("pkyr" + (yr === T ? " now" : "") + (yr === S.y ? " sel" : ""), yr + "년", yr + "년", () => { S.y = yr; go("ym", false); });
+            b.disabled = min > yr || yr > max;
             g.appendChild(b);
         }
         bd.appendChild(g);
         box.appendChild(bd);
-        const s = g.querySelector(".sel");
-        if (s) {
+        const c = g.querySelector(".sel") || g.querySelector(".now") || g.querySelector(".pkyr:not(:disabled)");
+        if (c) {
             try {
-                s.focus({ preventScroll: true });
-                s.scrollIntoView({ block: "center" });
+                c.focus({ preventScroll: true });
             }
             catch (e) { }
         }
@@ -5192,7 +5234,11 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
                 g.appendChild(el("span", "", ""));
                 continue;
             }
-            g.appendChild(el("span", wdCls(i % 7) + (holidayName(y, m0, d) ? " hol" : "") + (isToday(y, m0, d) ? " tdy" : ""), String(d)));
+            const hn = holidayName(y, m0, d), isSel = !!S.sel && S.sel[0] === y && S.sel[1] === m0 && S.sel[2] === d;
+            const label = y + "년 " + (m0 + 1) + "월 " + d + "일 " + CAL_WD[i % 7] + "요일" + (hn ? " (" + hn + ")" : "");
+            const b = bt("pkdd " + wdCls(i % 7) + (hn ? " hol" : "") + (isToday(y, m0, d) ? " tdy" : "") + (isSel ? " pksel" : ""), String(d), label, () => pick(y, m0, d));
+            b.tabIndex = -1;
+            g.appendChild(b);
         }
         return g;
     }
@@ -5204,7 +5250,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         const g = el("div", cp ? "pkm12" : "pkmons");
         for (let m0 = 0; m0 \u003c 12; m0++) {
             const cls = (cp ? "pkmb" : "pkmon") + (S.y === T.getFullYear() && m0 === T.getMonth() ? " now" : "") + (S.y === viewY && m0 === viewM ? " sel" : "");
-            const b = bt(cls, "", S.y + "년 " + (m0 + 1) + "월 보기", () => { S.m = m0; go("month", false); });
+            const b = cp ? bt(cls, "", S.y + "년 " + (m0 + 1) + "월 보기", () => { S.m = m0; go("month", false); }) : el("div", cls);
             if (cp)
                 b.textContent = (m0 + 1) + "월";
             else {
@@ -5215,7 +5261,21 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         }
         bd.appendChild(g);
         box.appendChild(bd);
-        const s = g.querySelector(".sel") || g.querySelector(".now");
+        let s = g.querySelector(".sel") || g.querySelector(".now");
+        if (!cp) { // 날짜 버튼: Tab 은 한 번만, 날짜 사이는 화살표 키로
+            const list = Array.from(g.querySelectorAll(".pkdd"));
+            s = g.querySelector(".pksel") || g.querySelector(".tdy") || (g.querySelector(".sel") || g).querySelector(".pkdd");
+            s.tabIndex = 0;
+            g.addEventListener("keydown", e => {
+                const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], i = list.indexOf(document.activeElement);
+                if (!k || 0 > i || !list[i + k])
+                    return;
+                e.preventDefault();
+                document.activeElement.tabIndex = -1;
+                list[i + k].tabIndex = 0;
+                list[i + k].focus();
+            });
+        }
         if (s) {
             try {
                 s.focus({ preventScroll: true });
@@ -5267,6 +5327,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     function render() {
         box.textContent = "";
         box.className = "pkbox s-" + S.scr + (compact() ? " cp" : "");
+        box.style.height = S.scr === "year" && S.h ? S.h + "px" : "";
         if (S.scr === "year")
             renderYear();
         else if (S.scr === "ym")
