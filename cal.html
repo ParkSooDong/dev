@@ -6314,8 +6314,10 @@ function pickDb(i) {
     if (switching)
         return;
     if (i \u003c 0) {
-        if (useFb)
+        if (useFb) {
+            fzResetForSourceChange();
             leaveDbForLocal();
+        }
         return;
     }
     if (!DB_URLS[i] || !isSet(DB_URLS[i]))
@@ -6341,14 +6343,24 @@ function pickDb(i) {
         }
         catch (e) { }
     }
+    fzResetForSourceChange();
     setFb(true);
 }
 fbBtn.addEventListener("click", () => pickDb(-1));
 /* DB1~DBn 전환: 지금 DB 의 변경을 저장해 두고, 선택한 DB 의 주소·비밀번호·이 PC 사본으로 바꾼 뒤 다시 연결.
    선택한 번호는 이 PC 에 기억돼서 다음에 켜도 그 DB 로 시작해요 */
+/* DB(또는 PC)를 바꾸면 이전 DB 기준의 찾기 결과는 의미가 없으므로 찾기 창을 닫고 검색어·결과·표시를 모두 지워요 */
+function fzResetForSourceChange() {
+    try {
+        if (window.NEWMM_FIND_API && window.NEWMM_FIND_API.reset)
+            window.NEWMM_FIND_API.reset();
+    }
+    catch (e) { }
+}
 async function switchDb(i) {
     if (switching || i === dbIdx || !useFb || !DB_URLS[i] || !isSet(DB_URLS[i]))
         return;
+    fzResetForSourceChange();
     switching = true;
     try {
         clearTimers();
@@ -9541,7 +9553,19 @@ function fzShowNth(query, n) {
     if (e)
         e.scrollIntoView({ block: "center" });
 }
-window.NEWMM_FIND_API = { showNth: fzShowNth };
+function fzReset() {
+    clearTimeout(fzWideT);
+    clearTimeout(findT);
+    fzSeq++;
+    fzList = [];
+    fzIdx = -1;
+    fzHideRes();
+    fzClearHl();
+    fq.value = "";
+    fcnt.textContent = "";
+    fbar.hidden = true;
+}
+window.NEWMM_FIND_API = { showNth: fzShowNth, reset: fzReset };
 function fzHideRes() { fzRes.hidden = true; fzRes.innerHTML = ""; }
 function fzShowRes() {
     if (!fzList.length) {
