@@ -13241,6 +13241,20 @@ const midFit=()=>{
 const midSyncFrames=on=>{document.querySelectorAll("#stage iframe").forEach(f=>{try{if(f.contentWindow.__BC_MIDSYNC__)f.contentWindow.__BC_MIDSYNC__(on)}catch(e){}})};
 const midOff=()=>{if(!document.body.classList.contains("bc-mid"))return;document.body.classList.remove("bc-mid");midFit();midSyncFrames(false)};
 gw.addEventListener("scroll",()=>{if(!document.body.classList.contains("bc-mid"))return;const m=midRow();midScrolled=!!m&&Math.abs(gw.scrollTop-m.t)>3});
+/* 바코드 행이나 스크롤바를 누른 뒤(또는 마우스를 올려둔 상태에서) ↑ ↓ 키로 한 행씩 넘겨요 */
+gw.tabIndex=0;gw.setAttribute("aria-label","바코드 행 (위·아래 방향키로 이동)");
+gw.addEventListener("mousedown",e=>{if(!e.target.closest("input,button"))setTimeout(()=>gw.focus({preventScroll:true}),0)});
+document.addEventListener("keydown",e=>{
+  if((e.key!=="ArrowUp"&&e.key!=="ArrowDown")||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!document.body.classList.contains("bc-mid"))return;
+  const a=document.activeElement;
+  if(!(gw.contains(a)||(a===document.body&&gw.matches(":hover"))))return;
+  e.preventDefault();
+  const g=$("g"),base=g.getBoundingClientRect().top,tops=[0,3,6].map(i=>g.children[i].getBoundingClientRect().top-base);
+  let n=0;tops.forEach((t,i)=>{if(Math.abs(t-gw.scrollTop)<Math.abs(tops[n]-gw.scrollTop))n=i});
+  n=Math.max(0,Math.min(2,n+(e.key==="ArrowDown"?1:-1)));
+  if(a&&a.tagName==="INPUT")gw.focus({preventScroll:true});
+  gw.scrollTo({top:Math.round(tops[n])});
+});
 if(window.ResizeObserver)new ResizeObserver(()=>{midFit()}).observe($("g"));
 window.addEventListener("resize",()=>{midFit()});
 window.__BC_MID__=function(on){
