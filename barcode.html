@@ -13107,7 +13107,7 @@ $("y").value=new Date().getFullYear();
 $("m").value=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";   /* 처음에는 시스템 모드를 따라요 */
 if(saved){if(typeof saved.s==="string")$("s").value=saved.s;if(saved.y){$("y").value=saved.y;yEdited=true}if(["light","dark"].includes(saved.m))$("m").value=saved.m;if(["png","svg"].includes(saved.f))$("f").value=saved.f}
 function saveState(){
-  try{localStorage.setItem(SKEY,JSON.stringify({ver:2,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,cells:cells.map(c=>c.inp.value)}));$("bcMsg").textContent=""}
+  try{localStorage.setItem(SKEY,JSON.stringify({ver:3,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,cells:cells.map(c=>c.inp.value)}));$("bcMsg").textContent=""}
   catch(e){$("bcMsg").textContent="⚠ 브라우저 저장 공간이 가득 차서 바코드 설정을 저장하지 못했어요"}
 }
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -13145,6 +13145,10 @@ function init(){
     const c={inp:el.querySelector("input"),view:el.querySelector(".view"),bl:el.querySelector("button")};
     c.inp.value=d[i];
     c.inp.addEventListener("input",()=>{draw(i);saveState()});
+    /* 4번: 안내 문장이 있는 칸을 누르면 지울 필요 없이 바로 코드를 입력해요. 아무것도 안 쓰고 나가면 문장이 다시 나와요 */
+    if(i===3){const G="Write your worker code here.";
+      c.inp.addEventListener("focus",()=>{if(c.inp.value===G)c.inp.value=""});
+      c.inp.addEventListener("blur",()=>{if(!c.inp.value){c.inp.value=G;draw(i);saveState()}})}
     /* 모바일: 글자가 입력칸에 다 안 들어갈 때만 칸을 넓힘 (한 번 넓어지면 입력이 끝날 때까지 유지) */
     const mob=()=>matchMedia("(max-width:560px)").matches;
     const fit=()=>{if(!mob()||el.classList.contains("wide"))return;
@@ -13176,6 +13180,8 @@ if(saved&&Array.isArray(saved.cells)){cells.forEach((c,i)=>{const v=saved.cells[
 if(saved&&saved.w)cells[3].inp.value=saved.w; /* 예전 작업자 코드 칸 값은 4번으로 옮겨요 */
 /* 이전에 저장된 기본값 T8836853 은 한 번만 안내 문장으로 바꿔요 */
 if(saved&&!saved.ver&&cells[3].inp.value==="T8836853")cells[3].inp.value="Write your worker code here.";
+/* 예전 기본 배치(2번 빈칸, 5번 XY0-1-5)가 저장돼 있으면 새 배치로 옮겨요 */
+if(saved&&!(saved.ver>=3)&&!cells[1].inp.value&&/^\d{3}-XY0-1-5$/.test(cells[4].inp.value)){cells[1].inp.value=cells[4].inp.value;cells[4].inp.value=""}
 if(!yEdited)applyYear();
 drawAll();
 $("m").addEventListener("change",()=>{drawAll();saveState()});
