@@ -55,7 +55,7 @@
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-2026-01-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB2
+  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
