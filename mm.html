@@ -8028,8 +8028,10 @@ function pickDb(i) {
     if (switching)
         return;
     if (i \u003c 0) {
-        if (useFb)
+        if (useFb) {
+            fzResetForSourceChange();
             leaveDbForLocal();
+        }
         return;
     }
     if (!DB_URLS[i] || !isSet(DB_URLS[i]))
@@ -8055,14 +8057,27 @@ function pickDb(i) {
         }
         catch (e) { }
     }
+    fzResetForSourceChange();
     setFb(true);
 }
 fbBtn.addEventListener("click", () => pickDb(-1));
 /* DB1~DBn 전환: 지금 DB 의 변경을 저장해 두고, 선택한 DB 의 주소·비밀번호·이 PC 사본으로 바꾼 뒤 다시 연결.
    선택한 번호는 이 PC 에 기억돼서 다음에 켜도 그 DB 로 시작해요 */
+/* DB(또는 PC)를 바꾸면 이전 DB 기준의 찾기 결과는 의미가 없으므로 찾기 창을 닫고 검색어·결과·표시를 모두 지워요.
+   (화면 전환에 맞춰 부모가 DB 선택을 맞출 때는 __NEWMM_KEEP_FIND__ 표시로 건너뛰어요) */
+function fzResetForSourceChange() {
+    if (window.__NEWMM_KEEP_FIND__)
+        return;
+    try {
+        if (window.NEWMM_FIND_API && window.NEWMM_FIND_API.reset)
+            window.NEWMM_FIND_API.reset();
+    }
+    catch (e) { }
+}
 async function switchDb(i) {
     if (switching || i === dbIdx || !useFb || !DB_URLS[i] || !isSet(DB_URLS[i]))
         return;
+    fzResetForSourceChange();
     switching = true;
     try {
         clearTimers();
@@ -11255,7 +11270,55 @@ function fzShowNth(query, n) {
     if (e)
         e.scrollIntoView({ block: "center" });
 }
-window.NEWMM_FIND_API = { showNth: fzShowNth };
+/* 화면(메모장/달력 메모)이 바뀌어도 찾기 창·결과 목록·현재 위치가 그대로 이어지도록, 다른 화면의 찾기 창으로 상태를 넘기고 받아요 */
+function fzMarkOn(i) {
+    fzRes.querySelectorAll(".fr.on").forEach(x => x.classList.remove("on"));
+    const b = fzRes.querySelector('[data-i="' + i + '"]');
+    if (b) {
+        b.classList.add("on");
+        b.scrollIntoView({ block: "nearest" });
+    }
+}
+function fzReset() {
+    clearTimeout(fzWideT);
+    clearTimeout(findT);
+    fzSeq++;
+    fzList = [];
+    fzIdx = -1;
+    fzHideRes();
+    fzClearHl();
+    fq.value = "";
+    fcnt.textContent = "";
+    fbar.hidden = true;
+}
+function fzGetState() {
+    if (fbar.hidden || fzSc === "area")
+        return null;
+    return { query: fq.value, scope: fzSc, list: fzList, idx: fzIdx };
+}
+function fzAdopt(st) {
+    if (!st)
+        return;
+    fzSc = st.scope;
+    fzFill();
+    if (fzSc !== st.scope)
+        return;
+    clearTimeout(fzWideT);
+    fzSeq++;
+    fzClearHl();
+    fq.value = st.query;
+    fzList = Array.prototype.slice.call(st.list);
+    fzIdx = st.idx;
+    fbar.hidden = false;
+    fzShowRes();
+    if (fzIdx >= 0 && fzIdx < fzList.length) {
+        fzMarkOn(fzIdx);
+        fcnt.textContent = (fzIdx + 1) + "/" + fzList.length;
+    }
+    else
+        fcnt.textContent = fzList.length ? fzList.length + "건" : "0건";
+}
+window.NEWMM_FIND_API = { showNth: fzShowNth, reset: fzReset, getState: fzGetState, adopt: fzAdopt };
 function fzHideRes() { fzRes.hidden = true; fzRes.innerHTML = ""; }
 function fzShowRes() {
     if (!fzList.length) {
@@ -17942,8 +18005,12 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const button = index < 0
                 ? doc.getElementById("fbBtn")
                 : doc.querySelector(`.dbbtn[data-i="${index}"]`);
-            if (button && !button.disabled && dbState(frame) !== index)
-                button.click();
+            if (button && !button.disabled && dbState(frame) !== index) {
+                // 화면 전환에 맞춘 DB 선택 동기화는 사용자가 DB를 바꾼 게 아니므로 찾기 창을 지우지 않게 표시해요
+                try { frame.contentWindow.__NEWMM_KEEP_FIND__ = true; } catch (e0) { }
+                try { button.click(); }
+                finally { try { frame.contentWindow.__NEWMM_KEEP_FIND__ = false; } catch (e1) { } }
+            }
         }
         catch (error) { }
     }
@@ -17980,6 +18047,21 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         }
         catch (error) { }
     }
+    /* 화면을 바꿀 때 찾기 창(검색어·범위·결과 목록·현재 위치)을 새 화면으로 그대로 옮겨요: 결과가 어느 화면에 있든 같은 창에서 ↑↓로 이어서 넘길 수 있어요 */
+    function carryFind(fromFrame, toFrame) {
+        try {
+            const src = fromFrame && fromFrame.contentWindow && fromFrame.contentWindow.NEWMM_FIND_API;
+            const dst = toFrame && toFrame.contentWindow && toFrame.contentWindow.NEWMM_FIND_API;
+            if (!src || !dst || !src.getState || !dst.adopt)
+                return;
+            const st = src.getState();
+            if (!st)
+                return;
+            dst.adopt(st);
+            src.reset();
+        }
+        catch (error) { }
+    }
     function switchTo(name) {
         if (!VIEWS[name] || name === cur)
             return;
@@ -17989,6 +18071,8 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         const go = (target) => {
             if (state !== null)
                 setDb(target, state);
+            if (cur && frames[cur] && frames[cur] !== target)
+                carryFind(frames[cur], target);
             show(name);
         };
         const frame = frames[name];
