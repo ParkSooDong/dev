@@ -1139,7 +1139,7 @@ const memoFind = {
         const b = memoBridge(), l = [];
         if (b) l.push({ v: "all", t: "전체" });
         l.push({ v: "memo", t: "메모장 전체" });
-        if (b) l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "day", t: "현재 일" });
+        if (b) l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "week", t: "현재 주" }, { v: "day", t: "현재 일" });
         l.push({ v: "area", t: "현재 영역" });
         return l;
     },
@@ -1147,7 +1147,7 @@ const memoFind = {
     run: async (query, scope) => {
         const out = [];
         if (scope === "all" || scope === "memo") out.push(...memoLocal(query));
-        if (scope === "all" || scope === "cal" || scope === "month" || scope === "day") {
+        if (scope === "all" || scope === "cal" || scope === "month" || scope === "week" || scope === "day") {
             const b = memoBridge();
             if (b) { const w = await b.__NEWMM_ENSURE__("cal"); if (w && w.NEWMM_FINDX) out.push(...w.NEWMM_FINDX.runLocal(query, scope === "all" ? "cal" : scope)); }
         }
