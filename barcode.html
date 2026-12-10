@@ -3329,6 +3329,14 @@ function protectRecordWidgetCaret(editor){
         const fragment = gap.cloneContents();
         if (fragment.textContent.replace(/[\\s\\u200b\\u2060]/g, "")) return false;
         if (fragment.querySelector && fragment.querySelector("table,img,audio,[data-record-widget],[data-att],input,button,select,textarea,iframe,video,canvas")) return false;
+        // 표와 현재 줄 사이에 눈에 보이는 빈 줄이 있으면, Backspace는 그 빈 줄만 지우므로 막지 않습니다.
+        // (표 바로 아래 줄에서만 막아서, 표 아래 빈 줄을 하나씩 지워 올라올 수 있게 합니다)
+        try {
+          const tRect = table.getBoundingClientRect(), bRect = block.getBoundingClientRect();
+          const cs = window.getComputedStyle(block);
+          const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
+          if (tRect.height > 0 && bRect.top - tRect.bottom >= lh * 0.7) return false;
+        } catch (_) {}
         return true;
       }
     } catch (_) {}
