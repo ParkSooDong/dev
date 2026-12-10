@@ -20,15 +20,12 @@ h1{font-size:17px;margin:0;letter-spacing:-.01em}
 #kind:focus-visible,input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #bcMsg{font-size:12px;color:var(--err)}
 #bcMsg:empty{display:none}
-.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) repeat(2,minmax(0,.8fr));gap:8px;align-items:end}
+.top{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);min-width:0}
 input,select{width:100%;font:inherit;font-size:16px;padding:6px 9px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-width:0}
 select option{color:#111}
-#w{background:var(--wk);border-color:var(--wkb);color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cell{border:1.5px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--card)}
-.cell.wk{background:var(--wk);border-color:var(--wkb)}
-.cell.wk input{background:transparent;border-color:var(--wkb)}
 .view{background:#fff;border-radius:8px;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 4px 3px;overflow:hidden;width:100%}
 .view svg{display:block;width:100%;height:clamp(40px,min(12vw,8.5vh),110px)}
 .view[data-k=qr] svg{width:auto;max-width:100%;aspect-ratio:1;height:clamp(70px,min(24vw,17vh),200px)}
@@ -97,7 +94,7 @@ body.bc-mid #g>*{scroll-snap-align:start}
 #dcHist .dcmsg{font-size:12.5px}
 #dcBox .dcnote{margin:0;font-size:12px;color:var(--mute);text-align:center;line-height:1.4;flex:none}
 @media (max-width:560px){
-  .top{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .top{grid-template-columns:repeat(4,minmax(0,1fr))}
   .cell.wide{grid-column:1/-1}
   .cell.wide .inrow button{display:none}
   .cell.wide .inrow input{font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.02em;border-color:var(--ink)}
@@ -111,7 +108,6 @@ body.bc-mid #g>*{scroll-snap-align:start}
   <div id="host"><main>
 <div class="bhd"><h1>미니 <span id="kind" role="button" tabindex="0" title="클릭하면 바코드/QR 전환">바코드</span> 3×3</h1><span id="bcMsg" role="status"></span></div>
 <div class="top">
-<label>작업자 코드<input id="w" value="T8836853" autocomplete="off"></label>
 <label>사업장 코드<input id="s" value="136" inputmode="numeric" maxlength="3" autocomplete="off"></label>
 <label>년도<input id="y" value="" inputmode="numeric" autocomplete="off"></label>
 <label>모드<select id="m"><option value="light">라이트</option><option value="dark">다크</option></select></label>
@@ -13091,7 +13087,7 @@ function buildQR(s,t){
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${W}" width="${px}" height="${px}" shape-rendering="crispEdges"><rect width="${W}" height="${W}" fill="${t.bg}"/><g fill="${t.fg}">${r}</g></svg>`;
 }
 const buildAny=(s,t)=>kind==="qr"?buildQR(s,t):build(s,t);
-const defs=()=>{const S=$("s").value,Y=$("y").value.replace(/\D/g,"").slice(-2);return ["","","",$("w").value,`${S}-XY0-1-5`,`${S}-XY0-1-6`,`${S}-XX${Y}-1-501`,`${S}-XY0-1-10`,`${S}-13G10-13-401`]};
+const defs=()=>{const S=$("s").value,Y=$("y").value.replace(/\D/g,"").slice(-2);return ["",`${S}-XY0-1-5`,"","Write your worker code here.","",`${S}-XY0-1-6`,`${S}-XX${Y}-1-501`,`${S}-XY0-1-10`,`${S}-13G10-13-401`]};
 const cells=[];let yEdited=false;
 
 /* ===== 바코드 설정 저장 (메모와 분리) =====
@@ -13109,9 +13105,9 @@ let saved=loadSettings();
 if(saved&&saved.k==="qr")kind="qr";
 $("y").value=new Date().getFullYear();
 $("m").value=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";   /* 처음에는 시스템 모드를 따라요 */
-if(saved){if(typeof saved.w==="string")$("w").value=saved.w;if(typeof saved.s==="string")$("s").value=saved.s;if(saved.y){$("y").value=saved.y;yEdited=true}if(["light","dark"].includes(saved.m))$("m").value=saved.m;if(["png","svg"].includes(saved.f))$("f").value=saved.f}
+if(saved){if(typeof saved.s==="string")$("s").value=saved.s;if(saved.y){$("y").value=saved.y;yEdited=true}if(["light","dark"].includes(saved.m))$("m").value=saved.m;if(["png","svg"].includes(saved.f))$("f").value=saved.f}
 function saveState(){
-  try{localStorage.setItem(SKEY,JSON.stringify({w:$("w").value,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,cells:cells.map(c=>c.inp.value)}));$("bcMsg").textContent=""}
+  try{localStorage.setItem(SKEY,JSON.stringify({ver:2,s:$("s").value,y:yEdited?$("y").value:null,m:$("m").value,k:kind,f:$("f").value,cells:cells.map(c=>c.inp.value)}));$("bcMsg").textContent=""}
   catch(e){$("bcMsg").textContent="⚠ 브라우저 저장 공간이 가득 차서 바코드 설정을 저장하지 못했어요"}
 }
 function save(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -13144,8 +13140,8 @@ const drawAll=()=>cells.forEach((_,i)=>draw(i));
 function init(){
   const g=$("g"),d=defs();
   for(let i=0;i<9;i++){
-    const el=document.createElement("div");el.className="cell"+(i===3?" wk":"");
-    el.innerHTML=`<div class="view"></div><div class="inrow"><input aria-label="바코드 ${i+1}번 내용${i===3?" (작업자)":""}" placeholder="${i+1}번" autocomplete="off"><button type="button" title="이미지 저장" aria-label="바코드 ${i+1}번 이미지 저장">저장</button></div>`;
+    const el=document.createElement("div");el.className="cell";
+    el.innerHTML=`<div class="view"></div><div class="inrow"><input aria-label="바코드 ${i+1}번 내용${i===3?" (작업자)":""}" placeholder="${i===3?"Write your worker code here.":i+1+"번"}" autocomplete="off"><button type="button" title="이미지 저장" aria-label="바코드 ${i+1}번 이미지 저장">저장</button></div>`;
     const c={inp:el.querySelector("input"),view:el.querySelector(".view"),bl:el.querySelector("button")};
     c.inp.value=d[i];
     c.inp.addEventListener("input",()=>{draw(i);saveState()});
@@ -13164,24 +13160,25 @@ function init(){
 /* 사업장 코드: 값이 'ddd-'로 시작하면 1~9번 모두 앞 3자리를 교체 */
 function applyShop(){
   const S=$("s").value.trim();if(!/^\d{3}$/.test(S))return;
-  cells.forEach(c=>{if(/^\d{3}-/.test(c.inp.value))c.inp.value=S+c.inp.value.slice(3)});
+  cells.forEach(c=>{c.inp.value=c.inp.value.replace(/^\d{3}(?=-|$)/,S)});
 }
 /* 년도: 'ddd-XXdd' 구성이면 1~9번 모두 뒤 두 자리를 교체 */
 function applyYear(){
   const D=$("y").value.replace(/\D/g,"");if(D.length<2)return;
   const Y=D.slice(-2);
-  cells.forEach(c=>{c.inp.value=c.inp.value.replace(/^(\d{3}-XX)\d{2}(?!\d)/,(m,a)=>a+Y)});
+  cells.forEach(c=>{c.inp.value=c.inp.value.replace(/XX\d{2}(?!\d)/,"XX"+Y).replace(/^\d{2}$/,Y).replace(/^20\d{2}$/,m=>D.length===4?D:m)});
 }
 function setKind(){$("kind").textContent=kind==="qr"?"QR":"바코드";document.title=kind==="qr"?"미니 QR 3×3":"미니 바코드 3×3"}
 $("kind").addEventListener("click",()=>{kind=kind==="qr"?"barcode":"qr";setKind();drawAll();saveState()});
 $("kind").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("kind").click()}});
 init();setKind();
 if(saved&&Array.isArray(saved.cells)){cells.forEach((c,i)=>{const v=saved.cells[i];if(typeof v==="string")c.inp.value=v})}
-cells[3].inp.value=$("w").value;
+if(saved&&saved.w)cells[3].inp.value=saved.w; /* 예전 작업자 코드 칸 값은 4번으로 옮겨요 */
+/* 이전에 저장된 기본값 T8836853 은 한 번만 안내 문장으로 바꿔요 */
+if(saved&&!saved.ver&&cells[3].inp.value==="T8836853")cells[3].inp.value="Write your worker code here.";
 if(!yEdited)applyYear();
 drawAll();
 $("m").addEventListener("change",()=>{drawAll();saveState()});
-$("w").addEventListener("input",()=>{cells[3].inp.value=$("w").value;draw(3);saveState()});
 $("s").addEventListener("input",()=>{applyShop();drawAll();saveState()});
 $("y").addEventListener("input",()=>{yEdited=true;applyYear();drawAll();saveState()});
 $("f").addEventListener("change",saveState);
@@ -13190,12 +13187,11 @@ $("f").addEventListener("change",saveState);
 window.__BC_RESET__=function(){
   try{localStorage.removeItem(SKEY);localStorage.removeItem("bc-datecalc-hist");localStorage.removeItem("bc-datecalc-n");window.dispatchEvent(new Event("bc-datecalc-reset"))}catch(e){}
   kind="barcode";setKind();
-  $("w").value=$("w").defaultValue;$("s").value=$("s").defaultValue;
+  $("s").value=$("s").defaultValue;
   yEdited=false;$("y").value=new Date().getFullYear();
   $("m").value=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";
   $("f").value="png";
   const d=defs();cells.forEach((c,i)=>{c.inp.value=d[i]});
-  cells[3].inp.value=$("w").value;
   applyYear();drawAll();saveState();
   $("mslot").classList.remove("max");document.body.classList.remove("has-max");
   if(window.__BC_MID__){window.__BC_MID__(true)}
