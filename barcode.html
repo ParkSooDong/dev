@@ -33,6 +33,7 @@ select option{color:#111}
 .empty,.err{font-size:14px;color:var(--mute);text-align:center}
 .err{color:var(--err)}
 .cell input{font-size:15px;padding:5px 8px}
+.cell input.guide{color:var(--mute)}
 .inrow{display:flex;gap:4px;min-width:0}
 .inrow input{flex:1 1 0;min-width:0;width:auto}
 button{font:inherit}
@@ -13126,6 +13127,7 @@ function download(i,mode){
 }
 function draw(i){
   const {inp,view,bl}=cells[i],v=inp.value;
+  const guide=i===3&&v==="Write your worker code here.";inp.classList.toggle("guide",guide);
   bl.disabled=true;view.textContent="";view.style.background=THEME[$("m").value].bg;
   const d=document.createElement("div");
   if(!v){d.className="empty";d.textContent="코드를 입력하세요";view.append(d);return}
@@ -13133,7 +13135,7 @@ function draw(i){
     const sv=view.querySelector("svg");sv.removeAttribute("width");sv.removeAttribute("height");
     view.dataset.k=kind;
     if(kind!=="qr")sv.setAttribute("preserveAspectRatio","none");
-    const t=document.createElement("div");t.className="txt";t.textContent=v;t.style.color=THEME[$("m").value].fg;view.append(t);bl.disabled=false}
+    const t=document.createElement("div");t.className="txt";t.textContent=v;t.style.color=THEME[$("m").value].fg;if(guide)t.style.opacity=".45";view.append(t);bl.disabled=false}
   catch(e){d.className="err";d.textContent=e.message;view.append(d)}
 }
 const drawAll=()=>cells.forEach((_,i)=>draw(i));
