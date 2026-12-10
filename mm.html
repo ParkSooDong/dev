@@ -8279,6 +8279,7 @@ function protectRecordWidgetCaret(editor){
   // Backspace가 빈 문단/래퍼를 건너뛰어 표와 다음 콘텐츠를 한 블록으로
   // 합치는 것을 막습니다. 직전 형제만 확인하면 빈 DIV/P 또는 래퍼 안의
   // 표를 놓치므로, 현재 블록 직전의 가장 가까운 표와 사이 콘텐츠를 검사합니다.
+  let joinTable = null;
   const previousSiblingHasTable = block => {
     if (!block || block === editor || !block.parentNode) return false;
     try {
@@ -8306,12 +8307,14 @@ function protectRecordWidgetCaret(editor){
           const lh = parseFloat(cs.lineHeight) || (parseFloat(cs.fontSize) || 15) * 1.6;
           if (tRect.height > 0 && bRect.top - tRect.bottom >= lh * 0.7) return false;
         } catch (_) {}
+        joinTable = table;
         return true;
       }
     } catch (_) {}
     return false;
   };
   const shouldBlockTableJoin = () => {
+    joinTable = null;
     const selection = window.getSelection();
     if (!selection || !selection.isCollapsed || !selection.rangeCount || !inEditor(selection.anchorNode)) return false;
     let block = selection.anchorNode.nodeType === 1 ? selection.anchorNode : selection.anchorNode.parentElement;
@@ -8433,6 +8436,15 @@ function protectRecordWidgetCaret(editor){
     if (e.key === "Backspace" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && shouldBlockTableJoin()) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      // 표 바로 아래 줄에서 BackSpace: 표를 먼저 선택(파란 표시)하고, 한 번 더 누르면 표가 지워집니다.
+      if (joinTable && joinTable.isConnected) {
+        try {
+          const jr = document.createRange();
+          jr.selectNode(joinTable);
+          const js = window.getSelection();
+          js.removeAllRanges(); js.addRange(jr);
+        } catch (_) {}
+      }
       return;
     }
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
