@@ -110,7 +110,8 @@ body.bc-mid #g>*{scroll-snap-align:start}
   #mslot{--mbase:420px}
 }
 </style>
-<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000cb2c8206a7112b73aa848a98%26fn%3Dbarcode_%25EB%2582%25A0%25EC%2594%25A8%25EB%25B2%2584%25ED%258A%25BC_%25EB%2582%25A0%25EC%25A7%259C%25EA%25B3%2584%25EC%2582%25B0%25EA%25B8%25B0_%25EC%259C%2584%25EC%25B9%2598%25EC%2588%2598%25EC%25A0%2595.html%26cd%3Dattachment%26ts%3D499023%26p%3Dfs%26cid%3D1%26sig%3D8b5fd23eccfbd657ebf0651844b63aabe7a2ef638ec99497a3e25dab08fc5533%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796866565822&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000756482118f895f925e9e6666%26fn%3Dbarcode_parksoodong_github_io__dev_%25EA%25B8%2580%25EC%259E%2590%25ED%2581%25AC%25EA%25B8%25B0%25EB%258C%2580%25EC%2583%2581%25EB%25B3%25B4%25ED%2598%25B8%25EC%2588%2598%25EC%25A0%2595.html%26cd%3Dattachment%26ts%3D499133%26p%3Dfs%26cid%3D1%26sig%3Db456272dfaf18211bd91db5be3edb576d79776d245f68cb9047711d780baadf9%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796866565822&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000cb2c8206a7112b73aa848a98%26fn%3Dbarcode_%25EB%2582%25A0%25EC%2594%25A8%25EB%25B2%2584%25ED%258A%25BC_%25EB%2582%25A0%25EC%25A7%259C%25EA%25B3%2584%25EC%2582%25B0%25EA%25B8%25B0_%25EC%259C%2584%25EC%25B9%2598%25EC%2588%2598%25EC%25A0%2595.html%26cd%3Dattachment%26ts%3D499023%26p%3Dfs%26cid%3D1%26sig%3D8b5fd23eccfbd657ebf0651844b63aabe7a2ef638ec99497a3e25dab08fc5533%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script><script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000613c82118c6bf45699976047%26fn%3Dbarcode_parksoodong_github_io__dev%25288%2529.html%26cd%3Dattachment%26ts%3D499022%26p%3Dfs%26cid%3D1%26sig%3Dcca72a56363111ad189c7cbb685201b35c8bea290bde25cd3432e1b6debfd4dd%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
 <script type="text/javascript" nonce="afcfff7ae6c04c83bfe5e67a7af" src="//local.adguard.org?ts=1796466739576&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
@@ -3965,6 +3966,14 @@ function szStartEl(s) { return window.parent.NEWMM_SHARED_DOM.selectionStartElem
 function szFromCaret() {
     window.parent.NEWMM_SHARED_DOM.syncFontSizeFromCaret(window, getSelection(), ALL_EDS, szNum, szRng, szStartEl, szSync);
 }
+// 다른 편집 영역으로 이동하면 이전 영역의 저장 선택 범위를 즉시 폐기합니다.
+// 툴바로 포커스가 이동한 경우에는 현재 영역의 선택 범위를 유지합니다.
+document.addEventListener("focusin", e => {
+    if (ALL_EDS.includes(e.target) && e.target !== szRangeEd) {
+        szRange = null;
+        szRangeEd = null;
+    }
+});
 document.addEventListener("selectionchange", () => {
     const s = getSelection();
     if (!s.rangeCount)
@@ -3989,18 +3998,20 @@ function szApply(raw) {
     if (ev.detail.handled)
         return;
     const cells = window.cfSel && window.cfSel();
-    // 글자 크기 목록의 미리보기를 확정할 때는 미리보기 래퍼를 제거한 직후의
-    // 현재 Selection이 가장 정확합니다. selectionchange가 비동기로 오기 전에
-    // 오래된 szRange(이미 분리·병합된 텍스트 노드를 가리킬 수 있음)를 쓰지 않도록
-    // 현재 범위를 먼저 복사해 둡니다.
+    // 미리보기 래퍼 제거 직후의 실제 선택 범위를 확인합니다.
     const liveSel = getSelection();
     const liveRange = liveSel && liveSel.rangeCount && liveSel.anchorNode && ta.contains(liveSel.anchorNode)
         ? liveSel.getRangeAt(0).cloneRange() : null;
     if (!(cells && cells.length)) {
-        const targetEd = liveRange ? ta : (szRange && szRangeEd && szRangeEd.isConnected ? szRangeEd : null);
-        const targetRange = liveRange || (targetEd === szRangeEd ? szRange : null);
-        if (targetEd && targetRange) {
-            ta = targetEd;
+        // 저장 선택 범위는 현재 툴바 대상(ta)과 같은 편집 영역일 때만 복원합니다.
+        // 다른 메모에서 남아 있던 범위로 ta 자체를 되돌리는 동작은 금지합니다.
+        const savedRangeIsCurrent = !!(
+            szRange && szRangeEd === ta && ta.isConnected &&
+            szRange.startContainer && szRange.endContainer &&
+            ta.contains(szRange.startContainer) && ta.contains(szRange.endContainer)
+        );
+        const targetRange = liveRange || (savedRangeIsCurrent ? szRange : null);
+        if (targetRange) {
             ta.focus();
             const s = getSelection();
             s.removeAllRanges();
