@@ -3123,7 +3123,7 @@ div.pkmon:not(.now):hover {
     position: absolute;
     inset: -3px;
   }
-  /* 모바일 작은 칸: 제목이 있으면 제목이 칸을 채우고(본문은 확대해서 봐요), 제목이 없으면 한 줄 제목칸 + 본문 미리보기 */
+  /* 모바일 작은 칸: 제목 + 본문 미리보기를 함께 보여줘요 (세로 화면은 제목 최대 2줄) */
   .calcell:not(.zoom) .caltt {
     padding: 2px 3px;
     font-size: 9px;
@@ -3132,14 +3132,7 @@ div.pkmon:not(.now):hover {
     letter-spacing: -.03em;
   }
   .calcell:not(.zoom).has-t .caltt {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-    white-space: normal;
-    border-bottom: 0;
-  }
-  .calcell:not(.zoom).has-t .rich {
-    display: none;
+    white-space: pre-wrap;
   }
   .calcell:not(.zoom) .rich {
     padding: 2px 3px;
@@ -3162,6 +3155,17 @@ div.pkmon:not(.now):hover {
   }
   #calgrid.zooming {
     overflow: hidden;
+  }
+  .calcell:not(.zoom).has-t .caltt {
+    height: calc(2.5em + 4px);
+  }
+  /* 지원하는 브라우저: 제목이 짧으면 1줄만 차지해서 본문이 더 보여요 */
+  @supports (field-sizing: content) {
+    .calcell:not(.zoom).has-t .caltt {
+      field-sizing: content;
+      height: auto;
+      max-height: calc(2.5em + 4px);
+    }
   }
 }
 \u003c/style>
