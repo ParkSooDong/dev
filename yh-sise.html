@@ -60,6 +60,38 @@
   .slot.slot-max { position: static; }
   .cell.max { position: absolute; inset: 0; z-index: 1000; }
 
+  /* 1행 상위 레이어: 종목 / 주기 / 관심 / 기본값 */
+  .toolbar { flex: 0 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 8px 0; }
+  .top-pane { flex-wrap: wrap; }
+  .top-pane > .cropbox { flex: 1 1 60%; }   /* 버튼 줄 아래에서 입력칸과 한 줄 */
+  .tbtn, .pop button { font: inherit; font-size: 12px; line-height: 1.2; padding: 4px 9px; color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .tbtn.on, .pop button[aria-checked="true"] { color: #fff; background: #2962ff; border-color: #2962ff; }
+  .tbtn:disabled, .pop button:disabled { opacity: .35; cursor: default; }
+  .tbtn[hidden], .pager[hidden] { display: none; }
+  .pager { display: flex; align-items: center; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  /* 팝업은 왼쪽에서 아래로 펼침 → 오른쪽 차트의 최근 봉은 계속 보임 */
+  .pop { display: none; position: fixed; z-index: 2000; color: var(--text); background: var(--panel);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .pop.open { display: block; }
+  #periodPop { min-width: 90px; padding: 4px; }
+  #periodPop button { display: block; width: 100%; text-align: left; }
+  #watchPop { width: 350px; max-width: calc(100vw - 16px); overflow: auto; padding: 10px; }
+  #watchPop input { min-width: 0; font: inherit; font-size: 12px; padding: 3px 4px; color: var(--text); background: var(--bg);
+    border: 1px solid var(--border); border-radius: 5px; }
+  .watch-tabs, .watch-add { display: flex; gap: 4px; margin-bottom: 6px; }
+  .watch-tabs button { flex: 1; }
+  .watch-add input { flex: 1; text-transform: uppercase; }
+  .watch-info { margin-bottom: 5px; font-size: 11px; opacity: .7; }
+  .watch-list { display: grid; gap: 3px; }
+  .watch-row { display: flex; align-items: center; gap: 3px; font-size: 12px; }
+  .watch-row:nth-child(4n+1):not(:first-child) { border-top: 1px dashed var(--border); padding-top: 3px; }
+  .watch-row .no { flex: 0 0 30px; text-align: right; }
+  .watch-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .watch-row .code { flex: 0 0 96px; text-transform: uppercase; }
+  .watch-row.cur .no { border-color: #2962ff; }
+  .watch-row button { flex: 0 0 24px; padding: 2px 0; }
+
   /* 확대/축소 버튼 */
   .expand { position: absolute; top: 4px; right: 6px; z-index: 30; width: 24px; height: 24px; padding: 0;
     display: grid; place-items: center; font-size: 14px; line-height: 1; color: var(--text); opacity: .55;
@@ -106,6 +138,30 @@
   <!-- 영역 확대 data-crop = "x1 x2 y1 y2" (0~100 %, 왼→오 / 위→아래). 0 100 0 100 = 전체. data-crop-fit="contain" 을 같이 쓰면 비율 유지 -->
   <div id="top">
     <div class="top-pane">
+      <div class="toolbar" id="toolbar">
+        <button class="tbtn" type="button" id="modeBtn" title="1종목×4주기 / 4종목×1주기 전환">종목 1×4</button>
+        <button class="tbtn" type="button" id="periodBtn" aria-haspopup="true" aria-expanded="false">주기 15분 ▾</button>
+        <button class="tbtn" type="button" id="watchBtn" aria-haspopup="true" aria-expanded="false">관심 ▾</button>
+        <div class="pager" id="pager" hidden>
+          <button class="tbtn" type="button" id="pageUp" aria-label="이전 4종목">▲</button>
+          <button class="tbtn" type="button" id="pageDown" aria-label="다음 4종목">▼</button>
+          <span id="pageNo"></span>
+        </div>
+        <button class="tbtn" type="button" id="resetBtn" title="처음 상태로 되돌리기">기본값</button>
+      </div>
+      <div class="pop" id="periodPop" role="menu"></div>
+      <div class="pop" id="watchPop">
+        <div class="watch-tabs" id="watchTabs">
+          <button type="button" data-list="kr">1줄: 한국 시총</button>
+          <button type="button" data-list="us">2줄: 미국·주요</button>
+        </div>
+        <form class="watch-add" id="watchForm" autocomplete="off">
+          <input id="watchInput" placeholder="종목코드 (예: 035720.KS, AMD)" maxlength="20" spellcheck="false">
+          <button type="submit">등록</button>
+        </form>
+        <div class="watch-info" id="watchInfo" aria-live="polite"></div>
+        <div class="watch-list" id="watchList"></div>
+      </div>
       <div class="cropbox" data-crop="0 100 0 100"><div class="cropee top-view" id="topview"></div></div>
       <form class="symform" id="symform" autocomplete="off">
         <input id="syminput" type="text" placeholder="종목코드" maxlength="20" spellcheck="false" autocapitalize="characters" aria-label="종목코드">
@@ -313,10 +369,12 @@
   };
 
   function setup(cell) {
-    const interval = cell.dataset.interval;
-    const label = cell.dataset.label || interval;
-    const refresh = parseInt(cell.dataset.refresh, 10) || 15000;
-    const daily = interval === "D";
+    const index = cells.length;
+    const home = { interval: cell.dataset.interval, label: cell.dataset.label, refresh: parseInt(cell.dataset.refresh, 10) || 15000,
+      crop: cell.querySelector(".chartbox").dataset.crop };   // "1종목" 화면의 원래 설정
+    const cropBox = cell.querySelector(".chartbox");
+    let sym = SYMBOL, interval = home.interval, label = home.label, timer = 0, seq = 0;
+    const isEmpty = () => mode === "multi" && !sym;
     const box = cell.querySelector(".chart");
     const info = cell.querySelector(".info");
     const msg = cell.querySelector(".msg");
@@ -326,7 +384,7 @@
       autoSize: true,
       layout: { background: { color: css("--panel") }, textColor: css("--text") },
       grid: { vertLines: { color: css("--grid") }, horzLines: { color: css("--grid") } },
-      timeScale: { timeVisible: !daily, secondsVisible: false, rightOffset: RIGHT_PAD },
+      timeScale: { timeVisible: interval !== "D", secondsVisible: false, rightOffset: RIGHT_PAD },
       rightPriceScale: { borderColor: css("--border") },
       crosshair: { mode: 0 },
     });
@@ -351,13 +409,14 @@
     }
 
     async function load() {
+      if (isEmpty()) return;
       if (API_BASE.includes("YOUR-SUBDOMAIN")) { return fail("API_BASE를 Worker 주소로 바꿔주세요."); }
-      const reqSym = SYMBOL;   // 요청 중에 종목이 바뀌면 늦게 온 이전 종목 응답은 버림
+      const reqSym = sym, my = seq;   // 요청 중에 종목·주기가 바뀌면 늦게 온 이전 응답은 버림
       const url = `${API_BASE}/api/candles?interval=${interval}` + (reqSym ? `&symbol=${encodeURIComponent(reqSym)}` : "");
       try {
         const r = await fetch(url);
         const raw = await r.text();
-        if (reqSym !== SYMBOL) return;
+        if (my !== seq) return;
         let d; try { d = JSON.parse(raw); } catch (_) { throw new Error("JSON이 아닌 응답 (HTTP " + r.status + "): " + raw.slice(0, 120)); }
         if (!r.ok || d.error) throw new Error(d.error || ("HTTP " + r.status));
         if (!Array.isArray(d.candles) || d.candles.length === 0) {
@@ -367,14 +426,14 @@
         // 종목이 바뀌었으면(입력칸에서 변경, 또는 worker.js 자동모드의 시간대 전환) 화면 범위를 처음처럼 다시 잡음
         if (curSymbol !== null && curSymbol !== d.symbol) first = true;
         curSymbol = d.symbol;
-        if (!SYMBOL) symInput.placeholder = d.symbol;   // 입력칸을 비워둔 경우 실제 적용 중인 코드를 안내로 표시
+        if (mode === "single" && !SYMBOL) symInput.placeholder = d.symbol;   // 입력칸을 비워둔 경우 실제 적용 중인 코드를 안내로 표시
 
         // 가격 표시 자릿수 (Worker가 알려줌: 외환 5, 주식·지수 2)
         const dec = Number.isInteger(d.decimals) ? d.decimals : 2;
         series.applyOptions({ priceFormat: { type: "price", precision: dec, minMove: Math.pow(10, -dec) } });
 
         ttl.textContent = `${d.name || d.symbol} · ${label}`;
-        document.title = `${d.name || d.symbol} 2x2 차트`;
+        if (mode === "single") document.title = `${d.name || d.symbol} 2x2 차트`;
 
         const rng = chart.timeScale().getVisibleLogicalRange();
         const oldCount = barCount;
@@ -392,32 +451,35 @@
         const diff = last.close - prev.close;
         info.innerHTML = `<span class="${diff >= 0 ? "up" : "down"}">${last.close.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec })} (${diff >= 0 ? "+" : ""}${diff.toFixed(dec)})</span> · ${d.candles.length}봉`;
         msg.style.display = "none";
-        reportTop(d, interval, dec);
-        if (interval === "3" && /\.(KS|KQ)$|^\^(KS11|KS200|KQ11)$/i.test(d.symbol)) {
-                    // 마지막 거래일 안에 15:03~15:27 사이 3분봉이 하나라도 있어야 "15시 이후 봉 제공"으로 판단
-          // (15:00 은 거래량 0 종가 봉, 15:30 은 종가 확정 봉일 수 있어 제외)
-          const day = Math.floor(last.time / 86400);
-          krPost = false;
-          for (let i = d.candles.length - 1; i >= 0 && Math.floor(d.candles[i].time / 86400) === day; i--) {
-            const sec = d.candles[i].time % 86400;
-            if (sec > 15 * 3600 && sec < 15.5 * 3600) { krPost = true; break; }
-          }
-          updateKrNote();
-        }
+        if (mode === "single") { reportTop(d, interval, dec); checkKr(d, interval); }
       } catch (e) {
-        if (reqSym !== SYMBOL) return;
+        if (my !== seq) return;
         console.error("[chart]", e);
         fail("데이터를 불러오지 못했습니다: " + e.message, `요청 주소: ${url}\n  페이지 주소: ${location.href}`);
       }
     }
-    // 종목이 바뀔 때: 이전 종목 캔들/문구를 지움
-    function reset() {
+    // 종목·주기가 바뀔 때: 이전 캔들/문구를 지우고 새로 불러옴
+    function config(force) {
+      const multi = mode === "multi";
+      const nextSym = multi ? ((watch[page * PER_PAGE + index] || {}).c || "") : SYMBOL;
+      const p = multi ? periodInfo(period) : home;
+      const nextInterval = multi ? p.value : home.interval;
+      cropBox.dataset.crop = multi ? "0 100 0 100" : home.crop;   // 임의로 조정한 크기는 1종목 화면에만
+      const empty = multi && !nextSym;
+      if (!force && nextSym === sym && nextInterval === interval && cell.dataset.empty === String(empty)) return;
+      sym = nextSym; interval = nextInterval; label = p.label; seq++;
+      cell.dataset.empty = String(empty);
       series.setData([]); barCount = 0; first = true; curSymbol = null;
-      info.textContent = "-"; msg.style.display = "none"; ttl.textContent = `차트 · ${label}`;
+      chart.applyOptions({ timeScale: { timeVisible: interval !== "D" } });
+      info.textContent = "-";
+      ttl.textContent = `${multi && sym ? sym : "차트"} · ${label}`;
+      msg.textContent = empty ? "[관심]에서 종목을 등록하세요" : "";
+      msg.style.display = empty ? "flex" : "none";
+      clearInterval(timer);
+      load();
+      timer = setInterval(load, multi ? p.refresh : home.refresh);
     }
-    cells.push({ load, reset });
-    load();
-    setInterval(load, refresh);
+    cells.push({ config });
   }
 
   // ── 종목코드 입력 → 모든 차트 + 시세 바를 새 종목으로 다시 불러옴 (worker.js 에는 ?symbol= 로 전달) ──
@@ -451,8 +513,8 @@
     topView.innerHTML = "";
     logEl.textContent = ""; logEl.style.display = "none";
     krPost = false;
+    setMode("single", true);   // 종목을 고르면 1종목×4주기 화면
     markTape();
-    cells.forEach(c => { c.reset(); c.load(); });
   }
 
   // ── 종목 테이프: 오른쪽 → 왼쪽으로 계속 흐름. 클릭하면 그 종목 코드로 바로 적용 ──
@@ -477,6 +539,232 @@
     ["SK이노베이션","096770"], ["LS ELECTRIC","010120"], ["KT&G","033780"], ["삼성에스디에스","018260"], ["SK텔레콤","017670"],
     ["한미반도체","042700"], ["LG화학","051910"], ["HD한국조선해양","009540"], ["효성중공업","298040"], ["포스코퓨처엠","003670"],
   ].map(([n, c]) => [n, c + ".KS"]);
+
+  // ── 종목 / 주기 / 관심 / 기본값 ──
+  const PERIODS = [
+    { value: "15", label: "15분", menu: "15분", refresh: 15000 }, { value: "3", label: "3분", menu: "3분", refresh: 15000 },
+    { value: "1", label: "1분", menu: "1분", refresh: 15000 }, { value: "D", label: "일봉", menu: "1일", refresh: 60000 },
+    { value: "60", label: "1시간", menu: "1시간", refresh: 30000 },
+  ];
+  const periodInfo = v => PERIODS.find(p => p.value === v) || PERIODS[0];
+  const PER_PAGE = 4, WATCH_MAX = 100, WATCH_KEY = "yh-watch";
+  let mode = "single", period = "15", page = 0, selected = "kr";
+  // 관심종목 = 테이프 목록. 저장한 것이 없으면 위의 TAPE_KR_ITEMS / TAPE_ITEMS 가 기본값
+  const toList = a => a.map(([n, c]) => ({ n, c }));
+  const lists = { kr: toList(TAPE_KR_ITEMS), us: toList(TAPE_ITEMS) };
+  try {
+    const v = JSON.parse(localStorage.getItem(WATCH_KEY)) || {};
+    ["kr", "us"].forEach(k => { if (Array.isArray(v[k])) lists[k] = v[k].filter(x => x && typeof x.n === "string" && SYM_RE.test(x.c)); });
+  } catch (_) {}
+  let watch = lists[selected];
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const pageCount = () => Math.max(1, Math.ceil(watch.length / PER_PAGE));
+
+  const $ = id => document.getElementById(id);
+  const modeBtn = $("modeBtn"), periodBtn = $("periodBtn"), watchBtn = $("watchBtn");
+  const periodPop = $("periodPop"), watchPop = $("watchPop"), watchList = $("watchList"), watchInput = $("watchInput");
+
+  function renderToolbar() {
+    const multi = mode === "multi";
+    modeBtn.textContent = multi ? "종목 4×1" : "종목 1×4";
+    modeBtn.classList.toggle("on", multi);
+    periodBtn.textContent = "주기 " + periodInfo(period).menu + " ▾";
+    periodPop.querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.period === period));
+    $("pager").hidden = !multi;
+    $("pageNo").textContent = `${selected === "kr" ? "1줄" : "2줄"} ${page + 1}/${pageCount()}`;
+    $("pageUp").disabled = $("pageDown").disabled = pageCount() < 2;
+  }
+  function setMode(next, force) {
+    const changed = mode !== next;
+    mode = next;
+    cells.forEach(c => c.config(force));
+    renderToolbar();
+    if (changed && next === "multi") loadTop(true);
+  }
+
+  // 4종목 화면에서는 차트들이 서로 다른 종목이므로, 시세 바는 현재 종목(SYMBOL)을 따로 불러옴
+  async function loadTop(withDaily) {
+    if (mode !== "multi" || API_BASE.includes("YOUR-SUBDOMAIN")) return;
+    const reqSym = SYMBOL;
+    for (const interval of withDaily ? ["D", "3"] : ["3"]) {
+      try {
+        const r = await fetch(`${API_BASE}/api/candles?interval=${interval}` + (reqSym ? `&symbol=${encodeURIComponent(reqSym)}` : ""));
+        const d = await r.json();
+        if (reqSym !== SYMBOL || mode !== "multi") return;
+        if (r.ok && !d.error && d.candles && d.candles.length) {
+          reportTop(d, interval, Number.isInteger(d.decimals) ? d.decimals : 2);
+          checkKr(d, interval);
+        }
+      } catch (e) { console.error("[top]", e); }
+    }
+  }
+  setInterval(() => loadTop(false), 15000);
+  setInterval(() => loadTop(true), 60000);
+
+  // 팝업
+  function openPop(pop, btn) {
+    closePops();
+    pop.classList.add("open");
+    btn.setAttribute("aria-expanded", "true");
+    const r = btn.getBoundingClientRect(), t = $("toolbar").getBoundingClientRect();
+    pop.style.top = (r.bottom + 4) + "px";
+    pop.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 16) + "px";
+    pop.style.left = Math.max(8, Math.min(pop === watchPop ? t.left + 8 : r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
+  }
+  function closePops() {
+    [[periodPop, periodBtn], [watchPop, watchBtn]].forEach(([p, b]) => { p.classList.remove("open"); b.setAttribute("aria-expanded", "false"); });
+  }
+  PERIODS.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.period = p.value; b.textContent = p.menu; b.setAttribute("role", "menuitemradio");
+    b.addEventListener("click", () => { period = p.value; closePops(); setMode("multi"); });
+    periodPop.appendChild(b);
+  });
+  modeBtn.addEventListener("click", () => {
+    if (mode === "single") { page = 0; setMode("multi"); openPop(periodPop, periodBtn); }
+    else { closePops(); setMode("single"); }
+  });
+  periodBtn.addEventListener("click", () => periodPop.classList.contains("open") ? closePops() : openPop(periodPop, periodBtn));
+  watchBtn.addEventListener("click", () => {
+    if (watchPop.classList.contains("open")) return closePops();
+    renderWatch();
+    openPop(watchPop, watchBtn);
+  });
+  function turnPage(step) {
+    page = (page + step + pageCount()) % pageCount();
+    cells.forEach(c => c.config());
+    renderToolbar();
+  }
+  $("pageUp").addEventListener("click", () => turnPage(-1));
+  $("pageDown").addEventListener("click", () => turnPage(1));
+
+  // 관심종목: 두 테이프 중 하나를 골라 등록 / 수정 / 삭제 / 순서 변경 (바로 저장, 테이프에 반영)
+  $("watchTabs").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || b.dataset.list === selected) return;
+    selected = b.dataset.list; watch = lists[selected]; page = 0;
+    renderWatch(); renderToolbar();
+    cells.forEach(c => c.config());
+  });
+  function renderWatch(message) {
+    $("watchTabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.list === selected));
+    watchList.replaceChildren(...watch.map((it, i) => {
+      const row = document.createElement("div");
+      row.className = "watch-row" + (mode === "multi" && Math.floor(i / PER_PAGE) === page ? " cur" : "");
+      const no = document.createElement("input");
+      no.className = "no"; no.value = i + 1; no.inputMode = "numeric"; no.title = "번호를 바꾸면 그 위치로 이동";
+      no.setAttribute("aria-label", it.n + " 순서");
+      no.addEventListener("change", () => {
+        const to = parseInt(no.value, 10);
+        if (to >= 1) moveWatch(i, Math.min(to, watch.length) - 1); else renderWatch();
+      });
+      const name = document.createElement("span"); name.className = "name"; name.textContent = it.n; name.title = it.n;
+      const code = document.createElement("input"); code.className = "code"; code.value = it.c; code.spellcheck = false;
+      code.setAttribute("aria-label", it.n + " 종목코드");
+      code.addEventListener("change", () => editWatch(i, code.value));
+      [no, code].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") el.blur(); }));
+      const button = (text, title, off, fn) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = text; b.title = title; b.disabled = off;
+        b.setAttribute("aria-label", it.n + " " + title);
+        b.addEventListener("click", fn);
+        return b;
+      };
+      row.append(no, name, code,
+        button("↑", "위로", i === 0, () => moveWatch(i, i - 1)),
+        button("↓", "아래로", i === watch.length - 1, () => moveWatch(i, i + 1)),
+        button("✕", "삭제", false, () => { watch.splice(i, 1); commitWatch(it.n + " 삭제"); }));
+      return row;
+    }));
+    $("watchInfo").textContent = (message ? message + " · " : "") + watch.length + "개 · 고치면 바로 저장·테이프 반영";
+  }
+  function commitWatch(message) {
+    page = Math.min(page, pageCount() - 1);
+    try { localStorage.setItem(WATCH_KEY, JSON.stringify(lists)); } catch (_) { message += " (이 브라우저에는 저장되지 않음)"; }
+    const scroll = watchPop.scrollTop;
+    renderWatch(message);
+    watchPop.scrollTop = scroll;
+    renderToolbar();
+    tapes[selected === "kr" ? 0 : 1].rebuild();
+    if (mode === "multi") cells.forEach(c => c.config());
+  }
+  function moveWatch(from, to) {
+    const [it] = watch.splice(from, 1);
+    watch.splice(to, 0, it);
+    commitWatch(it.n + " 이동");
+  }
+  function parseCode(raw) {
+    let v = String(raw).trim().toUpperCase();
+    if (/^\d{6}$/.test(v)) v += ".KS";   // 6자리 숫자는 코스피로 (코스닥은 .KQ 까지 입력)
+    return SYM_RE.test(v) ? v : "";
+  }
+  // 이름: 기본 목록에 있으면 그 이름, 없으면 Worker 가 알려주는 이름
+  function nameFor(c) {
+    const known = [...TAPE_KR_ITEMS, ...TAPE_ITEMS].find(x => x[1] === c);
+    return known ? known[0] : c;
+  }
+  async function fillName(item) {
+    if (item.n !== item.c || API_BASE.includes("YOUR-SUBDOMAIN")) return;
+    try {
+      const d = await (await fetch(`${API_BASE}/api/candles?interval=D&symbol=${encodeURIComponent(item.c)}`)).json();
+      if (d.name && lists[selected].includes(item)) { item.n = d.name; commitWatch(d.name + " 등록"); }
+    } catch (_) {}
+  }
+  const codeError = "영문·숫자와 . ^ = - 만 사용할 수 있습니다";
+  function editWatch(i, raw) {
+    if (!raw.trim()) { const [old] = watch.splice(i, 1); return commitWatch(old.n + " 삭제"); }
+    const c = parseCode(raw);
+    if (!c) return renderWatch(codeError);
+    if (c === watch[i].c) return renderWatch();
+    if (watch.some(x => x.c === c)) return renderWatch(c + " 은(는) 이미 있음");
+    watch[i] = { n: nameFor(c), c };
+    commitWatch(c + " 수정");
+    fillName(watch[i]);
+  }
+  $("watchForm").addEventListener("submit", e => {
+    e.preventDefault();
+    if (!watchInput.value.trim()) return;
+    const c = parseCode(watchInput.value);
+    if (!c) return renderWatch(codeError);
+    if (watch.some(x => x.c === c)) return renderWatch(c + " 은(는) 이미 있음");
+    if (watch.length >= WATCH_MAX) return renderWatch(WATCH_MAX + "개까지 등록 가능");
+    const item = { n: nameFor(c), c };
+    watch.push(item);
+    watchInput.value = "";
+    commitWatch(c + " 등록");
+    watchList.lastElementChild.scrollIntoView({ block: "nearest" });
+    fillName(item);
+  });
+
+  // 기본값: 저장한 값(관심종목·마지막 종목)과 주소의 ?symbol= 을 지우고 다시 불러옴
+  $("resetBtn").addEventListener("click", () => {
+    if (!confirm("관심종목과 화면을 모두 처음 상태로 되돌릴까요?")) return;
+    try { localStorage.removeItem(WATCH_KEY); localStorage.removeItem(SYM_KEY); } catch (_) {}
+    const u = new URL(location.href);
+    u.searchParams.delete("symbol");
+    location.replace(u.href.split("#")[0]);
+  });
+
+  // 바깥 클릭 / Esc 로 팝업 닫기. 다시 그려져 사라진 버튼의 클릭은 바깥으로 보지 않도록 pointerdown 사용
+  document.addEventListener("pointerdown", e => { if (!e.target.closest(".pop, #toolbar")) closePops(); });
+  window.addEventListener("resize", closePops);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !document.querySelector(".pop.open")) return;
+    e.stopImmediatePropagation();
+    closePops();
+  }, true);
+
+  // 3분봉에 15시 이후 봉이 있는지 확인해 KRX 안내 문구를 맞춤
+  function checkKr(d, interval) {
+    if (interval !== "3" || !/\.(KS|KQ)$|^\^(KS11|KS200|KQ11)$/i.test(d.symbol)) return;
+    const last = d.candles[d.candles.length - 1], day = Math.floor(last.time / 86400);
+    krPost = false;
+    for (let i = d.candles.length - 1; i >= 0 && Math.floor(d.candles[i].time / 86400) === day; i--) {
+      const sec = d.candles[i].time % 86400;
+      if (sec > 15 * 3600 && sec < 15.5 * 3600) { krPost = true; break; }
+    }
+    updateKrNote();
+  }
 
   // 테이프 하나를 만듦: 오른쪽 → 왼쪽으로 흐르고, 마우스를 올리면 멈추며, 클릭하면 그 종목 코드가 바로 적용됨
   // ── 티커 테이프 이동 (마우스·터치 공통: 터치는 손가락을 댄 채 좌우로 미는 것이 마우스 올림+이동과 같아요) ──
@@ -526,25 +814,30 @@
     return { set(period, speed, itemW) { st.period = period; st.speed = speed; st.itemW = itemW || 1; st.x = period ? st.x % period : 0; apply(); } };
   }
   const tapes = [];
-  function makeTape(boxId, trackId, items, ranked) {
+  function makeTape(boxId, trackId, listKey, ranked) {
     const box = document.getElementById(boxId);
     const track = document.getElementById(trackId);
     const mo = tapeMotion(box, track, { pauseWhen: () => box.matches(":focus-within") });
-    const set = items.map(([n, c], i) =>
-      `<button type="button" class="tape-item" data-sym="${c}">${ranked ? `<span class="rk">${i + 1}</span>` : ""}<span class="tn">${n}</span><span class="tc">${c}</span></button>`).join("");
+    let set = "", count = 0;
+    function compose() {
+      const items = lists[listKey];
+      count = items.length;
+      set = items.map(({ n, c }, i) =>
+        `<button type="button" class="tape-item" data-sym="${esc(c)}">${ranked ? `<span class="rk">${i + 1}</span>` : ""}<span class="tn">${esc(n)}</span><span class="tc">${esc(c)}</span></button>`).join("");
+    }
     function mark() {
       const cur = (topState.symbol || SYMBOL || "").toUpperCase();
       track.querySelectorAll(".tape-item").forEach(b => b.classList.toggle("active", b.dataset.sym === cur));
     }
     function build() {
       track.innerHTML = set;
-      const one = track.scrollWidth;
-      if (!one) return;
+      const one = count ? track.scrollWidth : 0;
+      if (!one) { mo.set(0, 0, 1); return; }
       // 한 묶음이 화면보다 좁으면 반복해서 빈틈 없이 채우고, 같은 묶음을 한 번 더 이어붙여 -50% 이동으로 끊김 없이 순환
       const copies = Math.max(1, Math.ceil(box.clientWidth / one));
       track.innerHTML = set.repeat(copies * 2);
       const per = one * copies, reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-      mo.set(per, reduce ? per / 240 : TAPE_SPEED, one / items.length);   // 주기, 속도(px/초), 티커 하나의 평균 너비
+      mo.set(per, reduce ? per / 240 : TAPE_SPEED, one / count);   // 주기, 속도(px/초), 티커 하나의 평균 너비
       mark();
     }
     track.addEventListener("click", e => {
@@ -553,11 +846,12 @@
     });
     let w0 = 0;
     new ResizeObserver(() => { const w = box.clientWidth; if (w !== w0) { w0 = w; build(); } }).observe(box);
-    tapes.push({ mark });
+    compose();
+    tapes.push({ mark, rebuild() { compose(); build(); } });
   }
   function markTape() { tapes.forEach(t => t.mark()); updateKrNote(); }
-  makeTape("tapekr", "tapetrackkr", TAPE_KR_ITEMS, true);   // 1번째 줄: 한국 시총 상위 40
-  makeTape("tape", "tapetrack", TAPE_ITEMS, false);         // 2번째 줄: 미국 등 주요 종목
+  makeTape("tapekr", "tapetrackkr", "kr", true);    // 1번째 줄: 한국 시총 상위 40
+  makeTape("tape", "tapetrack", "us", false);       // 2번째 줄: 미국 등 주요 종목
   // KRX 종목(.KS/.KQ, 코스피·코스닥 지수)을 보고 있을 때만 안내 문구 표시
   const krNote = document.getElementById("krnote");
   function updateKrNote() {
@@ -571,6 +865,7 @@
   markTape();   // worker 자동모드로 종목이 바뀐 경우에도 강조 표시 따라감
 
   document.querySelectorAll(".cell").forEach(setup);
+  setMode("single", true);
 </script>
 </body>
 </html>
