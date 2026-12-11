@@ -4229,7 +4229,7 @@ renderCal();
    - 다른 행은 일간 메모가 최소 1줄, 다른 열은 날짜·요일이 잘리지 않는 크기를 남겨요. 화면이 낮으면 달력만 스크롤해요
    - 머리줄·월간 메모·[메모] 칸·달력 빈 곳을 누르면 원래 크기로 돌아와요 (서식 툴바를 누를 때는 유지) */
 (function () {
-    let want = -1, shown = -1, down = false, pending = false, byTouch = false, upAt = 0, keepAt = 0, timer = 0;
+    let want = -1, shown = -1, down = false, pending = false, byTouch = false, onBlank = false, upAt = 0, keepAt = 0, timer = 0;
     const OUT = "#monthMemo, #memoDelete, header, .dbslot";
     const css = document.createElement("style");
     css.id = "cal-fit-css";
@@ -4424,11 +4424,25 @@ renderCal();
         const t = e.target;
         if (!t || !t.closest)
             return;
-        if (t === calGrid || t.closest(OUT))
+        // 날짜가 없는 빈자리 (스크롤바는 제외)
+        onBlank = (t === calGrid && calGrid.clientWidth > e.offsetX) || !!t.closest(".calcell.off");
+        if (onBlank || t.closest(OUT))
             set(-1);
         else if (!t.closest("#calgrid"))
             keepAt = Date.now(); // 툴바·팝업
     }, true);
+    // 빈자리를 누르면 브라우저가 가장 가까운 메모(주로 바로 위 칸)에 커서를 넣어버려요 → 막고, 커서를 빼요
+    const keepOut = e => {
+        if (!onBlank)
+            return;
+        if (e.cancelable)
+            e.preventDefault();
+        const a = document.activeElement;
+        if (a && cellOf(a) >= 0)
+            a.blur();
+    };
+    document.addEventListener("mousedown", keepOut, true);
+    document.addEventListener("touchend", keepOut, { capture: true, passive: false });
     const release = () => {
         down = false;
         upAt = Date.now();
