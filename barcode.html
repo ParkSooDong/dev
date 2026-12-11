@@ -677,6 +677,7 @@ window.NEWMM_AREAS = {
     const drow2 = el("div", "areaRow"); drow2.style.cssText = "justify-content:flex-end;margin-top:10px"; drow2.append(dOk, dNo);
     dbox.append(el("h3", "", "영역 메모 삭제"), el("p", "", "지울 영역을 체크하세요. 체크한 영역의 메모(본문·표·이미지 포함)가 모두 삭제돼요. 숨겨 둔 영역도 고를 수 있어요."), dgrid, drow1, drow2);
     del.append(dbox); document.body.append(del);
+    window.parent.NEWMM_SHARED_DOM.mountWipeSection(window, dbox, "memo");
 
     const chosen = () => dcb.map((x, i) => x.cb.checked ? i : -1).filter(i => i >= 0);
     function dsum() { const c = chosen(); dsumEl.textContent = c.length ? c.length + "개 영역 선택" : "선택 없음"; dOk.disabled = !c.length; }
@@ -2704,6 +2705,14 @@ function schedule() {
 }`,
     /* cryptoSyncSave */
     "cryptoSyncSave": `/* ===== 암호화: 비밀번호 → PBKDF2(SHA-256, 250000회) → AES-GCM 256. DB 에는 암호문만 올라가고 비밀번호는 저장하지 않아요 ===== */
+/* 이 PC의 데이터를 지우기 전에: 최신 내용을 저장하고, DB에 못 보낸 수정이 있으면 보내요 */
+window.NEWMM_PREWIPE = async () => {
+    saveLocal();
+    while (saving)
+        await new Promise(r => setTimeout(r, 100));
+    if (useFb && ready && dirty)
+        await save(false, true);
+};
 const pwKey = () => dbIdx === 0 ? "memo-pw" : "memo-pw-" + (dbIdx + 1); // 비밀번호는 DB 마다 따로 이 PC(브라우저)에 기억해요: 처음 한 번만 묻고, 틀리면 다시 물어요 (DB1 은 예전 이름 그대로)
 let pw = null, dbSalt = null;
 /* 비밀번호 자체는 어디에도 저장하지 않아요 (localStorage·F12 Application 탭에 평문이 남지 않음).
@@ -2746,7 +2755,7 @@ async function loadStoredKey() {
 function persistKey(salt) { // 성공한 키만 기억하고, 비밀번호 문자열은 메모리에서도 지워요
     const k = keyCache.get(salt), id = pwKey();
     pw = null;
-    if (!k || persistedSalt === salt)
+    if (!k || persistedSalt === salt || window.parent.NEWMM_SHARED_DOM.isWiping())
         return;
     persistedSalt = salt;
     kdbRun("readwrite", s => s.put({ salt, key: k }, id)).then(() => { if (id === pwKey())
@@ -10103,7 +10112,7 @@ const pane = document.getElementById("pane"), ex = document.getElementById("ex")
 });
 window.addEventListener("pagehide", saveLocal);
 window.addEventListener("focus", poll);
-window.addEventListener("beforeunload", e => { if (useFb && dirty) {
+window.addEventListener("beforeunload", e => { if (useFb && dirty && !window.parent.NEWMM_SHARED_DOM.isWiping()) {
     e.preventDefault();
     e.returnValue = "";
 } });
@@ -12422,7 +12431,113 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             catch (error) { }
         }
         // 메모장과 달력 메모의 로컬 저장 및 저장 공간 오류 처리를 공통으로 수행합니다.
+        /* ===== 이 PC에 저장된 데이터 삭제: [영역 삭제]·[메모 삭제] 팝업 공용 (DB 서버의 데이터는 건드리지 않아요) ===== */
+        function isWiping() { return !!window.__NEWMM_WIPING__; }
+        const WIPE_VIEWS = {
+            memo: { name: "메모장", data: /^memo-(state|dbslot-\d+)(-\d+|-local)?$/, key: /^memo-pw(-\d+)?$/ },
+            cal: { name: "달력 메모", data: /^memo-cal-state(-\d+|-local)?$/, key: /^memo-cal-pw(-\d+)?$/ }
+        };
+        function appWindows(win, out) {
+            out.push(win);
+            win.document.querySelectorAll("iframe").forEach(f => {
+                try { if (f.contentWindow && f.contentWindow.document) appWindows(f.contentWindow, out); }
+                catch (e) { }
+            });
+            return out;
+        }
+        function deleteStoredKeys(patterns) {
+            return new Promise((resolve, reject) => {
+                const open = indexedDB.open("memo-keystore", 1);
+                open.onupgradeneeded = () => { open.result.createObjectStore("k"); };
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const db = open.result, tx = db.transaction("k", "readwrite"), store = tx.objectStore("k"), all = store.getAllKeys();
+                    all.onsuccess = () => all.result.forEach(k => { if (patterns.some(p => p.test(k))) store.delete(k); });
+                    tx.oncomplete = () => { db.close(); resolve(); };
+                    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+                };
+            });
+        }
+        async function wipeDeviceData(views, wipeData, wipeKeys, ask) {
+            const list = views.map(v => WIPE_VIEWS[v]);
+            // 먼저 열려 있는 화면의 최신 내용을 저장하고, DB에 못 보낸 수정은 DB에 보내 봐요
+            for (const w of appWindows(window, [])) {
+                try { if (typeof w.NEWMM_PREWIPE === "function") await w.NEWMM_PREWIPE(); }
+                catch (e) { }
+            }
+            const names = Object.keys(localStorage);
+            const dataKeys = names.filter(k => list.some(v => v.data.test(k)));
+            const unsent = dataKeys.some(k => { try { return !!JSON.parse(localStorage.getItem(k)).d; } catch (e) { return false; } });
+            const what = [wipeData ? "저장된 메모 데이터" : "", wipeKeys ? "비밀번호 키" : ""].filter(Boolean).join(" + ");
+            let msg = "[" + list.map(v => v.name).join(", ") + "] 이 PC의 " + what + "를 삭제할까요?\n";
+            if (wipeData) msg += "\n· PC(로컬)에만 저장한 메모는 되살릴 수 없어요";
+            if (wipeData && unsent) msg += "\n· 주의: DB에 아직 저장되지 못한 수정이 있어요. 삭제하면 사라져요";
+            if (wipeKeys) msg += "\n· 다음에 DB를 열 때 비밀번호를 다시 입력해야 해요";
+            msg += "\n· DB 서버의 데이터는 그대로예요\n\n삭제하면 화면을 새로 불러와요.";
+            if (!ask(msg)) return false;
+            window.__NEWMM_WIPING__ = true; // 여기부터 자동 저장이 지운 데이터를 다시 만들지 않게 막아요
+            try {
+                if (wipeKeys) {
+                    await deleteStoredKeys(list.map(v => v.key));
+                    names.filter(k => list.some(v => v.key.test(k))).forEach(k => localStorage.removeItem(k));
+                }
+                if (wipeData) dataKeys.forEach(k => localStorage.removeItem(k));
+            }
+            catch (e) {
+                window.__NEWMM_WIPING__ = false;
+                throw e;
+            }
+            location.reload();
+            return true;
+        }
+        function mountWipeSection(win, box, here) {
+            const doc = win.document, other = here === "memo" ? "cal" : "memo";
+            const sec = doc.createElement("div");
+            sec.style.cssText = "margin-top:12px;padding-top:10px;border-top:1.5px solid var(--line)";
+            const el = (tag, text, css) => { const e = doc.createElement(tag); e.textContent = text; if (css) e.style.cssText = css; return e; };
+            const check = text => {
+                const lab = el("label", "", "display:flex;align-items:center;gap:6px;margin-top:6px"), cb = doc.createElement("input");
+                cb.type = "checkbox";
+                cb.style.margin = "0";
+                lab.append(cb, el("span", text));
+                sec.append(lab);
+                return cb;
+            };
+            sec.append(el("b", "이 PC(브라우저)에 저장된 데이터 삭제"),
+                el("div", "위의 [삭제]와는 별개예요. DB 서버의 데이터는 지우지 않아요. 이 사이트의 다른 탭은 먼저 닫아 주세요.", "margin-top:4px;color:var(--mute);font-size:12px;line-height:1.45"));
+            const data = check("저장된 메모 데이터 (PC 메모 + DB 사본)"), keys = check("비밀번호 키");
+            const both = win.parent.NEWMM_APPS && win.parent.NEWMM_APPS[other] ? check(WIPE_VIEWS[other].name + " 것도 함께 삭제") : null;
+            const row = el("div", "", "display:flex;justify-content:flex-end;margin-top:8px"), btn = el("button", "이 PC에서 삭제");
+            btn.type = "button";
+            btn.className = "dng";
+            btn.style.cssText = "background:#c92a2a;border-color:#c92a2a;color:#fff;opacity:.45";
+            btn.disabled = true;
+            row.append(btn);
+            sec.append(row);
+            box.append(sec);
+            const sync = () => { btn.disabled = !data.checked && !keys.checked; btn.style.opacity = btn.disabled ? ".45" : "1"; };
+            data.addEventListener("change", sync);
+            keys.addEventListener("change", sync);
+            btn.addEventListener("click", async () => {
+                btn.disabled = true;
+                try {
+                    await wipeDeviceData(both && both.checked ? [here, other] : [here], data.checked, keys.checked, m => win.confirm(m));
+                }
+                catch (e) {
+                    win.alert("삭제하지 못했어요. 다른 탭을 닫고 다시 시도해 주세요");
+                }
+                sync();
+            });
+            const popup = box.parentNode; // 팝업을 닫으면 체크를 풀어요
+            new win.MutationObserver(() => {
+                if (!popup.hidden) return;
+                sec.querySelectorAll("input").forEach(c => { c.checked = false; });
+                sync();
+            }).observe(popup, { attributes: true, attributeFilter: ["hidden"] });
+        }
         function persistLocalState(storage, key, state, useRemote, notify) {
+            if (isWiping())
+                return true;
             try {
                 storage.setItem(key, JSON.stringify(state));
                 return true;
@@ -12844,7 +12959,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const prefix = transparentLabel ? (color ? "이미지(" : "투명 이미지(") : "단일 색상의 이미지(";
             notify(prefix + result.W + "×" + result.H + "px)를 넣었어요. 이미지를 클릭해 [글자 넣기]·[도형 넣기]로 그려 보세요", "ok");
         }
-        return { insertBlankImage, imageShapeCloudPath, imageShapeSvgPath, imageShapePath2D, createImageShapeCanvas, drawImageShapePreview, endTablePick, buildCellFormatAddedHtml, getSequentialSelection, collectVisibleObstacles, applyEditorFontSize, clampFloatingObjectPosition, drawFloatingObjectHandles, getCutSelectionRect, commitSequentialEdit, clearFloatingObjectMessage, applyCaretFontSize, setCaretAtCell, positionMenuPopup, subtractObstacles, buildIndexList, hasIndexInRange, buildTableGrid, getTableSelectionRect, handleEscapeKey, createRangeRestorer, insertAtomicInlineNodes, getNeighborCells, calculateRotatedImageBounds, normalizeImageRotation, calculateRotatedBounds, padTwoDigits, parseTimerInput, drawTransparencyChecker, hasImageTransparency, showEditorToast, syncImageFlipButton, renderDbButtons, buildDbEndpoints, clearMemoPasswordState, deriveCachedAesKey, fetchRemoteJson, fetchWithTimeout, updateDbSizeCounter, isEncryptedMemoData, syncSavePauseButton, scheduleSaveTimers, persistLocalState, createRichHtmlPolicy, closePopupMenus, updateAttachmentCount, renderAttachmentList, insertRichHtml, downloadAttachment, saveAllAttachments, buildRichContent, syncFontSizeFromCaret, selectionStartElement, showAttachmentMenu, calculateBlankImageSize, parseHtmlDocument, clearTimeoutPair, captureCaret, captureTextOffsets, restoreTextOffsets, htmlWithoutCompareGaps, cleanImageLayers, cleanInlineStyle, escapeHtmlText, formatFileSize, isImageFile, imageFileToDataURL, loadImageFromFile, loadOriginalImageFile, buildImageHtmlFromFile, fitNewImagesWithoutScroll, calculateImageMaxHeight, buildImageTag, readImageDimensions, firstTextNode, findBlockAncestor, fitCellText, fitTableCells, unwrapElement, trimEmptyStyle, textNodes, decorationTokens, clearInner, allCellsHaveFormat, setCellFormat, finishCellSelection, getLeafBlocks, mergeRect, unmergeIn, tableSelectionAxes, tableCellText, tableCellEmpty, parseTableNumber, formatTableNumber, summarizeTableColumns, bodyFragmentRows, sortTableRecords, tableCellsToLines, tableLinesFragment, buildClipboardPayload, readClipboardData, writeClipboardPayload, preparePastedHtml, inlineComputedPasteStyles, boundedPixelDimension, copyImageDimensions, copyTableSpanAttributes, copyTableCellFitAttributes, copyTableDimensions, fontTagStyle, createImageDataUrlPattern, normalizeAttachment, readFileAsDataURL, readFileAsBase64, normalizeFileName };
+        return { isWiping, mountWipeSection, insertBlankImage, imageShapeCloudPath, imageShapeSvgPath, imageShapePath2D, createImageShapeCanvas, drawImageShapePreview, endTablePick, buildCellFormatAddedHtml, getSequentialSelection, collectVisibleObstacles, applyEditorFontSize, clampFloatingObjectPosition, drawFloatingObjectHandles, getCutSelectionRect, commitSequentialEdit, clearFloatingObjectMessage, applyCaretFontSize, setCaretAtCell, positionMenuPopup, subtractObstacles, buildIndexList, hasIndexInRange, buildTableGrid, getTableSelectionRect, handleEscapeKey, createRangeRestorer, insertAtomicInlineNodes, getNeighborCells, calculateRotatedImageBounds, normalizeImageRotation, calculateRotatedBounds, padTwoDigits, parseTimerInput, drawTransparencyChecker, hasImageTransparency, showEditorToast, syncImageFlipButton, renderDbButtons, buildDbEndpoints, clearMemoPasswordState, deriveCachedAesKey, fetchRemoteJson, fetchWithTimeout, updateDbSizeCounter, isEncryptedMemoData, syncSavePauseButton, scheduleSaveTimers, persistLocalState, createRichHtmlPolicy, closePopupMenus, updateAttachmentCount, renderAttachmentList, insertRichHtml, downloadAttachment, saveAllAttachments, buildRichContent, syncFontSizeFromCaret, selectionStartElement, showAttachmentMenu, calculateBlankImageSize, parseHtmlDocument, clearTimeoutPair, captureCaret, captureTextOffsets, restoreTextOffsets, htmlWithoutCompareGaps, cleanImageLayers, cleanInlineStyle, escapeHtmlText, formatFileSize, isImageFile, imageFileToDataURL, loadImageFromFile, loadOriginalImageFile, buildImageHtmlFromFile, fitNewImagesWithoutScroll, calculateImageMaxHeight, buildImageTag, readImageDimensions, firstTextNode, findBlockAncestor, fitCellText, fitTableCells, unwrapElement, trimEmptyStyle, textNodes, decorationTokens, clearInner, allCellsHaveFormat, setCellFormat, finishCellSelection, getLeafBlocks, mergeRect, unmergeIn, tableSelectionAxes, tableCellText, tableCellEmpty, parseTableNumber, formatTableNumber, summarizeTableColumns, bodyFragmentRows, sortTableRecords, tableCellsToLines, tableLinesFragment, buildClipboardPayload, readClipboardData, writeClipboardPayload, preparePastedHtml, inlineComputedPasteStyles, boundedPixelDimension, copyImageDimensions, copyTableSpanAttributes, copyTableCellFitAttributes, copyTableDimensions, fontTagStyle, createImageDataUrlPattern, normalizeAttachment, readFileAsDataURL, readFileAsBase64, normalizeFileName };
     })();
     const SYNC_DB = true;
     const VIEWS = {
