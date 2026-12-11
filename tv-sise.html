@@ -204,7 +204,7 @@
     .watch-list { display: grid; gap: 3px; }
     .watch-row:nth-child(4n+1):not(:first-child) { border-top: 1px dashed var(--border); padding-top: 3px; }  /* 4개 = 차트 한 화면 */
     .watch-row { display: flex; align-items: center; gap: 3px; font-size: 0.68rem; color: var(--muted); }
-    .watch-row span { flex: 0 0 16px; text-align: right; }
+    .watch-row .no { flex: 0 0 28px; text-align: right; }
     .watch-row.cur input { border-color: #2962ff; }
     .watch-row button { flex: 0 0 24px; padding: 2px 0; }
     .watch-row button:disabled { opacity: .3; cursor: default; }
@@ -369,6 +369,7 @@
           <button class="tbtn" type="button" id="pageDown" title="다음 4종목" aria-label="다음 4종목">▼</button>
           <span id="pageNo"></span>
         </div>
+        <button class="tbtn" type="button" id="resetBtn" title="처음 상태로 되돌리기">기본값</button>
       </div>
       <div class="pane readout" id="readout">
         <button class="expand" type="button" title="Expand / collapse (Esc)" aria-label="Expand">⤢</button>
@@ -775,7 +776,14 @@
       $watchList.replaceChildren(...watch.map((sym, i) => {
         const row = document.createElement('div');
         row.className = 'watch-row' + (mode === 'multi' && Math.floor(i / PER_PAGE) === page ? ' cur' : '');
-        const no = document.createElement('span'); no.textContent = i + 1;
+        const no = document.createElement('input');
+        no.className = 'no'; no.value = i + 1; no.inputMode = 'numeric'; no.title = '번호를 바꾸면 그 위치로 이동';
+        no.setAttribute('aria-label', sym + ' 순서');
+        no.addEventListener('change', () => {
+          const to = parseInt(no.value, 10);
+          if (to >= 1) moveWatch(i, Math.min(to, watch.length) - 1); else renderWatch();
+        });
+        no.addEventListener('keydown', e => { if (e.key === 'Enter') no.blur(); });
         const input = document.createElement('input');
         input.value = sym; input.spellcheck = false; input.setAttribute('aria-label', '관심종목 ' + (i + 1));
         input.addEventListener('change', () => editWatch(i, input.value));
@@ -788,7 +796,11 @@
           btn.type = 'button'; btn.textContent = text; btn.title = title; btn.dataset.move = step;
           btn.setAttribute('aria-label', sym + ' ' + title);
           btn.disabled = i + step < 0 || i + step >= watch.length;
-          btn.addEventListener('click', () => moveWatch(i, step));
+          btn.addEventListener('click', () => {
+            moveWatch(i, i + step);
+            const row = $watchList.children[i + step];
+            (row.querySelector(`[data-move="${step}"]:not(:disabled)`) || row.querySelector('.no')).focus();
+          });
           return btn;
         };
         row.append(no, input, move(-1, '↑', '위로'), move(1, '↓', '아래로'), del);
@@ -801,15 +813,14 @@
       if (!saveWatch()) message += ' (이 브라우저에는 저장되지 않음)';
       renderWatch(message);
       renderToolbar();
+      mqSync();   // 티커테이프도 관심종목의 순서 그대로
       if (mode === 'multi') renderCharts();
     }
-    function moveWatch(i, step) {
-      const j = i + step;
-      [watch[i], watch[j]] = [watch[j], watch[i]];
-      commitWatch(watch[j] + ' 이동');
-      // 같은 종목의 버튼에 포커스를 두어 연속으로 옮길 수 있게 함
-      const row = $watchList.children[j];
-      (row.querySelector(`[data-move="${step}"]:not(:disabled)`) || row.querySelector('input')).focus();
+    function moveWatch(from, to) {
+      if (from === to) return renderWatch();
+      const [sym] = watch.splice(from, 1);
+      watch.splice(to, 0, sym);
+      commitWatch(sym + ' 이동');
     }
     function editWatch(i, raw) {
       const sym = normalize(raw);
@@ -838,6 +849,12 @@
       e.stopImmediatePropagation();   // 팝업만 닫고 확대 상태는 유지
       closePops();
     }, true);
+    // 기본값: 저장한 관심종목을 지우고 다시 불러와 처음 상태로
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (!confirm('관심종목과 화면을 모두 처음 상태로 되돌릴까요?')) return;
+      try { localStorage.removeItem(WATCH_KEY); } catch (e) {}
+      location.reload();
+    });
     renderToolbar();
 
     // ---------- Scrolling rate ticker ----------
@@ -897,21 +914,35 @@
     const mqMo = tapeMotion($mqView, $mqTrack);
     const $mqSrc = document.getElementById('mqSrc');
     const mqStart = Date.now();
-    let mqData = {};   // code -> {price, chg, pct, dir}
+    let mqData = {};   // symbol -> {price, chg, pct, dir}
+    const mqCache = new Map();   // symbol -> {sym, code, name, el(숨은 위젯)}
+    let mqList = [];             // 지금 테이프에 흐르는 종목 (= 관심종목 순서)
 
-    MQ_ITEMS.forEach(it => {
-      const el = document.createElement('tv-single-ticker');
-      el.setAttribute('symbol', it.sym);
-      $mqSrc.appendChild(el);
-      it.el = el;
-    });
+    function mqItem(sym) {
+      let it = mqCache.get(sym);
+      if (!it) {
+        const known = MQ_ITEMS.find(x => x.sym === sym);
+        it = { sym, code: known ? known.code : sym.split(':').pop(), name: known ? known.name : '', el: document.createElement('tv-single-ticker') };
+        it.el.setAttribute('symbol', sym);
+        $mqSrc.appendChild(it.el);
+        mqCache.set(sym, it);
+      }
+      return it;
+    }
+    function mqSync() {
+      mqList = watch.map(mqItem);
+      mqCache.forEach((it, sym) => {
+        if (!watch.includes(sym)) { it.el.remove(); mqCache.delete(sym); delete mqData[sym]; }
+      });
+      mqRender();
+    }
 
     // Clicking a ticker item sets the symbol of ALL charts (same as Apply). Hover still only pauses the scroll.
     // Delegated on the track because the items are rebuilt on every render.
     $mqTrack.addEventListener('click', e => {
       const item = e.target.closest('.mq-item');
       if (!item) return;
-      const it = MQ_ITEMS.find(x => x.code === item.dataset.code);
+      const it = mqCache.get(item.dataset.sym);
       if (it) applySymbol(it.sym, 'ticker');
     });
 
@@ -928,7 +959,7 @@
     }
 
     function mqFill(el, it) {
-      const d = mqData[it.code];
+      const d = mqData[it.sym];
       el.querySelector('.mq-price').textContent = d ? d.price : '--';
       const chg = el.querySelector('.mq-chg');
       chg.className = 'mq-chg ' + (!d ? 'flat' : d.dir > 0 ? 'up' : d.dir < 0 ? 'down' : 'flat');
@@ -940,7 +971,7 @@
     function mqBuildItem(it) {
       const el = document.createElement('div');
       el.className = 'mq-item';
-      el.dataset.code = it.code;
+      el.dataset.sym = it.sym;
       const top = document.createElement('div'); top.className = 'mq-top';
       const code = document.createElement('span'); code.className = 'mq-code'; code.textContent = it.code;
       const name = document.createElement('span'); name.className = 'mq-name'; name.textContent = it.name;
@@ -953,9 +984,16 @@
     }
 
     function mqRender() {
+      if (!mqList.length) {
+        const msg = document.createElement('div'); msg.className = 'mq-msg'; msg.textContent = '[관심]에서 종목을 등록하세요';
+        $mqTrack.replaceChildren(msg);
+        mqMo.set(0, 0, 1);
+        $mqStatus.textContent = '';
+        return;
+      }
       const makeGroup = n => {
         const g = document.createElement('div'); g.className = 'mq-group';
-        for (let i = 0; i < n; i++) MQ_ITEMS.forEach(it => g.appendChild(mqBuildItem(it)));
+        for (let i = 0; i < n; i++) mqList.forEach(it => g.appendChild(mqBuildItem(it)));
         return g;
       };
       $mqTrack.replaceChildren(makeGroup(1));
@@ -965,20 +1003,20 @@
       const g1 = makeGroup(n), g2 = makeGroup(n);
       $mqTrack.replaceChildren(g1, g2);
       const w = g1.offsetWidth || gw;
-      mqMo.set(w, MQ_SPEED_PX_S, w / (n * MQ_ITEMS.length));   // 주기, 속도(px/초), 티커 하나의 평균 너비
+      mqMo.set(w, MQ_SPEED_PX_S, w / (n * mqList.length));   // 주기, 속도(px/초), 티커 하나의 평균 너비
     }
 
     function mqPoll() {
       let changed = false, countBefore = Object.keys(mqData).length;
-      MQ_ITEMS.forEach(it => {
+      mqList.forEach(it => {
         const out = { texts: [], iframe: false };
         if (it.el.shadowRoot) collect(it.el.shadowRoot, out);
         collect(it.el, out);
         const m = out.texts.join(' ').match(MQ_RE);
         if (!m) return;
-        const d = mqMake(m), old = mqData[it.code];
+        const d = mqMake(m), old = mqData[it.sym];
         if (!old || old.price !== d.price || old.chg !== d.chg || old.pct !== d.pct || old.dir !== d.dir) {
-          mqData[it.code] = d;
+          mqData[it.sym] = d;
           changed = true;
         }
       });
@@ -986,15 +1024,15 @@
       if (have !== countBefore) {
         mqRender();                     // item widths changed -> rebuild once
       } else if (changed) {
-        $mqTrack.querySelectorAll('.mq-item').forEach(el => mqFill(el, MQ_ITEMS.find(i => i.code === el.dataset.code)));
+        $mqTrack.querySelectorAll('.mq-item').forEach(el => mqFill(el, mqCache.get(el.dataset.sym)));
       }
       if (changed) {
         $mqStatus.textContent = 'TradingView · ' + fmtTime.format(new Date()) + ' KST';
-      } else if (have < MQ_ITEMS.length && Date.now() - mqStart > 20000) {
-        $mqStatus.textContent = 'Waiting for: ' + MQ_ITEMS.filter(i => !mqData[i.code]).map(i => i.code).join(', ');
+      } else if (have < mqList.length && Date.now() - mqStart > 20000) {
+        $mqStatus.textContent = 'Waiting for: ' + mqList.filter(i => !mqData[i.sym]).map(i => i.code).join(', ');
       }
     }
-    mqRender();
+    mqSync();
     setInterval(mqPoll, 1000);
     let mqResizeT;
     window.addEventListener('resize', () => { clearTimeout(mqResizeT); mqResizeT = setTimeout(mqRender, 200); });
