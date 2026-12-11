@@ -147,6 +147,7 @@
           <button class="tbtn" type="button" id="pageDown" aria-label="다음 4종목">▼</button>
           <span id="pageNo"></span>
         </div>
+        <button class="tbtn on" type="button" id="trendBtn" aria-pressed="true" title="자동추세선 켜기 / 끄기">추세선</button>
         <button class="tbtn" type="button" id="resetBtn" title="처음 상태로 되돌리기">기본값</button>
       </div>
       <div class="pop" id="periodPop" role="menu"></div>
@@ -368,6 +369,29 @@
     return new DOMRect(lastPtr.x - (lastPtr.x - r.left) / s.x, lastPtr.y - (lastPtr.y - r.top) / s.y, r.width / s.x, r.height / s.y);
   };
 
+  // ── 자동추세선 ──
+  // 꺾이는 점(좌우 PIVOT개 봉보다 높은 고점 / 낮은 저점) 중 가장 최근 2개를 이어 마지막 봉까지 연장
+  //   고점 2개 = 저항선(주황), 저점 2개 = 지지선(보라). 값을 키우면 더 큰 흐름의 선이 됨
+  const PIVOT = 5;
+  let trendOn = true;
+  function trendLine(c, key) {
+    const higher = key === "high";
+    const found = [];
+    for (let i = c.length - 1 - PIVOT; i >= PIVOT && found.length < 2; i--) {
+      const v = c[i][key];
+      let ok = true;
+      for (let k = 1; k <= PIVOT && ok; k++) {
+        const left = c[i - k][key], right = c[i + k][key];
+        ok = higher ? v > left && v >= right : v < left && v <= right;
+      }
+      if (ok) found.push(i);
+    }
+    if (found.length < 2) return [];
+    const [b, a] = found;   // a 가 앞, b 가 뒤
+    const slope = (c[b][key] - c[a][key]) / (b - a);
+    return c.slice(a).map((bar, n) => ({ time: bar.time, value: c[a][key] + slope * n }));
+  }
+
   function setup(cell) {
     const index = cells.length;
     const home = { interval: cell.dataset.interval, label: cell.dataset.label, refresh: parseInt(cell.dataset.refresh, 10) || 15000,
@@ -392,6 +416,16 @@
       upColor: "#e0393e", borderUpColor: "#e0393e", wickUpColor: "#e0393e",
       downColor: "#1e6fd9", borderDownColor: "#1e6fd9", wickDownColor: "#1e6fd9",
     });
+
+    const lineOptions = color => ({ color, lineWidth: 2, priceLineVisible: false, lastValueVisible: false,
+      crosshairMarkerVisible: false, autoscaleInfoProvider: () => null });   // 추세선은 가격 눈금 범위에 영향 없음
+    const resist = chart.addLineSeries(lineOptions("#f59e0b"));
+    const support = chart.addLineSeries(lineOptions("#8b5cf6"));
+    let candles = [];
+    function drawTrend() {
+      resist.setData(trendOn ? trendLine(candles, "high") : []);
+      support.setData(trendOn ? trendLine(candles, "low") : []);
+    }
 
     let first = true;
     let barCount = 0;
@@ -438,6 +472,7 @@
         const rng = chart.timeScale().getVisibleLogicalRange();
         const oldCount = barCount;
         series.setData(d.candles);
+        candles = d.candles; drawTrend();   // 새로 받을 때마다 다시 계산
         barCount = d.candles.length;
         if (first) { showLast(); first = false; }
         else if (rng && barCount !== oldCount && rng.to >= oldCount - 1) {
@@ -469,7 +504,7 @@
       if (!force && nextSym === sym && nextInterval === interval && cell.dataset.empty === String(empty)) return;
       sym = nextSym; interval = nextInterval; label = p.label; seq++;
       cell.dataset.empty = String(empty);
-      series.setData([]); barCount = 0; first = true; curSymbol = null;
+      series.setData([]); candles = []; drawTrend(); barCount = 0; first = true; curSymbol = null;
       chart.applyOptions({ timeScale: { timeVisible: interval !== "D" } });
       info.textContent = "-";
       ttl.textContent = `${multi && sym ? sym : "차트"} · ${label}`;
@@ -479,7 +514,7 @@
       load();
       timer = setInterval(load, multi ? p.refresh : home.refresh);
     }
-    cells.push({ config });
+    cells.push({ config, drawTrend });
   }
 
   // ── 종목코드 입력 → 모든 차트 + 시세 바를 새 종목으로 다시 불러옴 (worker.js 에는 ?symbol= 로 전달) ──
@@ -734,6 +769,13 @@
     commitWatch(c + " 등록");
     watchList.lastElementChild.scrollIntoView({ block: "nearest" });
     fillName(item);
+  });
+
+  $("trendBtn").addEventListener("click", e => {
+    trendOn = !trendOn;
+    e.target.classList.toggle("on", trendOn);
+    e.target.setAttribute("aria-pressed", trendOn);
+    cells.forEach(c => c.drawTrend());
   });
 
   // 기본값: 저장한 값(관심종목·마지막 종목)과 주소의 ?symbol= 을 지우고 다시 불러옴
