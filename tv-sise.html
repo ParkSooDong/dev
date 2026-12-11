@@ -209,6 +209,7 @@
     .watch-row button { flex: 0 0 24px; padding: 2px 0; }
     .watch-row button:disabled { opacity: .3; cursor: default; }
     .empty-slot { display: grid !important; place-items: center; font-size: 0.85rem; color: var(--muted); }
+    .trend-layer { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; overflow: visible; }
 
     .grid {
       position: relative;   /* 확대된 차트가 이 영역(2~3행)만 덮도록 기준점 */
@@ -369,6 +370,7 @@
           <button class="tbtn" type="button" id="pageDown" title="다음 4종목" aria-label="다음 4종목">▼</button>
           <span id="pageNo"></span>
         </div>
+        <button class="tbtn" type="button" id="trendBtn" aria-pressed="false" title="지금 화면의 추세선 보기 / 지우기">추세선</button>
         <button class="tbtn" type="button" id="resetBtn" title="처음 상태로 되돌리기">기본값</button>
       </div>
       <div class="pane readout" id="readout">
@@ -721,6 +723,7 @@
       document.getElementById('pageUp').disabled = document.getElementById('pageDown').disabled = pageCount() < 2;
     }
     function setMode(next, force) {
+      clearTrend();
       mode = next;
       renderCharts(force);
       renderToolbar();
@@ -764,6 +767,7 @@
       openPop($watchPop, $watchBtn);
     });
     function turnPage(step) {
+      clearTrend();
       page = (page + step + pageCount()) % pageCount();
       renderCharts();
       renderToolbar();
@@ -849,6 +853,145 @@
       e.stopImmediatePropagation();   // 팝업만 닫고 확대 상태는 유지
       closePops();
     }, true);
+    // ---------- 추세선 (지금 화면을 한 장 찍어 계산, 잠깐 보기) ----------
+    // 위젯의 시세 값은 읽을 수 없으므로, 탭 화면을 캡처해 캔들 색(초록/빨강)의 위치로 계산
+    //   고점 2개 = 저항선(주황), 저점 2개 = 지지선(보라). 차트가 움직여도 따라가지 않음 → 껐다가 다시 켜면 새로 계산
+    const CANDLE_COLORS = [[8, 153, 129], [242, 54, 69]];   // TradingView 기본 상승 / 하락 색
+    const PIVOT_PX = 30;                                   // 좌우 이만큼(약 5봉)보다 높거나 낮은 곳을 꺾임점으로 봄
+    const $trendBtn = document.getElementById('trendBtn');
+    let trendStream = null, trendVideo = null, trendBusy = false;
+
+    // img: 차트 칸 하나의 픽셀, k: 캡처 배율, crop: 위젯 좌표 → 칸 좌표 변환 {sx, sy, ty}
+    function findTrend(img, k, crop) {
+      const { width: W, height: H, data } = img;
+      const isCandle = i => CANDLE_COLORS.some(c => Math.abs(data[i] - c[0]) + Math.abs(data[i + 1] - c[1]) + Math.abs(data[i + 2] - c[2]) < 90);
+      const right = Math.floor(W - 66 * crop.sx * k);          // 오른쪽 가격 눈금 제외
+      const legendY = (125 * crop.sy + crop.ty) * k;           // 왼쪽 위 글자(O H L C, Vol) 영역
+      const top = new Array(W).fill(null), bottom = new Array(W).fill(null);
+      for (let x = 0; x < right; x++) {
+        let start = -1;
+        for (let y = 0; y <= H; y++) {
+          if (y < H && isCandle((y * W + x) * 4)) { if (start < 0) start = y; continue; }
+          if (start < 0) continue;
+          const len = y - start;
+          const thin = len <= 2.5 * k;   // 현재가 점선 등
+          const text = x < W * 0.75 && start < legendY && len <= 14 * crop.sy * k;
+          if (!thin && !text) {
+            if (top[x] === null) top[x] = start;
+            bottom[x] = y - 1;
+          }
+          start = -1;
+        }
+      }
+      let last = right - 1;
+      while (last >= 0 && top[last] === null) last--;
+      const span = Math.round(PIVOT_PX * crop.sx * k);
+      function line(edge, sign) {   // sign 1 = 고점(y가 작을수록 높음), -1 = 저점
+        const found = [];
+        for (let x = last - span; x >= 0 && found.length < 2; x--) {
+          if (edge[x] === null) continue;
+          const v = edge[x] * sign;
+          let ok = true;
+          for (let d = 1; d <= span && ok; d++) {
+            if (x - d >= 0 && edge[x - d] !== null && edge[x - d] * sign <= v) ok = false;
+            if (edge[x + d] !== null && edge[x + d] * sign < v) ok = false;
+          }
+          if (ok) { found.push(x); x -= span; }
+        }
+        if (found.length < 2) return null;
+        const [b, a] = found;
+        const slope = (edge[b] - edge[a]) / (b - a);
+        return { x1: a / k, y1: edge[a] / k, x2: last / k, y2: (edge[a] + slope * (last - a)) / k };
+      }
+      return { resist: line(top, 1), support: line(bottom, -1) };
+    }
+
+    function drawLines(box, found) {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', 'trend-layer');
+      svg.setAttribute('width', box.clientWidth);
+      svg.setAttribute('height', box.clientHeight);
+      [['resist', '#f59e0b'], ['support', '#8b5cf6']].forEach(([key, color]) => {
+        const l = found[key];
+        if (!l) return;
+        const el = document.createElementNS(NS, 'line');
+        ['x1', 'y1', 'x2', 'y2'].forEach(a => el.setAttribute(a, l[a].toFixed(1)));
+        el.setAttribute('stroke', color);
+        el.setAttribute('stroke-width', '2');
+        svg.appendChild(el);
+      });
+      box.appendChild(svg);
+      return svg.childElementCount;
+    }
+
+    function clearTrend() {
+      document.querySelectorAll('.trend-layer').forEach(el => el.remove());
+      $trendBtn.classList.remove('on');
+      $trendBtn.setAttribute('aria-pressed', 'false');
+    }
+    function stopCapture() {
+      if (trendStream) trendStream.getTracks().forEach(t => t.stop());
+      trendStream = trendVideo = null;
+      clearTrend();
+    }
+    // 처음 한 번만 "이 탭 공유"를 허용. 공유를 유지해야 화면 크기가 다시 변하지 않아 선 위치가 맞음
+    async function openCapture() {
+      if (trendStream) return;
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
+      const video = document.createElement('video');
+      video.muted = true; video.srcObject = stream;
+      await video.play();
+      stream.getVideoTracks()[0].addEventListener('ended', stopCapture);
+      trendStream = stream; trendVideo = video;
+      await new Promise(r => setTimeout(r, 1200));   // 공유 표시줄이 생기며 바뀐 화면 크기가 자리잡을 때까지
+    }
+    async function showTrend() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        return alert('이 브라우저에서는 화면 캡처를 지원하지 않습니다. PC의 Chrome 또는 Edge에서 사용해 주세요.');
+      }
+      trendBusy = true;
+      try {
+        closePops();
+        await openCapture();
+        await new Promise(r => setTimeout(r, 200));
+        const canvas = document.createElement('canvas');
+        canvas.width = trendVideo.videoWidth; canvas.height = trendVideo.videoHeight;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(trendVideo, 0, 0);
+        const k = canvas.width / window.innerWidth;
+        if (Math.abs(canvas.height / window.innerHeight - k) > k * 0.03) {   // 다른 창·화면을 고른 경우
+          stopCapture();
+          return alert('공유 대상으로 "이 탭"을 선택해 주세요.');
+        }
+        let lines = 0;
+        SLOTS.forEach(({ box }) => {
+          const r = box.getBoundingClientRect(), chart = box.querySelector('tv-advanced-chart');
+          if (!chart || !box.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return;   // 가려진 칸 제외
+          const x = Math.max(0, Math.round(r.left * k)), y = Math.max(0, Math.round(r.top * k));
+          const w = Math.min(canvas.width - x, Math.round(r.width * k)), h = Math.min(canvas.height - y, Math.round(r.height * k));
+          if (w < 100 || h < 100) return;
+          const m = new DOMMatrix(getComputedStyle(chart).transform);   // 임의로 조정한 크기(1일 차트) 반영
+          lines += drawLines(box, findTrend(ctx.getImageData(x, y, w, h), k, { sx: m.a, sy: m.d, ty: m.f }));
+        });
+        if (!lines) { clearTrend(); return alert('추세선을 그을 만큼의 캔들을 찾지 못했습니다.'); }
+        $trendBtn.classList.add('on');
+        $trendBtn.setAttribute('aria-pressed', 'true');
+      } catch (e) {
+        if (e.name !== 'NotAllowedError') alert('추세선을 만들지 못했습니다: ' + e.message);
+        stopCapture();
+      } finally {
+        trendBusy = false;
+      }
+    }
+    $trendBtn.addEventListener('click', () => {
+      if (trendBusy) return;
+      if (document.querySelector('.trend-layer')) clearTrend();
+      else showTrend();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') clearTrend(); });
+    window.addEventListener('resize', () => { if (!trendBusy) clearTrend(); });   // 크기가 바뀌면 선 위치가 틀어지므로 지움
+
     // 기본값: 저장한 관심종목을 지우고 다시 불러와 처음 상태로
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (!confirm('관심종목과 화면을 모두 처음 상태로 되돌릴까요?')) return;
