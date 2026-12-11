@@ -167,6 +167,49 @@
     .readout.max .chg   { font-size: clamp(1.1rem, 2.4vw, 2rem); }
     .readout.max .time  { font-size: clamp(0.9rem, 1.4vw, 1.1rem); text-align: center; }
 
+    /* ---------- 1행 2열 상단 레이어: 종목 / 주기 / 관심 ---------- */
+    .pane.readout:not(.max) .readout-view { padding: 34px 12px 4px 16px; gap: 0 16px; line-height: 1.2; }
+    .pane.readout:not(.max) .name  { font-size: 1.4rem; }
+    .pane.readout:not(.max) .price { font-size: 1.9rem; }
+    .pane.readout:not(.max) .chg   { font-size: 1.1rem; }
+    .pane.readout:not(.max) .time  { font-size: 0.8rem; }
+    .toolbar { position: absolute; top: 6px; left: 10px; right: 44px; z-index: 1001; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+    .top:has(.slot-single.slot-max-top) .toolbar { display: none; }
+    .toolbar > * { pointer-events: auto; }
+    .tbtn, .pop button {
+      font: inherit; font-size: 0.75rem; line-height: 1.2; padding: 4px 9px;
+      color: var(--text); background: var(--card);
+      border: 1px solid var(--border); border-radius: 6px; cursor: pointer; white-space: nowrap;
+    }
+    .tbtn:hover, .pop button:hover { border-color: var(--muted); }
+    .tbtn.on { color: #fff; background: #2962ff; border-color: #2962ff; }
+    .tbtn[hidden], .pager[hidden] { display: none; }
+    .pager { display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .drop { position: relative; }
+    /* 팝업은 1행 2열의 왼쪽에서 아래로 펼침 → 2행 2열 차트의 최근 봉(오른쪽)은 계속 보임 */
+    .pop {
+      display: none; position: absolute; top: calc(100% + 4px); left: 0;
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.25);
+    }
+    .pop.open { display: block; }
+    #periodPop { min-width: 90px; padding: 4px; }
+    #periodPop button { display: block; width: 100%; text-align: left; border-color: transparent; }
+    #periodPop button[aria-checked="true"] { font-weight: 800; color: #2962ff; border-color: #2962ff; }
+    #watchPop { position: fixed; width: 300px; max-width: calc(100vw - 16px); max-height: min(75vh, 480px); overflow: auto; padding: 10px; }
+    #watchPop input { min-width: 0; width: 100%; font-size: 0.7rem; padding: 3px 4px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 5px; }
+    .watch-add { display: flex; gap: 4px; }
+    .watch-info { margin: 5px 0; font-size: 0.7rem; color: var(--muted); }
+    .watch-list { display: grid; gap: 3px; }
+    .watch-row:nth-child(4n+1):not(:first-child) { border-top: 1px dashed var(--border); padding-top: 3px; }  /* 4개 = 차트 한 화면 */
+    .watch-row { display: flex; align-items: center; gap: 3px; font-size: 0.68rem; color: var(--muted); }
+    .watch-row span { flex: 0 0 16px; text-align: right; }
+    .watch-row.cur input { border-color: #2962ff; }
+    .watch-row button { flex: 0 0 24px; padding: 2px 0; }
+    .watch-row button:disabled { opacity: .3; cursor: default; }
+    .empty-slot { display: grid !important; place-items: center; font-size: 0.85rem; color: var(--muted); }
+
     .grid {
       position: relative;   /* 확대된 차트가 이 영역(2~3행)만 덮도록 기준점 */
       flex: 1 1 0;
@@ -304,6 +347,29 @@
       </div>
     </div>
     <div class="slot slot-readout">
+      <div class="toolbar" id="toolbar">
+        <button class="tbtn" type="button" id="modeBtn" title="1종목×4주기 / 4종목×1주기 전환">종목 1×4</button>
+        <div class="drop">
+          <button class="tbtn" type="button" id="periodBtn" aria-haspopup="true" aria-expanded="false">주기 15분 ▾</button>
+          <div class="pop" id="periodPop" role="menu"></div>
+        </div>
+        <div class="drop">
+          <button class="tbtn" type="button" id="watchBtn" aria-haspopup="true" aria-expanded="false">관심 ▾</button>
+          <div class="pop" id="watchPop">
+            <form class="watch-add" id="watchForm">
+              <input id="watchInput" placeholder="예: EURUSD, BITSTAMP:BTCUSD" autocomplete="off" spellcheck="false">
+              <button type="submit">등록</button>
+            </form>
+            <div class="watch-info" id="watchInfo" aria-live="polite"></div>
+            <div class="watch-list" id="watchList"></div>
+          </div>
+        </div>
+        <div class="pager" id="pager" hidden>
+          <button class="tbtn" type="button" id="pageUp" title="이전 4종목" aria-label="이전 4종목">▲</button>
+          <button class="tbtn" type="button" id="pageDown" title="다음 4종목" aria-label="다음 4종목">▼</button>
+          <span id="pageNo"></span>
+        </div>
+      </div>
       <div class="pane readout" id="readout">
         <button class="expand" type="button" title="Expand / collapse (Esc)" aria-label="Expand">⤢</button>
         <div class="cropbox" data-crop="0 100 0 100">
@@ -519,8 +585,7 @@
     }
     setInterval(update, 500);
 
-    // ---------- Symbol sync: master chart -> all other charts + ticker ----------
-    let master = document.getElementById('master');
+    // ---------- Symbol sync: charts + ticker ----------
     const symInput = document.getElementById('symInput');
     let currentSymbol = 'FX:EURUSD';
 
@@ -545,19 +610,8 @@
       currentSymbol = sym;
       symInput.value = sym;
 
-      // 1) all four charts (recreated so the new symbol is loaded for sure)
-      document.querySelectorAll('tv-advanced-chart').forEach(old => {
-        const isMaster = old === master;
-        const box = old.closest('[data-crop]');
-        const el = replaceWith(old, 'tv-advanced-chart', {
-          symbol: sym,
-          interval: old.getAttribute('interval'),
-          timezone: old.getAttribute('timezone'),
-          'allow-symbol-change': ''
-        });
-        if (isMaster) { el.id = 'master'; master = el; }
-        if (box) requestAnimationFrame(() => applyCrop(box));
-      });
+      // 1) all four charts: 1종목×4주기 화면으로 돌아가고, 새로 만들어 확실히 불러옴
+      setMode('single', true);
 
       // 2) the top ticker + the readout title
       const t = replaceWith($ticker, 'tv-single-ticker', { symbol: sym });
@@ -578,8 +632,7 @@
       applySymbol(symInput.value, 'input');
     });
 
-    // ---------- Scrolling rate ticker ----------
-    // Symbols are read from hidden TradingView widgets.
+    // ---------- 티커테이프 종목 (관심종목의 기본값이기도 함) ----------
     const MQ_ITEMS = [
       { code: 'USDKRW', sym: 'FX_IDC:USDKRW', name: 'Dollar / Won' },
       { code: 'EURUSD', sym: 'FX_IDC:EURUSD', name: 'Euro / Dollar' },
@@ -587,6 +640,208 @@
       { code: 'XAUUSD', sym: 'FX_IDC:XAUUSD', name: 'Gold $' },
       { code: 'USOIL',  sym: 'TVC:USOIL',     name: 'WTI Crude $' }
     ];
+
+    // ---------- 종목 / 주기 / 관심 ----------
+    const PERIODS = [['15', '15분', '15m'], ['3', '3분', '3m'], ['1', '1분', '1m'], ['1D', '1일', '1D'], ['60', '1시간', '1h']];
+    const WATCH_MAX = 12, PER_PAGE = 4, WATCH_KEY = 'tvsise.watchlist.v2';
+    const DEFAULT_WATCH = MQ_ITEMS.map(it => it.sym);
+    // 4개 차트 칸과, "1종목" 화면에서의 원래 주기·확대(crop) 설정을 기억
+    const SLOTS = [...document.querySelectorAll('.grid .pane.chart')].map(pane => {
+      const box = pane.querySelector('.box'), chart = box.querySelector('tv-advanced-chart');
+      return { box, title: pane.querySelector('h2'), interval: chart.getAttribute('interval'), crop: box.dataset.crop,
+               key: currentSymbol + '|' + chart.getAttribute('interval') };
+    });
+    let mode = 'single';   // 'single' = 1종목×4주기, 'multi' = 4종목×1주기
+    let period = '15';
+    let page = 0;
+    let watch = loadWatch();
+
+    function loadWatch() {
+      try {
+        const v = JSON.parse(localStorage.getItem(WATCH_KEY));
+        if (Array.isArray(v)) return v.map(normalize).filter(Boolean).slice(0, WATCH_MAX);
+      } catch (e) {}
+      return DEFAULT_WATCH.slice();
+    }
+    function saveWatch() {
+      try { localStorage.setItem(WATCH_KEY, JSON.stringify(watch)); return true; } catch (e) { return false; }
+    }
+    const pageCount = () => Math.max(1, Math.ceil(watch.length / PER_PAGE));
+    const periodInfo = v => PERIODS.find(p => p[0] === v) || PERIODS[0];
+
+    // 바뀐 칸만 다시 만듦 (force = 전부)
+    function renderCharts(force) {
+      SLOTS.forEach((slot, i) => {
+        const multi = mode === 'multi';
+        const sym = multi ? watch[page * PER_PAGE + i] : currentSymbol;
+        const interval = multi ? period : slot.interval;
+        const label = periodInfo(interval)[2];
+        slot.title.textContent = !multi ? label : (sym ? sym.split(':').pop() + ' · ' + label : label);
+        slot.box.dataset.crop = multi ? '0 100 0 100' : slot.crop;   // 4종목 비교 화면은 모두 같은 배율
+        const key = sym ? sym + '|' + interval : 'empty';
+        if (!force && key === slot.key) return;
+        slot.key = key;
+        const el = document.createElement(sym ? 'tv-advanced-chart' : 'div');
+        if (sym) {
+          el.className = 'cropee' + (i ? ' follower' : '');
+          if (i === 0) el.id = 'master';
+          el.setAttribute('symbol', sym);
+          el.setAttribute('interval', interval);
+          el.setAttribute('timezone', 'Asia/Seoul');
+          el.setAttribute('allow-symbol-change', '');
+        } else {
+          el.className = 'cropee empty-slot';
+          el.textContent = '[관심]에서 종목을 등록하세요';
+        }
+        slot.box.replaceChildren(el);
+        requestAnimationFrame(() => applyCrop(slot.box));
+      });
+    }
+
+    const $modeBtn = document.getElementById('modeBtn');
+    const $periodBtn = document.getElementById('periodBtn');
+    const $periodPop = document.getElementById('periodPop');
+    const $watchBtn = document.getElementById('watchBtn');
+    const $watchPop = document.getElementById('watchPop');
+    const $watchList = document.getElementById('watchList');
+    const $watchInput = document.getElementById('watchInput');
+    const $watchInfo = document.getElementById('watchInfo');
+    const $pager = document.getElementById('pager');
+
+    function renderToolbar() {
+      const multi = mode === 'multi';
+      $modeBtn.textContent = multi ? '종목 4×1' : '종목 1×4';
+      $modeBtn.classList.toggle('on', multi);
+      $modeBtn.setAttribute('aria-pressed', multi);
+      $periodBtn.textContent = '주기 ' + periodInfo(period)[1] + ' ▾';
+      $periodPop.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.period === period));
+      $pager.hidden = !multi;
+      document.getElementById('pageNo').textContent = (page + 1) + '/' + pageCount();
+      document.getElementById('pageUp').disabled = document.getElementById('pageDown').disabled = pageCount() < 2;
+    }
+    function setMode(next, force) {
+      mode = next;
+      renderCharts(force);
+      renderToolbar();
+    }
+
+    function openPop(pop, btn) {
+      closePops();
+      keysPop.classList.remove('open');
+      pop.classList.add('open');
+      btn.setAttribute('aria-expanded', 'true');
+      if (pop === $watchPop) {   // 좁은 화면에서도 창 밖으로 나가지 않게 위치 계산
+        const r = btn.getBoundingClientRect(), t = document.getElementById('toolbar').getBoundingClientRect();
+        pop.style.top = (r.bottom + 4) + 'px';
+        pop.style.left = Math.max(8, Math.min(t.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+      }
+    }
+    function closePops() {
+      [[$periodPop, $periodBtn], [$watchPop, $watchBtn]].forEach(([p, b]) => {
+        p.classList.remove('open');
+        b.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    PERIODS.forEach(([value, ko]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.period = value; b.textContent = ko;
+      b.setAttribute('role', 'menuitemradio');
+      b.addEventListener('click', () => { period = value; closePops(); setMode('multi'); });
+      $periodPop.appendChild(b);
+    });
+
+    // 종목: 누를 때마다 전환. 4종목 화면으로 갈 때는 주기 선택 목록을 바로 펼침
+    $modeBtn.addEventListener('click', () => {
+      if (mode === 'single') { page = 0; setMode('multi'); openPop($periodPop, $periodBtn); }
+      else { closePops(); setMode('single'); }
+    });
+    $periodBtn.addEventListener('click', () => $periodPop.classList.contains('open') ? closePops() : openPop($periodPop, $periodBtn));
+    $watchBtn.addEventListener('click', () => {
+      if ($watchPop.classList.contains('open')) return closePops();
+      renderWatch();
+      openPop($watchPop, $watchBtn);
+    });
+    function turnPage(step) {
+      page = (page + step + pageCount()) % pageCount();
+      renderCharts();
+      renderToolbar();
+    }
+    document.getElementById('pageUp').addEventListener('click', () => turnPage(-1));
+    document.getElementById('pageDown').addEventListener('click', () => turnPage(1));
+
+    // 관심종목 등록 / 수정 / 삭제 (바로 저장)
+    function renderWatch(message) {
+      $watchList.replaceChildren(...watch.map((sym, i) => {
+        const row = document.createElement('div');
+        row.className = 'watch-row' + (mode === 'multi' && Math.floor(i / PER_PAGE) === page ? ' cur' : '');
+        const no = document.createElement('span'); no.textContent = i + 1;
+        const input = document.createElement('input');
+        input.value = sym; input.spellcheck = false; input.setAttribute('aria-label', '관심종목 ' + (i + 1));
+        input.addEventListener('change', () => editWatch(i, input.value));
+        input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
+        const del = document.createElement('button');
+        del.type = 'button'; del.textContent = '✕'; del.title = '삭제'; del.setAttribute('aria-label', sym + ' 삭제');
+        del.addEventListener('click', () => { watch.splice(i, 1); commitWatch(sym + ' 삭제'); });
+        const move = (step, text, title) => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.textContent = text; btn.title = title; btn.dataset.move = step;
+          btn.setAttribute('aria-label', sym + ' ' + title);
+          btn.disabled = i + step < 0 || i + step >= watch.length;
+          btn.addEventListener('click', () => moveWatch(i, step));
+          return btn;
+        };
+        row.append(no, input, move(-1, '↑', '위로'), move(1, '↓', '아래로'), del);
+        return row;
+      }));
+      $watchInfo.textContent = (message ? message + ' · ' : '') + watch.length + '/' + WATCH_MAX + '개 · 고치면 바로 저장';
+    }
+    function commitWatch(message) {
+      page = Math.min(page, pageCount() - 1);
+      if (!saveWatch()) message += ' (이 브라우저에는 저장되지 않음)';
+      renderWatch(message);
+      renderToolbar();
+      if (mode === 'multi') renderCharts();
+    }
+    function moveWatch(i, step) {
+      const j = i + step;
+      [watch[i], watch[j]] = [watch[j], watch[i]];
+      commitWatch(watch[j] + ' 이동');
+      // 같은 종목의 버튼에 포커스를 두어 연속으로 옮길 수 있게 함
+      const row = $watchList.children[j];
+      (row.querySelector(`[data-move="${step}"]:not(:disabled)`) || row.querySelector('input')).focus();
+    }
+    function editWatch(i, raw) {
+      const sym = normalize(raw);
+      if (sym === watch[i]) return renderWatch();
+      if (!sym) { const [old] = watch.splice(i, 1); return commitWatch(old + ' 삭제'); }
+      if (watch.includes(sym)) return renderWatch(sym + '은(는) 이미 있음');
+      watch[i] = sym;
+      commitWatch(sym + ' 수정');
+    }
+    document.getElementById('watchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const sym = normalize($watchInput.value);
+      if (!sym) return;
+      if (watch.includes(sym)) return renderWatch(sym + '은(는) 이미 있음');
+      if (watch.length >= WATCH_MAX) return renderWatch('12개까지 등록 가능');
+      watch.push(sym);
+      $watchInput.value = '';
+      commitWatch(sym + ' 등록');
+    });
+
+    // 바깥 클릭 / 차트(iframe) 클릭 / Esc 로 팝업 닫기
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('.drop') && e.target !== $modeBtn) closePops(); });
+    window.addEventListener('blur', closePops);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || !document.querySelector('.pop.open')) return;
+      e.stopImmediatePropagation();   // 팝업만 닫고 확대 상태는 유지
+      closePops();
+    }, true);
+    renderToolbar();
+
+    // ---------- Scrolling rate ticker ----------
+    // Symbols are read from hidden TradingView widgets.
     const MQ_SPEED_PX_S = 80;   // 단위 속도 (px/초). 기본 흐름 = 2배 = 160, 마우스: 80 / 160 / 320
     // ── 티커 테이프 이동 (마우스·터치 공통: 터치는 손가락을 댄 채 좌우로 미는 것이 마우스 올림+이동과 같아요) ──
     // 기본: 오른쪽 → 왼쪽으로 160px/초. 마우스를 올리고 가만히 있으면 멈춰서 클릭할 수 있어요.
