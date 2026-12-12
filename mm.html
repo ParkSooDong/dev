@@ -7183,7 +7183,7 @@ calZoom = function (i) {
         baseZoom.apply(this, arguments);
         mount();
         if (k)
-            setTimeout(() => zoomBack(k), 0);
+            queueMicrotask(() => zoomBack(k)); // 월간 화면이 그려지기 전에 바로 연간으로
     };
     const baseCal = renderCal;
     renderCal = function () {
