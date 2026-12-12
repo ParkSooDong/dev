@@ -4278,7 +4278,7 @@ function setCalView(v) {
     renderCal();
     if (zoomI \u003c 0)
         calGrid.scrollTop = 0;
-    toast(v === "week" ? "주 단위 화면으로 바꿨어요" : "일 단위 화면으로 바꿨어요");
+    toast(v === "week" ? "주 단위 화면으로 바꿨어요" : "일 단위(월간) 화면으로 바꿨어요");
 }
 
 /* --- 헤더: [화면 구성] [메모 삭제] (메모장의 [표시 영역]·[영역 삭제]와 같은 자리) --- */
@@ -4353,7 +4353,7 @@ viewBtn.className = "fbbtn";
 viewBtn.id = "calViewBtn";
 viewBtn.setAttribute("aria-haspopup", "dialog");
 viewBtn.setAttribute("aria-expanded", "false");
-viewBtn.title = "달력 화면 구성을 고릅니다 (일 단위: 한 달 7x6 / 주 단위: 직전·현재·직후 주간 메모 + 7일)";
+viewBtn.title = "달력 화면 구성을 고릅니다 (일 단위(월간): 한 달 7x6 / 주 단위: 직전·현재·직후 주간 메모 + 7일 / 일 단위(연간): 1년 가계부)";
 const delMemoBtn = document.createElement("button");
 delMemoBtn.type = "button";
 delMemoBtn.className = "fbbtn dng";
@@ -4372,8 +4372,9 @@ viewPick.hidden = true;
 viewPick.setAttribute("role", "dialog");
 viewPick.setAttribute("aria-label", "화면 구성");
 viewPick.innerHTML = '\u003cb>화면 구성\u003c/b>' +
-    '\u003clabel class="vp-opt" data-v="day">\u003cinput type="radio" name="calViewRadio" value="day">\u003cspan>일 단위 (기본)\u003csmall>한 달을 7x6 달력으로 봐요. ◀ ▶ 는 한 달씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
+    '\u003clabel class="vp-opt" data-v="day">\u003cinput type="radio" name="calViewRadio" value="day">\u003cspan>일 단위(월간)\u003csmall>한 달을 7x6 달력으로 봐요. ◀ ▶ 는 한 달씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
     '\u003clabel class="vp-opt" data-v="week">\u003cinput type="radio" name="calViewRadio" value="week">\u003cspan>주 단위\u003csmall>1~3행: 직전·현재·직후 주간 메모, 4행: 선택한 주의 7일, 5행: [메모]·월간 메모, 6행: DB(DB 칸이 없으면 5행으로 줄어요). ◀ ▶ 는 한 주씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
+    '\u003clabel class="vp-opt" data-v="year">\u003cinput type="radio" name="calViewRadio" value="year">\u003cspan>일 단위(연간)\u003csmall>1년을 12개월 × 31일 표로 보는 가계부예요. 날짜 칸을 누르면 분류·내용·수입·지출을 적고, 잔액은 다음 날로 이월돼요. ◀ ▶ 는 한 해씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
     '\u003cdiv class="vp-lay" hidden>\u003cb>주간 메모 배치\u003c/b>\u003cdiv class="vp-row">\u003cbutton type="button" data-lay="v">세로(위→아래)\u003c/button>\u003cbutton type="button" data-lay="h">가로(왼쪽→오른쪽)\u003c/button>\u003cbutton type="button" data-lay="reset">기본 비율\u003c/button>\u003c/div>\u003c/div>' +
     '\u003cdiv class="vp-row" style="justify-content:flex-end">\u003cbutton type="button" data-close>닫기\u003c/button>\u003c/div>';
 document.body.append(viewPick);
@@ -4427,7 +4428,7 @@ memoDel.hidden = true;
 memoDel.innerHTML = '\u003cdiv class="box" role="dialog" aria-modal="true" aria-label="메모 삭제">\u003ch3>메모 삭제\u003c/h3>\u003cp>지울 메모 종류를 체크하세요. 체크한 종류의 메모(제목·본문·표·이미지 포함)가 모든 달·주·날짜에 걸쳐 전부 삭제돼요. 전체 선택하면 전체 삭제예요.\u003c/p>\u003cdiv class="md-grid">\u003c/div>\u003cdiv class="md-row">\u003cbutton type="button" data-all>전체 선택\u003c/button>\u003cbutton type="button" data-none>전체 해제\u003c/button>\u003cspan class="sum">\u003c/span>\u003c/div>\u003cdiv class="md-row" style="justify-content:flex-end;margin-top:10px">\u003cbutton type="button" class="dng" data-ok>삭제\u003c/button>\u003cbutton type="button" data-cancel>취소\u003c/button>\u003c/div>\u003c/div>';
 document.body.append(memoDel);
 window.parent.NEWMM_SHARED_DOM.mountWipeSection(window, memoDel.querySelector(".box"), "cal");
-const MD_KINDS = [["a", "기본 메모"], ["m", "월간 메모"], ["w", "주간 메모"], ["d", "일간 메모"]];
+const MD_KINDS = [["a", "기본 메모"], ["m", "월간 메모"], ["w", "주간 메모"], ["d", "일간 메모"], ["g", "가계부"]];
 const mdBoxes = {};
 {
     const grid = memoDel.querySelector(".md-grid");
@@ -4450,7 +4451,8 @@ function mdCounts() {
         a: alwaysMemo.title || alwaysMemo.body ? 1 : 0,
         m: Array.from(monthStore.values()).filter(v => v && (v.title || v.body)).length,
         w: Array.from(weekStore.values()).filter(v => v && (v.title || v.body)).length,
-        d: days.size
+        d: days.size,
+        g: ledger.size
     };
 }
 function mdSum() {
@@ -4497,6 +4499,8 @@ mdOk.addEventListener("click", () => {
         monthStore.clear();
     if (c.includes("w"))
         weekStore.clear();
+    if (c.includes("g"))
+        ledger.clear();
     if (c.includes("a"))
         alwaysMemo = { title: "", body: "" };
     renderCal();
@@ -4519,6 +4523,7 @@ let ta = EDS[0]; // 툴바가 적용되는 메모 칸
 const now0 = new Date(), p2 = n => String(n).padStart(2, "0");
 const store = new Map(), titles = new Map(), monthStore = new Map();
 let alwaysMemo = { title: "", body: "" }, legacy = [], calDis = false; // 날짜별 메모·제목, 월별 메모
+const ledger = new Map(); // 가계부: 날짜 → [{c 분류, t 내용, i 수입, o 지출}]
 let calY = now0.getFullYear(), calM = now0.getMonth();
 const dkey = (y, m, d) => y + "-" + p2(m + 1) + "-" + p2(d);
 /* ===== 한국 공휴일 (빨간 날) =====
@@ -5085,9 +5090,9 @@ document.getElementById("calMemo").addEventListener("click", () => {
     calNavSync();
 });
 const wkNav = () => zoomI \u003c 0 && calView === "week";
-document.getElementById("calPrev").addEventListener("click", () => { if (zoomI >= 0) calStepDay(-1); else if (wkNav()) calStepWeek(-1); else calStepMonth(-1); });
-document.getElementById("calNext").addEventListener("click", () => { if (zoomI >= 0) calStepDay(1); else if (wkNav()) calStepWeek(1); else calStepMonth(1); });
-document.getElementById("calToday").addEventListener("click", () => { if (wkNav()) calWeekSet(wkSundayOf(now0.getFullYear(), now0.getMonth(), now0.getDate())); else calGo(0); });
+document.getElementById("calPrev").addEventListener("click", () => { if (calView === "year") { lgGoYear(calY - 1); return; } if (zoomI >= 0) calStepDay(-1); else if (wkNav()) calStepWeek(-1); else calStepMonth(-1); });
+document.getElementById("calNext").addEventListener("click", () => { if (calView === "year") { lgGoYear(calY + 1); return; } if (zoomI >= 0) calStepDay(1); else if (wkNav()) calStepWeek(1); else calStepMonth(1); });
+document.getElementById("calToday").addEventListener("click", () => { if (calView === "year") { lgGoToday(); return; } if (wkNav()) calWeekSet(wkSundayOf(now0.getFullYear(), now0.getMonth(), now0.getDate())); else calGo(0); });
 document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(-1); else if (wkNav()) calWeekYear(-1); else calGo(-12); });
 document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(1); else if (wkNav()) calWeekYear(1); else calGo(12); });
 /* ===== 날짜 선택 창: 헤더 [오늘] 왼쪽 아이콘 (calPick) =====
@@ -5187,6 +5192,14 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     // ----- 날짜 확정: [오늘] 버튼과 같은 방식으로 이동 -----
     function pick(y, m0, d) {
         close(false);
+        if (calView === "year") {
+            syncStore();
+            calY = y;
+            calM = m0;
+            renderCal();
+            lgScrollTo(m0, d);
+            return;
+        }
         if (zoomI >= 0) {
             calZoomTo(y, m0, d);
             return;
@@ -5418,6 +5431,12 @@ function calParseYMD(str) {
 function calTitleReset() { calNavSync(); }
 calTitle.addEventListener("focus", () => calTitle.select());
 calTitle.addEventListener("change", () => {
+    if (calView === "year") {
+        const y = parseInt(calTitle.value, 10);
+        if (y >= 1000 && y \u003c= 9999) lgGoYear(y);
+        calNavSync();
+        return;
+    }
     if (zoomI >= 0) {
         const ymd = calParseYMD(calTitle.value);
         if (!ymd) {
@@ -5478,7 +5497,7 @@ const memoAll = {
     get value() {
         syncStore();
         const lg = legacy.some(x => x) ? legacy : null;
-        if (!store.size && !titles.size && !monthStore.size && !weekStore.size && !alwaysMemo.title && !alwaysMemo.body && !lg)
+        if (!store.size && !titles.size && !monthStore.size && !weekStore.size && !ledger.size && !alwaysMemo.title && !alwaysMemo.body && !lg)
             return "";
         const o = { d: Object.fromEntries(store) };
         if (titles.size)
@@ -5487,6 +5506,8 @@ const memoAll = {
             o.m = Object.fromEntries(monthStore);
         if (weekStore.size)
             o.w = Object.fromEntries(weekStore);
+        if (ledger.size)
+            o.g = Object.fromEntries(ledger);
         if (alwaysMemo.title || alwaysMemo.body)
             o.a = alwaysMemo;
         if (lg)
@@ -5499,6 +5520,7 @@ const memoAll = {
         titles.clear();
         monthStore.clear();
         weekStore.clear();
+        ledger.clear();
         alwaysMemo = { title: "", body: "" };
         legacy = [];
         if (v.startsWith(SC)) {
@@ -5516,6 +5538,9 @@ const memoAll = {
                 for (const k in (p.w || {}))
                     if (p.w[k] && typeof p.w[k] === "object")
                         weekStore.set(k, { title: clipMonthTitle(String(p.w[k].title || "")), body: String(p.w[k].body || "") });
+                for (const k in (p.g || {}))
+                    if (Array.isArray(p.g[k]) && p.g[k].length)
+                        ledger.set(k, p.g[k].filter(r => r && typeof r === "object"));
                 if (p.a && typeof p.a === "object")
                     alwaysMemo = { title: clipTitleTo(String(p.a.title || ""), 45), body: String(p.a.body || "") };
                 legacy = Array.isArray(p.l) ? p.l.map(x => String(x || "")) : [];
@@ -5539,13 +5564,13 @@ const memoAll = {
         renderCal();
     },
     get disabled() { return calDis; },
-    set disabled(b) { calDis = !!b; wkSetDisabled(); EDS.forEach((e, i) => { e.disabled = calDis || !e.dataset.date; CAL_TT[i].disabled = e.disabled; }); monthMemoTitle.disabled = calDis; monthMemoBody.disabled = calDis; alwaysMemoTitle.disabled = calDis; alwaysMemoBody.disabled = calDis; deleteDailyMemo.setAttribute("aria-disabled", String(calDis)); deleteMonthlyMemo.setAttribute("aria-disabled", String(calDis)); },
-    get textContent() { return weekText() + EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
+    set disabled(b) { calDis = !!b; wkSetDisabled(); if (typeof lgRefresh === "function") setTimeout(lgRefresh, 0); EDS.forEach((e, i) => { e.disabled = calDis || !e.dataset.date; CAL_TT[i].disabled = e.disabled; }); monthMemoTitle.disabled = calDis; monthMemoBody.disabled = calDis; alwaysMemoTitle.disabled = calDis; alwaysMemoBody.disabled = calDis; deleteDailyMemo.setAttribute("aria-disabled", String(calDis)); deleteMonthlyMemo.setAttribute("aria-disabled", String(calDis)); },
+    get textContent() { return weekText() + Array.from(ledger.values()).map(l => l.map(r => (r.c || "") + (r.t || "") + (r.i || "") + (r.o || "")).join("")).join("") + EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
 };
 const ALL_EDS = EDS.concat([monthMemoBody, alwaysMemoBody], WKP.map(p => p.body)); /* NEWMM_SHARED_CODE:editorHooks */
 window.refreshSplit = () => { };
 window.refreshLabels = () => { };
-window.clearLayoutPrefs = () => { try { localStorage.removeItem("memo-cal-wk-lay"); localStorage.removeItem("memo-cal-view"); } catch (e) { } };
+window.clearLayoutPrefs = () => { try { localStorage.removeItem("memo-cal-wk-lay"); localStorage.removeItem("memo-cal-view"); localStorage.removeItem("memo-cal-lg-h"); } catch (e) { } };
 renderCal();
 /* ===== 커서가 있는 날짜 칸 넓히기 (일 단위 7x6) =====
    - 커서가 있는 칸의 행을 넓히고, 폭에 여유가 있으면 열도 넓혀요 (좁은 휴대폰 세로 화면은 행만)
@@ -6162,6 +6187,520 @@ document.addEventListener("keydown", event => {
         closeDbSlotZoom(dbSlotZoomed);
     }
 }, true);
+/* ===== 일 단위(연간): 1년 12개월 × 31일 가계부 =====
+   - 날짜마다 분류·내용·수입·지출을 건수 제한 없이 적어요. 잔액은 저장하지 않고 항상 계산해요
+     (전날까지의 차일이월 = 오늘의 전일이월, 해가 바뀌어도 이어져요)
+   - 내역은 ledger(YYYY-MM-DD → [{c,t,i,o}])에 두고, 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 */
+const LG_H_KEY = "memo-cal-lg-h", LG_H_MIN = 44, LG_H_MAX = 408;
+const lgWon = n => n.toLocaleString("ko-KR");
+const lgNum = s => {
+    const t = String(s).replace(/[^0-9-]/g, ""), n = parseInt(t.replace(/(?!^)-/g, ""), 10);
+    return Number.isSafeInteger(n) ? n : 0;
+};
+const lgSum = list => list.reduce((a, r) => (a.i += r.i || 0, a.o += r.o || 0, a), { i: 0, o: 0 });
+// key(YYYY-MM-DD) 전날까지의 잔액 = key 날짜의 전일이월
+function lgCarry(key) {
+    let bal = 0;
+    ledger.forEach((list, k) => { if (k \u003c key) {
+        const s = lgSum(list);
+        bal += s.i - s.o;
+    } });
+    return bal;
+}
+const lgStyle = document.createElement("style");
+lgStyle.id = "lg-css";
+lgStyle.textContent = [
+    ":root { --lg-red:#d6232b; --lg-blue:#1c55d9; --lg-head:#f3f3f3; --lg-month:#dcedfc; }",
+    "@media (prefers-color-scheme: dark) { :root { --lg-red:#ff7b7b; --lg-blue:#7aa7ff; --lg-head:rgba(255,255,255,.07); --lg-month:#213449; } }",
+    "#ledger { display:none; flex-direction:column; flex:1; width:100%; height:100%; min-width:0; min-height:0; background:var(--card); color:var(--ink); }",
+    "body.yrview #ledger { display:flex; }",
+    "body.yrview #calgrid, body.yrview #tb, body.yrview #tbar, body.yrview #calMemo, body.yrview #calPrevY, body.yrview #calNextY, body.yrview #calLeg { display:none !important; }",
+    "#ledger .lg-bar { flex:none; display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:3px 10px; border-bottom:1px solid var(--line); font-size:12px; }",
+    "#ledger .lg-bar input { width:min(320px,60vw); }",
+    "#ledger .lg-scroll { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; }",
+    "#ledger .lg-grid { display:grid; grid-template-columns:repeat(12,minmax(100px,1fr)); grid-template-rows:22px; grid-auto-rows:var(--lgh,44px); }",
+    "#ledger .lg-mh { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; background:var(--lg-month); font-size:13px; font-weight:800; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }",
+    "#ledger .lg-cell { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; border-right:1px solid var(--line); border-bottom:1px solid var(--line); font-size:11px; line-height:14px; cursor:pointer; outline:none; }",
+    "#ledger .lg-cell.none { cursor:default; }",
+    "#ledger .lg-cell.today { box-shadow:inset 0 0 0 2px #339af0; background:rgba(51,154,240,.12); }",
+    "#ledger .lg-cell:not(.none):hover, #ledger .lg-cell:focus-visible { background:rgba(128,128,128,.14); }",
+    "#ledger .lg-d { flex:none; display:flex; justify-content:space-between; gap:4px; padding:0 3px; background:var(--lg-head); font-size:12px; font-weight:700; white-space:nowrap; }",
+    "#ledger .lg-d span:first-child { overflow:hidden; text-overflow:ellipsis; }",
+    "#ledger .lg-d small { font-size:11px; font-weight:400; }",
+    "#ledger .sun .lg-d { color:var(--lg-red); }",
+    "#ledger .sat .lg-d { color:var(--lg-blue); }",
+    "#ledger .lg-pre { flex:none; display:none; padding:0 3px; text-align:right; color:var(--mute); white-space:nowrap; overflow:hidden; border-bottom:1px dotted var(--line); }",
+    "#ledger .lg-grid.tall .lg-pre:not(:empty) { display:block; }",
+    "#ledger .lg-body { flex:1; min-height:0; overflow:hidden; padding:0 3px; }",
+    "#ledger .lg-r { display:flex; gap:3px; white-space:nowrap; }",
+    "#ledger .lg-r .x { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }",
+    // 행을 넓히면 금액이 다음 줄로 내려가 내용이 더 많이 보여요
+    "#ledger .lg-grid.tall .lg-r { flex-wrap:wrap; justify-content:flex-end; row-gap:0; }",
+    "#ledger .lg-grid.tall .lg-r .x { flex:1 0 auto; max-width:100%; }",
+    "#ledger .lg-r b, #lgDlg .in { font-weight:600; }",
+    ".lg-in { color:var(--lg-blue); }",
+    ".lg-out { color:var(--lg-red); }",
+    "#ledger .lg-bal { flex:none; padding:0 3px; text-align:right; font-weight:700; white-space:nowrap; overflow:hidden; }",
+    "#ledger .lg-bal.same { font-weight:400; color:var(--mute); }",
+    "#lgDlg { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:8px; background:rgba(0,0,0,.4); }",
+    "#lgDlg[hidden] { display:none; }",
+    "#lgDlg .box { display:flex; flex-direction:column; width:min(760px,100%); max-height:100%; box-sizing:border-box; padding:12px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
+    "#lgDlg button, #lgDlg input { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:5px 7px; min-width:0; box-sizing:border-box; }",
+    "#lgDlg button { cursor:pointer; }",
+    "#lgDlg .top { display:flex; align-items:center; gap:6px; }",
+    "#lgDlg .top b { font-size:15px; }",
+    "#lgDlg .top [data-x] { margin-left:auto; }",
+    "#lgDlg .carry { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 16px; padding:7px 4px; font-weight:700; }",
+    "#lgDlg .row { display:grid; grid-template-columns:96px minmax(0,1fr) 104px 104px 112px 32px; grid-template-areas:'c t i o b x'; gap:4px; margin-bottom:4px; align-items:center; }",
+    "#lgDlg .row.hd { font-weight:700; text-align:center; color:var(--mute); }",
+    "#lgDlg [data-f=c], #lgDlg .hc { grid-area:c; }",
+    "#lgDlg [data-f=t], #lgDlg .ht { grid-area:t; }",
+    "#lgDlg [data-f=i], #lgDlg .hi { grid-area:i; }",
+    "#lgDlg [data-f=o], #lgDlg .ho { grid-area:o; }",
+    "#lgDlg .b, #lgDlg .hb { grid-area:b; }",
+    "#lgDlg .b { text-align:right; white-space:nowrap; overflow:hidden; }",
+    "#lgDlg [data-del], #lgDlg .hx { grid-area:x; }",
+    "#lgDlg input[data-f=i] { text-align:right; color:var(--lg-blue); }",
+    "#lgDlg input[data-f=o] { text-align:right; color:var(--lg-red); }",
+    "#lgDlg .rows { flex:1; min-height:0; overflow:auto; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:6px 0 2px; }",
+    "#lgDlg .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding-top:8px; font-weight:700; }",
+    "#lgDlg .foot .next { margin-left:auto; font-size:15px; }",
+    "@media (max-width:640px) { #lgDlg .row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 32px; grid-template-areas:'c t t x' 'i o b b'; padding-bottom:6px; border-bottom:1px dashed var(--line); } #lgDlg .row.hd { display:none; } }"
+].join("\\n");
+document.head.appendChild(lgStyle);
+
+/* --- 12개월 x 31일 표 --- */
+const lgEl = document.createElement("div");
+lgEl.id = "ledger";
+lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003clabel for="lgH">행 너비\u003c/label>\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 너비를 늘리거나 줄여요">\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
+document.getElementById("edwrap").appendChild(lgEl);
+const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH");
+const lgCells = []; // lgCells[월 0~11][일 1~31]
+for (let m = 0; m \u003c 12; m++) {
+    const h = document.createElement("div");
+    h.className = "lg-mh";
+    h.textContent = (m + 1) + "월";
+    lgGrid.appendChild(h);
+    lgCells.push([]);
+}
+for (let d = 1; d \u003c= 31; d++)
+    for (let m = 0; m \u003c 12; m++) {
+        const c = document.createElement("div");
+        c.innerHTML = '\u003cdiv class="lg-d">\u003cspan>\u003c/span>\u003csmall>\u003c/small>\u003c/div>\u003cdiv class="lg-pre">\u003c/div>\u003cdiv class="lg-body">\u003c/div>\u003cdiv class="lg-bal">\u003c/div>';
+        lgCells[m][d] = c;
+        lgGrid.appendChild(c);
+    }
+let lgShownY = null;
+const lgLunar = {};
+function lgLunarOf(y, m, d) {
+    const k = dkey(y, m, d);
+    if (!(k in lgLunar))
+        lgLunar[k] = calLunarOf(y, m, d);
+    return lgLunar[k];
+}
+function lgLine(r) {
+    const line = document.createElement("div"), x = document.createElement("span");
+    line.className = "lg-r";
+    x.className = "x";
+    x.textContent = [r.c ? "[" + r.c + "]" : "", r.t || ""].filter(Boolean).join(" ");
+    line.appendChild(x);
+    [["i", "lg-in", "+"], ["o", "lg-out", "-"]].forEach(([f, cls, sign]) => {
+        if (!r[f])
+            return;
+        const b = document.createElement("b");
+        b.className = cls;
+        b.textContent = sign + lgWon(r[f]);
+        line.appendChild(b);
+    });
+    return line;
+}
+function lgRender() {
+    if (calView !== "year")
+        return;
+    const y = calY, today = dkey(now0.getFullYear(), now0.getMonth(), now0.getDate());
+    let carry = lgCarry(y + "-01-01");
+    for (let m = 0; m \u003c 12; m++) {
+        const dim = new Date(y, m + 1, 0).getDate();
+        for (let d = 1; d \u003c= 31; d++) {
+            const c = lgCells[m][d], head = c.children[0], pre = c.children[1], body = c.children[2], bal = c.children[3];
+            body.textContent = "";
+            if (d > dim) {
+                c.className = "lg-cell none";
+                c.removeAttribute("tabindex");
+                c.removeAttribute("role");
+                delete c.dataset.k;
+                c.title = "";
+                head.children[0].textContent = head.children[1].textContent = pre.textContent = bal.textContent = "";
+                continue;
+            }
+            const k = dkey(y, m, d), wd = new Date(y, m, d).getDay(), hn = holidayName(y, m, d), lu = lgLunarOf(y, m, d), list = ledger.get(k) || [];
+            const sum = lgSum(list), prev = carry;
+            carry += sum.i - sum.o;
+            c.dataset.k = k;
+            c.tabIndex = 0;
+            c.setAttribute("role", "button");
+            c.className = "lg-cell" + (wd === 0 || hn ? " sun" : wd === 6 ? " sat" : "") + (k === today ? " today" : "");
+            head.children[0].textContent = d + " " + CAL_WD[wd] + (hn ? " " + hn : "");
+            head.children[1].textContent = lu && (wd === 0 || lu[2] === 1 || hn) ? (lu[0] ? "윤" : "") + lu[1] + "." + lu[2] : "";
+            pre.textContent = list.length ? "전일 " + lgWon(prev) : "";
+            list.forEach(r => body.appendChild(lgLine(r)));
+            bal.textContent = prev || list.length ? "잔액 " + lgWon(carry) : "";
+            bal.className = "lg-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
+            c.title = y + "년 " + (m + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일" + (hn ? " · " + hn : "") + "\\n전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry);
+        }
+    }
+    if (lgShownY !== y) {
+        lgShownY = y;
+        if (y === now0.getFullYear())
+            lgScrollTo(now0.getMonth(), now0.getDate());
+        else {
+            lgScroll.scrollTop = 0;
+            lgScroll.scrollLeft = 0;
+        }
+    }
+}
+function lgScrollTo(m, d) {
+    const c = lgCells[m][d];
+    if (!c || !lgScroll.clientHeight)
+        return;
+    lgScroll.scrollTop = Math.max(0, c.offsetTop - lgCells[0][1].offsetTop - Math.max(0, (lgScroll.clientHeight - c.offsetHeight) / 2 - 22));
+    lgScroll.scrollLeft = Math.max(0, c.offsetLeft - lgCells[0][1].offsetLeft - Math.max(0, (lgScroll.clientWidth - c.offsetWidth) / 2));
+}
+function lgSetHeight(h, keep) {
+    h = Math.max(LG_H_MIN, Math.min(LG_H_MAX, LG_H_MIN + Math.round(((+h || LG_H_MIN) - LG_H_MIN) / 14) * 14)); // 한 줄(14px) 단위라 글자가 반쯤 잘리지 않아요
+    const old = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || h, row = lgScroll.scrollTop / old; // 맨 위에 보이던 날짜를 그대로
+    lgSlider.value = String(h);
+    lgGrid.style.setProperty("--lgh", h + "px");
+    lgGrid.classList.toggle("tall", h >= 86);
+    lgScroll.scrollTop = row * h;
+    if (keep)
+        try {
+            localStorage.setItem(LG_H_KEY, String(h));
+        }
+        catch (_) { }
+}
+let lgH0 = LG_H_MIN;
+try {
+    lgH0 = +localStorage.getItem(LG_H_KEY) || LG_H_MIN;
+}
+catch (_) { }
+lgSetHeight(lgH0, false);
+lgSlider.addEventListener("input", () => lgSetHeight(lgSlider.value, true));
+
+/* --- 날짜 하나의 수입·지출 입력창 --- */
+const lgDlg = document.createElement("div");
+lgDlg.id = "lgDlg";
+lgDlg.hidden = true;
+lgDlg.innerHTML = '\u003cdiv class="box" role="dialog" aria-modal="true" aria-label="수입·지출 입력">\u003cdiv class="top">\u003cbutton type="button" data-prev aria-label="전날">◀\u003c/button>\u003cb>\u003c/b>\u003cbutton type="button" data-next aria-label="다음날">▶\u003c/button>\u003cbutton type="button" data-x>닫기\u003c/button>\u003c/div>' +
+    '\u003cdiv class="carry">전일이월&nbsp;\u003cspan data-prevbal>\u003c/span>\u003c/div>\u003cdiv class="row hd">\u003cspan class="hc">분류\u003c/span>\u003cspan class="ht">내용\u003c/span>\u003cspan class="hi">수입\u003c/span>\u003cspan class="ho">지출\u003c/span>\u003cspan class="hb">잔액\u003c/span>\u003cspan class="hx">\u003c/span>\u003c/div>' +
+    '\u003cdiv class="rows">\u003c/div>\u003cdiv class="foot">\u003cbutton type="button" data-add>+ 내역 추가\u003c/button>\u003cspan>수입 \u003cspan class="lg-in" data-in>\u003c/span>\u003c/span>\u003cspan>지출 \u003cspan class="lg-out" data-out>\u003c/span>\u003c/span>\u003cspan class="next">차일이월 \u003cspan data-bal>\u003c/span>\u003c/span>\u003c/div>\u003cdatalist id="lgCats">\u003c/datalist>\u003c/div>';
+document.body.appendChild(lgDlg);
+const lgQ = s => lgDlg.querySelector(s), lgRows = lgQ(".rows");
+let lgKey = "", lgBack = null;
+const lgRowData = row => {
+    const v = f => row.querySelector('[data-f="' + f + '"]').value;
+    const r = {}, c = v("c").trim(), t = v("t").trim(), i = lgNum(v("i")), o = lgNum(v("o"));
+    if (c)
+        r.c = c;
+    if (t)
+        r.t = t;
+    if (i)
+        r.i = i;
+    if (o)
+        r.o = o;
+    return r;
+};
+const lgDlgList = () => Array.from(lgRows.children).map(lgRowData).filter(r => Object.keys(r).length);
+function lgTotals() {
+    const prev = lgCarry(lgKey);
+    let bal = prev, i = 0, o = 0;
+    Array.from(lgRows.children).forEach(row => {
+        const r = lgRowData(row);
+        i += r.i || 0;
+        o += r.o || 0;
+        bal += (r.i || 0) - (r.o || 0);
+        row.querySelector(".b").textContent = lgWon(bal);
+    });
+    lgQ("[data-prevbal]").textContent = lgWon(prev);
+    lgQ("[data-in]").textContent = lgWon(i);
+    lgQ("[data-out]").textContent = lgWon(o);
+    lgQ("[data-bal]").textContent = lgWon(bal);
+}
+function lgAddRow(r) {
+    const row = document.createElement("div");
+    row.className = "row";
+    [["c", "분류"], ["t", "내용"], ["i", "수입"], ["o", "지출"]].forEach(([f, name]) => {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.dataset.f = f;
+        inp.placeholder = name;
+        inp.setAttribute("aria-label", name);
+        inp.autocomplete = "off";
+        if (f === "c")
+            inp.setAttribute("list", "lgCats");
+        if (f === "i" || f === "o")
+            inp.inputMode = "numeric";
+        inp.value = r[f] ? (f === "i" || f === "o" ? lgWon(r[f]) : r[f]) : "";
+        inp.disabled = calDis;
+        row.appendChild(inp);
+    });
+    const bal = document.createElement("span"), del = document.createElement("button");
+    bal.className = "b";
+    del.type = "button";
+    del.dataset.del = "1";
+    del.textContent = "✕";
+    del.setAttribute("aria-label", "이 내역 삭제");
+    del.disabled = calDis;
+    row.append(bal, del);
+    lgRows.appendChild(row);
+    return row;
+}
+function lgFill() {
+    const p = lgKey.split("-").map(Number), dt = new Date(p[0], p[1] - 1, p[2]), hn = holidayName(p[0], p[1] - 1, p[2]);
+    lgQ(".top b").textContent = p[0] + "년 " + p[1] + "월 " + p[2] + "일 (" + CAL_WD[dt.getDay()] + ")" + (hn ? " " + hn : "");
+    const cats = new Set();
+    ledger.forEach(list => list.forEach(r => { if (r.c)
+        cats.add(r.c); }));
+    lgQ("#lgCats").replaceChildren(...[...cats].sort().map(c => new Option(c)));
+    lgRows.textContent = "";
+    (ledger.get(lgKey) || []).forEach(lgAddRow);
+    lgAddRow({});
+    lgQ("[data-add]").disabled = calDis;
+    lgTotals();
+}
+// 입력할 때마다 바로 저장해요 (메모와 같은 자동 저장·DB 동기화)
+function lgSave() {
+    if (!lgKey || calDis)
+        return;
+    const list = lgDlgList();
+    if (list.length)
+        ledger.set(lgKey, list);
+    else
+        ledger.delete(lgKey);
+    lgTotals();
+    lgRender();
+    monthMemoBody.dispatchEvent(new Event("input", { bubbles: true }));
+}
+function lgOpen(k) {
+    if (lgDlg.hidden)
+        lgBack = document.activeElement;
+    lgKey = k;
+    lgDlg.hidden = false;
+    lgFill();
+    if (window.matchMedia && matchMedia("(pointer:fine)").matches)
+        lgRows.lastChild.querySelector("input").focus();
+    else
+        lgQ("[data-x]").focus();
+}
+function lgClose() {
+    if (lgDlg.hidden)
+        return;
+    lgDlg.hidden = true;
+    lgKey = "";
+    if (lgBack && lgBack.isConnected)
+        try {
+            lgBack.focus({ preventScroll: true });
+        }
+        catch (_) { }
+}
+function lgStepDay(n) {
+    const p = lgKey.split("-").map(Number), t = new Date(p[0], p[1] - 1, p[2] + n);
+    if (t.getFullYear() !== calY) {
+        calY = t.getFullYear();
+        calM = t.getMonth();
+        renderCal();
+    }
+    lgKey = dkey(t.getFullYear(), t.getMonth(), t.getDate());
+    lgFill();
+    lgScrollTo(t.getMonth(), t.getDate());
+    lgBack = lgCells[t.getMonth()][t.getDate()];
+}
+lgRows.addEventListener("input", lgSave);
+lgRows.addEventListener("change", e => {
+    const f = e.target.dataset.f;
+    if (f === "i" || f === "o") {
+        const n = lgNum(e.target.value);
+        e.target.value = n ? lgWon(n) : "";
+    }
+});
+lgRows.addEventListener("keydown", e => {
+    if (e.key !== "Enter" || e.isComposing)
+        return;
+    e.preventDefault();
+    const inputs = Array.from(lgRows.querySelectorAll("input")), at = inputs.indexOf(e.target);
+    if (at \u003c 0)
+        return;
+    if (at === inputs.length - 1)
+        lgAddRow({}), lgTotals(), lgRows.lastChild.querySelector("input").focus();
+    else
+        inputs[at + 1].focus();
+});
+lgDlg.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b)
+        return;
+    if (b.hasAttribute("data-x"))
+        lgClose();
+    else if (b.hasAttribute("data-prev"))
+        lgStepDay(-1);
+    else if (b.hasAttribute("data-next"))
+        lgStepDay(1);
+    else if (b.hasAttribute("data-add")) {
+        lgAddRow({}).querySelector("input").focus();
+        lgTotals();
+    }
+    else if (b.dataset.del) {
+        b.parentNode.remove();
+        if (!lgRows.children.length)
+            lgAddRow({});
+        lgSave();
+    }
+});
+window.addEventListener("keydown", e => {
+    if (lgDlg.hidden || e.key !== "Escape")
+        return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    lgClose();
+}, true);
+lgGrid.addEventListener("click", e => { const c = e.target.closest(".lg-cell"); if (c && c.dataset.k)
+    lgOpen(c.dataset.k); });
+lgGrid.addEventListener("keydown", e => {
+    const c = e.target.closest(".lg-cell");
+    if (c && c.dataset.k && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        lgOpen(c.dataset.k);
+    }
+});
+// 다른 기기의 변경·DB 전환·삭제로 내용이 바뀌었으면 열려 있는 입력창도 새 내용으로
+function lgRefresh() {
+    lgRender();
+    if (lgDlg.hidden)
+        return;
+    if (calView !== "year") {
+        lgClose();
+        return;
+    }
+    if (JSON.stringify(lgDlgList()) !== JSON.stringify(ledger.get(lgKey) || []))
+        lgFill();
+    else {
+        lgDlg.querySelectorAll("input,[data-del],[data-add]").forEach(el => { el.disabled = calDis; });
+        lgTotals();
+    }
+}
+
+/* --- 연간 화면 이동·전환 --- */
+function lgGoYear(y) {
+    if (!(y >= 1000 && y \u003c= 9999))
+        return;
+    syncStore();
+    calY = y;
+    renderCal();
+}
+function lgGoToday() {
+    lgGoYear(now0.getFullYear());
+    calM = now0.getMonth();
+    renderCal();
+    lgScrollTo(now0.getMonth(), now0.getDate());
+}
+const lgBaseRender = renderCal;
+renderCal = function () {
+    const r = lgBaseRender.apply(this, arguments);
+    document.body.classList.toggle("yrview", calView === "year");
+    lgRefresh();
+    return r;
+};
+const lgBaseNav = calNavSync;
+calNavSync = function () {
+    lgBaseNav.apply(this, arguments);
+    if (calView !== "year" || zoomI >= 0)
+        return;
+    calTitle.value = calY + "년";
+    calTitle.title = "연도를 입력하고 Enter: 2027";
+    [["calPrev", "이전 해"], ["calNext", "다음 해"]].forEach(([id, label]) => {
+        const b = document.getElementById(id);
+        b.title = label;
+        b.setAttribute("aria-label", label);
+    });
+    document.getElementById("calToday").title = "오늘 날짜 칸으로 이동";
+};
+const lgBaseViewUi = wkViewUi;
+wkViewUi = function () {
+    lgBaseViewUi.apply(this, arguments);
+    viewBtn.textContent = "화면 구성: " + (calView === "week" ? "주" : calView === "year" ? "일(연간)" : "일(월간)") + " ▾";
+};
+const lgBaseSetView = setCalView;
+setCalView = function (v) {
+    if (v === "year") {
+        if (calView === "year")
+            return;
+        if (zoomI >= 0)
+            calZoom(-1);
+        if (calView === "week")
+            lgBaseSetView("day");
+        syncStore();
+        if (monthZoom)
+            setMonthZoom(false, false);
+        if (alwaysZoom)
+            setAlwaysZoom(false, false);
+        if (typeof dbSlotZoomed !== "undefined" && dbSlotZoomed)
+            closeDbSlotZoom(dbSlotZoomed);
+        calView = "year";
+        lgShownY = null;
+        try {
+            localStorage.setItem(WK_VIEW_KEY, "year");
+        }
+        catch (_) { }
+        renderCal();
+        toast("일 단위(연간) 화면으로 바꿨어요");
+        return;
+    }
+    if (calView === "year") {
+        lgClose();
+        calView = "day";
+        try {
+            localStorage.setItem(WK_VIEW_KEY, "day");
+        }
+        catch (_) { }
+        document.body.classList.remove("yrview");
+        if (v === "week") {
+            lgBaseSetView("week");
+            return;
+        }
+        renderCal();
+        calGrid.scrollTop = 0;
+        toast("일 단위(월간) 화면으로 바꿨어요");
+        return;
+    }
+    lgBaseSetView.apply(this, arguments);
+};
+// 검색·날짜 이동 등이 7x6 날짜 칸을 확대하려 하면 월간 화면으로 돌아가서 보여줘요
+const lgBaseZoom = calZoom;
+calZoom = function (i) {
+    if (i >= 0 && calView === "year")
+        setCalView("day");
+    return lgBaseZoom.apply(this, arguments);
+};
+/* --- 전체 백업 / 복원 --- */
+function lgBackupHtml() {
+    if (!ledger.size)
+        return "";
+    const keys = [...ledger.keys()].sort(), data = Object.fromEntries(keys.map(k => [k, ledger.get(k)]));
+    const esc = s => String(s).replace(/&/g, "&amp;").replace(/\u003c/g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    let bal = 0;
+    const rows = keys.map(k => ledger.get(k).map(r => {
+        bal += (r.i || 0) - (r.o || 0);
+        return "\u003ctr>\u003ctd>" + k + "\u003c/td>\u003ctd>" + esc(r.c || "") + "\u003c/td>\u003ctd>" + esc(r.t || "") + "\u003c/td>\u003ctd>" + (r.i ? lgWon(r.i) : "") + "\u003c/td>\u003ctd>" + (r.o ? lgWon(r.o) : "") + "\u003c/td>\u003ctd>" + lgWon(bal) + "\u003c/td>\u003c/tr>";
+    }).join("")).join("");
+    return '\u003csection data-memo-ledger="' + esc(JSON.stringify(data)) + '" data-memo-area="g" data-label="가계부">\\n\u003ctable>\u003ctr>\u003cth>날짜\u003c/th>\u003cth>분류\u003c/th>\u003cth>내용\u003c/th>\u003cth>수입\u003c/th>\u003cth>지출\u003c/th>\u003cth>잔액\u003c/th>\u003c/tr>' + rows + "\u003c/table>\\n\u003c/section>\\n";
+}
+try {
+    if (localStorage.getItem(WK_VIEW_KEY) === "year") {
+        calView = "year";
+        renderCal();
+    }
+}
+catch (_) { }
 document.addEventListener("focusin", e => { if (ALL_EDS.includes(e.target))
     ta = e.target; }); // 툴바는 마지막으로 선택한 메모 칸에 적용
 // 메모 칸을 표/이미지 붙여넣기가 되는 편집 영역으로
@@ -6416,7 +6955,7 @@ const gotoWeek = sk => {
 const gotoDate = k => {
     close();
     syncStore();
-    if (calView === "week")
+    if (calView !== "day")
         setCalView("day");
     const y = +k.slice(0, 4), m = +k.slice(5, 7) - 1;
     if (calY !== y || calM !== m) { calY = y; calM = m; renderCal(); }
@@ -6545,7 +7084,7 @@ const extrasHtml = () => {
     });
     if (alwaysMemo.title || alwaysMemo.body)
         h += '\u003csection data-memo-always="1" data-memo-area="a" data-label="항상 메모">' + NL + (alwaysMemo.title ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(alwaysMemo.title) + "\u003c/div>" + NL : "") + body(alwaysMemo.body) + NL + "\u003c/section>" + NL;
-    return h;
+    return h + lgBackupHtml();
 };
 function importWeeks(ws, rep) {
     const hb = h => { const d = document.createElement("div"); d.innerHTML = h; return !!(d.textContent.trim() || d.querySelector("img,audio,[data-record-widget],table")); };
@@ -6568,6 +7107,7 @@ function importWeeks(ws, rep) {
 const restoreExtras = list => {
     list.forEach(x => {
         if (x.kind === "month" && x.month.length === 7 && x.month[4] === "-") monthStore.set(x.month, { title: clipMonthTitle(x.title), body: RICH_PREFIX + x.html });
+        else if (x.kind === "ledger") { for (const k in x.data) if (/^\\d{4}-\\d{2}-\\d{2}$/.test(k) && Array.isArray(x.data[k])) ledger.set(k, x.data[k].filter(r => r && typeof r === "object").map(r => ({ ...(r.c ? { c: String(r.c) } : {}), ...(r.t ? { t: String(r.t) } : {}), ...(Number.isSafeInteger(r.i) && r.i ? { i: r.i } : {}), ...(Number.isSafeInteger(r.o) && r.o ? { o: r.o } : {}) }))); lgRender(); }
         else if (x.kind === "always") alwaysMemo = { title: clipTitleTo(x.title, 45), body: RICH_PREFIX + x.html };
     });
     renderMonthMemo();
@@ -6582,7 +7122,7 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
     const sel = new Set(parts.filter(p => p.date.slice(0, 7) === months[0]).map(p => p.date));
     show("\u003ch3>열기: " + esc(fname) + "\u003c/h3>" +
         '\u003cfieldset>\u003clegend>복원\u003c/legend>\u003clabel class="blk">\u003cinput type="checkbox" data-rs' + (parts.backup ? " checked" : "") + ">전체 복원 (파일의 모든 날짜" + (extras.length ? "·월간 메모·항상 메모" : "") + (wks.length ? "·주간 메모" : "") + "를 제자리에 · 백업 시점 내용으로 바꿔요)\u003c/label>" +
-        '\u003cp class="hint" data-rsh hidden>파일에 있는 날짜 ' + parts.length + "일" + (extras.length ? " · 월간/항상 메모 " + extras.length + "개" : "") + (wks.length ? " · 주간 메모 " + wks.length + "개" : "") + "는 파일 내용으로 바뀌고, 파일에 없는 날짜는 그대로 둬요.\u003c/p>\u003c/fieldset>" +
+        '\u003cp class="hint" data-rsh hidden>파일에 있는 날짜 ' + parts.length + "일" + (extras.length ? " · 월간/항상 메모·가계부 " + extras.length + "개" : "") + (wks.length ? " · 주간 메모 " + wks.length + "개" : "") + "는 파일 내용으로 바뀌고, 파일에 없는 날짜는 그대로 둬요.\u003c/p>\u003c/fieldset>" +
         "\u003cfieldset data-pkfs>\u003clegend>파일에서 가져올 날짜 (◀ ▶ 로 다른 달도 고를 수 있어요)\u003c/legend>\u003cdiv data-pk>\u003c/div>\u003c/fieldset>" +
         (wks.length ? '\u003cfieldset data-wkfs>\u003clegend>파일에서 가져올 주간 메모 (저장된 주 그대로 들어가요)\u003c/legend>\u003cdiv data-wpk>\u003c/div>\u003c/fieldset>' : "") +
         "\u003cfieldset data-dstfs>\u003clegend>넣을 위치\u003c/legend>" +
@@ -6607,7 +7147,7 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
         q("[data-ex]").hidden = f ? false : !(eds.some(e => e.value !== "") || [...wsel].some(k => wkHas(k)));
         if (f) qa('[name="fdEx"]').forEach(r => { r.checked = r.value === "rep"; r.disabled = true; });
         else qa('[name="fdEx"]').forEach(r => { r.disabled = false; });
-        okB.disabled = !s.length && !(wks.length && (f || wsel.size));
+        okB.disabled = !s.length && !(wks.length && (f || wsel.size)) && !(f && extras.length);
     };
     if (!dayless) q("[data-pk]").appendChild(calPicker(months, k => byDate.has(k), sel, months[0], refresh));
     if (wks.length) q("[data-wpk]").appendChild(wkPicker(wks.map(p => ({ k: p.date.slice(2), label: wkLbl(p.date.slice(2)), snip: ((p.title ? p.title + " — " : "") + (textLines(p.html)[0] || "")).slice(0, 40) })), wsel, refresh));
@@ -6628,7 +7168,7 @@ function calOpenDialog(fname, parts, ownLabel, onOwnImport, onOwnDone) {
             if (ws.length) { syncStore(); importWeeks(ws, rep); }
             if (full() && extras.length) restoreExtras(extras);
             close();
-            say((full() ? "전체 복원했어요: " : "열었어요: ") + fname + " → " + what + (full() && extras.length ? " + 월간/항상 메모 " + extras.length + "개" : ""), "ok");
+            say((full() ? "전체 복원했어요: " : "열었어요: ") + fname + " → " + what + (full() && extras.length ? " + 월간/항상 메모·가계부 " + extras.length + "개" : ""), "ok");
         }
         else {
             const hd = q("[data-hd]"), withHd = !!(hd && hd.checked);
@@ -6722,7 +7262,7 @@ const calOpenLocal = (r, query) => {
         else { ta = pn.body; try { pn.body.focus({ preventScroll: true }); } catch (e) { } pn.body.scrollIntoView({ block: "center" }); if (window.NEWMM_FIND_API) window.NEWMM_FIND_API.showNth(query, r.n); }
         return;
     }
-    if (calView === "week")
+    if (calView !== "day")
         setCalView("day");
     const mk = r.mk || (r.k ? r.k.slice(0, 7) : "");
     if (mk) { const y = +mk.slice(0, 4), m = +mk.slice(5, 7) - 1; if (calY !== y || calM !== m) { calY = y; calM = m; renderCal(); } }
@@ -6791,7 +7331,7 @@ window.NEWMM_FINDX = calFind;
         openDialog: () => { // 달력 모양(7x6)으로 날짜를 고르고, ◀ ▶ 로 메모가 있는 다른 달도 골라 한 파일로 저장해요. [전체 백업]은 모든 달·월간 메모·항상 메모를 한 파일로
             syncStore();
             const months = calMonthsWithMemo();
-            if (!months.length && !wkListKeys().length) { SAVE_ADAPTER.empty(); return; }
+            if (!months.length && !wkListKeys().length && !ledger.size) { SAVE_ADAPTER.empty(); return; }
             const sel = new Set(), ck = (ta && ta.dataset && ta.dataset.date) || "";
             if (ck && hasK(ck)) sel.add(ck);
             else { const n = new Date(calY, calM + 1, 0).getDate(); for (let d = 1; d \u003c= n; d++) { const k = dkey(calY, calM, d); if (hasK(k)) sel.add(k); } }
@@ -6867,6 +7407,13 @@ window.NEWMM_FINDX = calFind;
                     if (te)
                         te.remove();
                     lastExtras.push({ kind: section.hasAttribute("data-memo-month") ? "month" : "always", month: section.getAttribute("data-memo-month") || "", title: tt, html: ta.sanitize(section.innerHTML) });
+                    return null;
+                }
+                if (section.hasAttribute("data-memo-ledger")) { // 전체 백업의 가계부 구역
+                    try {
+                        lastExtras.push({ kind: "ledger", data: JSON.parse(section.getAttribute("data-memo-ledger")) });
+                    }
+                    catch (e) { }
                     return null;
                 }
                 if (section.hasAttribute("data-memo-week")) { // 주간 메모 구역
@@ -7206,7 +7753,7 @@ function openSave() {
 }
 async function doSave(idx, kind, base, backup) {
     const cfg = SAVE_ADAPTER, parts = idx.filter(cfg.has);
-    if (!parts.length) {
+    if (!parts.length && !(typeof backupMode !== "undefined" && backupMode && ledger.size)) {
         say("선택한 영역이 모두 비어 있어요", "err");
         return;
     }
@@ -7351,7 +7898,7 @@ function parseFileShared(f, txt, cfg) {
             if (part)
                 add(part);
         });
-        if (!out.length)
+        if (!out.length && !doc.querySelector("section[data-memo-ledger]"))
             add({ i: -1, html: cfg.sanitize(txt) });
     }
     else {
@@ -7478,7 +8025,7 @@ impFile.addEventListener("change", async () => {
         say("파일을 읽지 못했어요", "err");
         return;
     }
-    if (!parts.length) {
+    if (!parts.length && !(parts.extras && parts.extras.length)) {
         say("열 내용이 없어요", "err");
         return;
     }
