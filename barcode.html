@@ -146,6 +146,22 @@ window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }
 });
 // YOUR-PROJECT 기본값 그대로인 번호는 DB 를 만들지 않되, 버튼은 비활성 상태로 보여 줍니다(빈 문자열 번호는 버튼도 만들지 않음).
 window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === "string" && /YOUR-PROJECT/i.test(u));
+/* ===== 제목 왼쪽 파란 막대 아이콘으로 내려받는 파일 주소 =====
+   - PC 를 쓰는 중이면 PC_DOWNLOAD_URL (비밀번호 없이 누구나)
+   - DBn 을 쓰는 중이면 DB_DOWNLOAD_URLS 의 같은 순번 (DB 비밀번호를 통과해 연결된 뒤에만)
+   - DB_DOWNLOAD_URLS 는 위 DB_URL_INPUTS 와 줄 순서가 1:1 이에요. 빈 문자열이면 눌러도 아무 일도 없어요.
+   - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
+const PC_DOWNLOAD_URL = "";
+const DB_DOWNLOAD_URLS = [
+    "", // DB1
+    "", // DB2
+    "", // DB3
+    "", // DB4
+    "", // DB5
+    "", // DB6
+    "" // DB7
+];
+window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 날씨 효과(눈·비·안개·황사·번개·계절 입자·맑은 날 햇살): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
    - 클릭하면 켜지고(눈·비가 내리는 화면 효과), 다시 클릭하면 멈춰요. 선택은 이 브라우저에 기억돼요
    - 날씨는 Open-Meteo(키 없음)의 현재 날씨를 15분마다 가져와요. 눈이면 눈, 비·소나기·뇌우면 비(뇌우는 번개 번쩍임 추가), 안개·흐린 날은 옅은 안개막, 미세먼지가 나쁜 날(Open-Meteo 대기질)은 황사 느낌, 비·눈이 없는 날은 계절 입자(봄 벚꽃잎·가을 낙엽·여름 밤 반딧불)나 맑은 날 햇살·구름 그림자
@@ -3232,6 +3248,81 @@ async function switchDb(i) {
         connect();
 }
 dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(button.dataset.i))));
+/* ===== 제목 왼쪽 막대 아이콘: 지금 저장 위치(PC / DBn)에 지정한 파일 내려받기 (주소는 부모 화면의 PC_DOWNLOAD_URL · DB_DOWNLOAD_URLS) ===== */
+(() => {
+    const h1 = document.querySelector("header h1");
+    if (!h1)
+        return;
+    const css = document.createElement("style");
+    css.textContent = "header h1::before { display:none !important; } header h1 .dl-btn { display:inline-block; vertical-align:middle; width:20px; height:24px; margin:-4px 0 -4px -8px; padding:4px 8px; box-shadow:none; -webkit-tap-highlight-color:transparent; border:0; background:#339af0; background-clip:content-box; border-radius:0; cursor:pointer; box-sizing:border-box; position:relative; top:-1px; } header h1 .dl-btn:hover { background-color:#1c7ed6; }";
+    document.head.appendChild(css);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dl-btn";
+    btn.title = "파일 내려받기";
+    btn.setAttribute("aria-label", "파일 내려받기");
+    h1.prepend(btn);
+    let busy = false;
+    const link = (href, name) => {
+        const a = document.createElement("a");
+        a.href = href;
+        if (name)
+            a.download = name;
+        else {
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+        }
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    };
+    async function download() {
+        const set = window.parent.NEWMM_DOWNLOADS || {};
+        const raw = useFb ? (set.db || [])[dbIdx] : set.pc;
+        const url = typeof raw === "string" ? raw.trim() : "";
+        if (!url || busy)
+            return; // 주소가 없으면 조용히 끝
+        if (useFb && !ready) {
+            say("DB 비밀번호를 통과한 뒤에 내려받을 수 있어요", "err");
+            return;
+        }
+        busy = true;
+        try {
+            const r = await fetch(url);
+            if (!r.ok) {
+                say("파일을 받을 수 없어요 (HTTP " + r.status + ")", "err");
+                return;
+            }
+            const blobUrl = URL.createObjectURL(await r.blob());
+            let name = url.split(/[?#]/)[0].split("/").filter(Boolean).pop() || "download";
+            try {
+                name = decodeURIComponent(name);
+            }
+            catch (e) { }
+            link(blobUrl, name);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        }
+        catch (e) {
+            link(url); // 다른 사이트가 직접 읽기를 막으면(CORS) 새 창으로 열어요
+        }
+        finally {
+            busy = false;
+        }
+    }
+    // 제목을 누르면 화면이 바뀌므로, 그보다 먼저 문서에서 가로채요
+    document.addEventListener("click", e => {
+        if (e.target !== btn)
+            return;
+        e.preventDefault();
+        e.stopPropagation();
+        download();
+    }, true);
+    btn.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        e.stopPropagation();
+        download();
+    } });
+})();
 const dbPauseBtn = document.getElementById("dbPause");
 function syncPauseButton() { return window.parent.NEWMM_SHARED_DOM.syncSavePauseButton(dbPauseBtn, savePaused); }
 syncPauseButton();
