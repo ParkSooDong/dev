@@ -4670,7 +4670,7 @@ document.head.appendChild(lgStyle);
 /* --- 12개월 x 31일 표 --- */
 const lgEl = document.createElement("div");
 lgEl.id = "ledger";
-lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003clabel for="lgH">행 너비\u003c/label>\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 너비를 늘리거나 줄여요">\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
+lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 높이를 늘리거나 줄여요">\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
 document.getElementById("edwrap").appendChild(lgEl);
 const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH");
 const lgCells = []; // lgCells[월 0~11][일 1~31]
@@ -5275,7 +5275,7 @@ calZoom = function (i) {
 };
 /* --- 연간 화면: 커서가 있는 날짜 칸의 행·열 넓히기 ---
    - 메모에 커서를 두거나 날짜 칸을 누르면(입력창에서 ◀ ▶ 로 옮겨도) 그 행과 열이 넓어져요. 다른 행 높이는 그대로예요
-   - 머리줄·월 이름·빈 칸을 누르면 원래 크기로 돌아와요 (행 너비 조절·영역 버튼은 유지) */
+   - 머리줄·월 이름·빈 칸을 누르면 원래 크기로 돌아와요 (행 높이 조절·영역 버튼은 유지) */
 (function () {
     let want = "", shown = "", down = false, byTouch = false, upAt = 0, keepAt = 0, timer = 0, raf = 0;
     const css = document.createElement("style");
@@ -5290,7 +5290,7 @@ calZoom = function (i) {
         "#calgrid .calcell.zoom[data-lg=money] #lgDlg.inline { flex:1; max-height:none; border-bottom:0; }",
         "#calgrid .calcell.zoom[data-lg=money] > .caltt, #calgrid .calcell.zoom[data-lg=money] > .rich { display:none !important; }",
         "body.lg-money-zoom #tb, body.lg-money-zoom #tbar { display:none !important; }",
-        // 행 너비를 낮춰 두었어도 넓힌 칸은 전일이월과 긴 내역을 다 보여줘요
+        // 행 높이를 낮춰 두었어도 넓힌 칸은 전일이월과 긴 내역을 다 보여줘요
         "#ledger .lg-cell[data-cur] .lg-pre { display:flex; }",
         "#ledger .lg-cell[data-cur] .lg-r { flex-wrap:wrap; justify-content:flex-end; row-gap:0; }",
         "#ledger .lg-cell[data-cur] .lg-r .x { flex:1 0 auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; }"
@@ -5528,7 +5528,7 @@ calZoom = function (i) {
     lgOpen = function (k) { baseOpen(k); set(k); };
     const baseStep = lgStepDay;
     lgStepDay = function (n) { baseStep(n); set(lgKey); };
-    // 내용·행 너비·영역·화면 크기가 바뀌면 다시 맞춰요
+    // 내용·행 높이·영역·화면 크기가 바뀌면 다시 맞춰요
     const refit = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => fit(false)); };
     const baseRender = lgRender;
     lgRender = function () { baseRender.apply(this, arguments); fit(false); };
