@@ -6747,12 +6747,11 @@ function lgOpen(k) {
         lgBack = document.activeElement;
     lgKey = k;
     lgDlg.hidden = false;
-    lgQ(".money").hidden = !lgFrom && lgArea === "memo";
-    lgQ(".memo").hidden = lgFrom || lgArea === "money"; // 확대 화면에서 열면 메모는 뒤의 확대 칸에서 적어요
-    lgQ("[data-prev]").hidden = lgQ("[data-next]").hidden = lgFrom;
+    lgQ(".money").hidden = lgArea === "memo";
+    lgQ(".memo").hidden = lgArea === "money";
     lgFill();
     if (window.matchMedia && matchMedia("(pointer:fine)").matches)
-        (lgArea === "memo" && !lgFrom ? lgQ("[data-mt]") : lgRows.lastChild.querySelector("input")).focus();
+        (lgArea === "memo" ? lgQ("[data-mt]") : lgRows.lastChild.querySelector("input")).focus();
     else
         lgQ("[data-x]").focus();
 }
@@ -6841,7 +6840,7 @@ lgDlg.addEventListener("click", e => {
     }
 });
 window.addEventListener("keydown", e => {
-    if (lgDlg.hidden || e.key !== "Escape")
+    if (lgDlg.hidden || lgDlg.classList.contains("inline") || e.key !== "Escape")
         return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -6977,7 +6976,12 @@ calZoom = function (i) {
         "#ledger .lg-cell[data-cur] { position:relative; outline:2px solid #339af0; outline-offset:-2px; }",
         "#ledger .lg-cell[data-cur] .lg-d { min-height:22px; align-items:center; padding-right:28px; }",
         "#ledger .lg-zoom { position:absolute; top:1px; right:1px; z-index:1; width:24px; height:21px; padding:0; border:1px solid #339af0; border-radius:5px; background:var(--card); color:var(--ink); font:inherit; font-size:14px; line-height:1; cursor:pointer; }",
-        "#calgrid .lg-money-btn { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--ink); font:inherit; font-size:12px; cursor:pointer; }",
+        "#lgDlg.inline { position:static; z-index:auto; display:block; flex:0 1 auto; min-height:0; max-height:55%; overflow:auto; padding:0; background:none; border-bottom:1px solid var(--line); }",
+        "#lgDlg.inline .box { width:100%; max-height:none; overflow:visible; padding:2px 10px 8px; border:0; border-radius:0; box-shadow:none; }",
+        "#lgDlg.inline .top { display:none; }",
+        "#calgrid .calcell.zoom[data-lg=money] #lgDlg.inline { flex:1; max-height:none; border-bottom:0; }",
+        "#calgrid .calcell.zoom[data-lg=money] > .caltt, #calgrid .calcell.zoom[data-lg=money] > .rich { display:none !important; }",
+        "body.lg-money-zoom #tb, body.lg-money-zoom #tbar { display:none !important; }",
         // 행 너비를 낮춰 두었어도 넓힌 칸은 전일이월과 긴 내역을 다 보여줘요
         "#ledger .lg-cell[data-cur] .lg-pre { display:flex; }",
         "#ledger .lg-cell[data-cur] .lg-r { flex-wrap:wrap; justify-content:flex-end; row-gap:0; }",
@@ -7106,23 +7110,43 @@ calZoom = function (i) {
             set("");
     }, true);
     /* 확대 버튼: 월간 화면의 날짜 칸 확대를 그대로 열고, 닫으면 연간 표로 돌아와요 */
-    const zb = document.createElement("button"), money = document.createElement("button");
-    zb.type = money.type = "button";
+    const zb = document.createElement("button");
+    zb.type = "button";
     zb.className = "lg-zoom";
-    zb.textContent = "⤢";
+    zb.textContent = "\u2922";
     zb.setAttribute("aria-label", "확대");
-    zb.title = "이 날짜 메모를 달력 전체 크기로 확대 (메모 더블클릭도 같아요)";
+    zb.title = "이 날짜를 달력 전체 크기로 확대 (메모 더블클릭도 같아요)";
     zb.addEventListener("mousedown", e => e.preventDefault());
-    money.className = "lg-money-btn";
-    money.textContent = "가계부";
-    money.title = "이 날짜의 수입·지출 입력";
-    money.addEventListener("mousedown", e => e.preventDefault());
-    money.addEventListener("click", () => lgOpen(EDS[zoomI].dataset.date));
     let pos = [0, 0];
-    function placeMoney() {
-        money.remove();
-        if (lgFrom && zoomI >= 0)
-            CELLS[zoomI].firstChild.insertBefore(money, CAL_ZB[zoomI]);
+    // 확대 화면도 선택한 영역을 따라요: 가계부만 / 제목·본문만 / 모든 영역(위에 가계부). 가계부는 날짜 입력창을 칸 안에 넣어 씁니다
+    function unmount() {
+        document.body.classList.remove("lg-money-zoom");
+        CELLS.forEach(c => c.removeAttribute("data-lg"));
+        if (!lgDlg.classList.contains("inline"))
+            return;
+        lgDlg.classList.remove("inline");
+        lgDlg.hidden = true;
+        lgKey = "";
+        document.body.appendChild(lgDlg);
+    }
+    function mount() {
+        if (!lgFrom || 0 > zoomI || lgArea === "memo" || !EDS[zoomI].dataset.date) {
+            unmount();
+            return;
+        }
+        const c = CELLS[zoomI], k = EDS[zoomI].dataset.date;
+        document.body.classList.toggle("lg-money-zoom", lgArea === "money");
+        CELLS.forEach(x => x.removeAttribute("data-lg"));
+        c.setAttribute("data-lg", lgArea);
+        if (lgDlg.parentNode === c && lgKey === k)
+            return;
+        lgKey = k;
+        lgDlg.classList.add("inline");
+        lgDlg.hidden = false;
+        c.insertBefore(lgDlg, c.children[1]);
+        lgQ(".money").hidden = false;
+        lgQ(".memo").hidden = true;
+        lgFill();
     }
     function zoomOpen(k) {
         const p = k.split("-").map(Number);
@@ -7140,7 +7164,7 @@ calZoom = function (i) {
         // 닫은 직후 다른 칸·패널을 이어서 여는 동작이면 월간 화면에 그대로 둬요
         const stay = !lgFrom || zoomI >= 0 || calView !== "day" || monthZoom || alwaysZoom;
         lgFrom = false;
-        placeMoney();
+        mount();
         if (stay)
             return;
         syncStore();
@@ -7159,20 +7183,20 @@ calZoom = function (i) {
     calZoom = function (i) {
         const k = lgFrom && 0 > i && zoomI >= 0 ? EDS[zoomI].dataset.date : "";
         baseZoom.apply(this, arguments);
-        placeMoney();
+        mount();
         if (k)
             setTimeout(() => zoomBack(k), 0);
     };
     const baseCal = renderCal;
     renderCal = function () {
         const r = baseCal.apply(this, arguments);
-        placeMoney();
+        mount();
         return r;
     };
     const baseView = setCalView;
     setCalView = function (v) {
         lgFrom = false;
-        placeMoney();
+        mount();
         baseView.apply(this, arguments);
     };
     lgGrid.addEventListener("dblclick", e => { const c = cellOf(e.target); if (c && e.target.closest(".lg-memo"))
