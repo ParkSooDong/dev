@@ -3782,7 +3782,7 @@ function wkAutoDef() {
     const m = wkLay.m, avail = wkAxis().avail;
     if (!(avail \u003e 0))
         return wkFixed(m);
-    const need = m === "v" ? WK_ONE_LINE_PX : wkSideNeedW();
+    const need = m === "v" ? WK_ONE_LINE_PX + cmWeekExtra() : wkSideNeedW();
     if (!(need \u003e 0))
         return wkFixed(m);
     const side = Math.max(WK_SIDE_MIN, Math.min(WK_SIDE_MAX, Math.ceil(need / avail * 20 - 1e-9) * 5));
@@ -5605,7 +5605,7 @@ renderCal();
    - 머리줄·월간 메모·[메모] 칸·달력 빈 곳을 누르면 원래 크기로 돌아와요 (서식 툴바를 누를 때는 유지) */
 (function () {
     let want = -1, shown = -1, down = false, pending = false, byTouch = false, onBlank = false, upAt = 0, keepAt = 0, timer = 0;
-    const OUT = "#monthMemo, #memoDelete, header, .dbslot";
+    const OUT = "#monthMemo, #memoDelete, header, .dbslot, #wkArea";
     const css = document.createElement("style");
     css.id = "cal-fit-css";
     css.textContent = [
@@ -5640,9 +5640,21 @@ renderCal();
     };
     const outerH = el => el ? el.offsetHeight : 0;
     // 행마다 최소 높이: 머리글 + 제목(있으면) + 본문 1줄 (둘 다 없으면 머리글 + 빈 줄)
+    // 주 단위: DBn 칸이 있으면 6행, 없으면 5행 (wkGridRows 와 같은 규칙)
+    function gridRowCount() {
+        try {
+            return dbSlotItems.length ? 6 : 5;
+        }
+        catch (_) {
+            return 5;
+        }
+    }
+    // 칸 안의 가계부 부분(전일이월·내역·차일이월)이 차지하는 높이
+    const moneyH = c => { const m = c.querySelector(".calmoney"); return m && m.offsetHeight ? m.scrollHeight : 0; };
     function rowNeeds() {
-        const need = [24, 24, 24, 24, 24, 24];
-        const put = (r, h) => { if (r >= 0 && 6 > r)
+        const week = calView === "week", nr = week ? gridRowCount() : 6;
+        const need = new Array(nr).fill(24);
+        const put = (r, h) => { if (r >= 0 && nr > r)
             need[r] = Math.max(need[r], Math.ceil(h)); };
         for (let i = 0; i !== 42; i++) {
             const e = EDS[i], c = CELLS[i], tt = CAL_TT[i];
@@ -5651,14 +5663,19 @@ renderCal();
             const t = tt.value !== "" ? lineH(tt) : 0;
             const hasBody = e.textContent.trim() !== "" || !!e.querySelector("img,table,audio,[data-att],[data-record-widget]");
             const b = hasBody || !t ? lineH(e, firstTextParent(e)) : 0;
-            put(Math.floor(i / 7), outerH(c.firstChild) + t + b + 4);
+            put(week ? 3 : Math.floor(i / 7), outerH(c.firstChild) + moneyH(c) + t + b + 4);
         }
-        put(5, outerH(monthMemo.querySelector(".mm-head")) + outerH(monthMemoTitle) + lineH(monthMemoBody) + 4);
+        put(week ? 4 : 5, outerH(monthMemo.querySelector(".mm-head")) + outerH(monthMemoTitle) + lineH(monthMemoBody) + 4);
         const del = parseInt(deletePanel.style.gridRow, 10) - 1;
         const acts = deletePanel.querySelector(".md-actions");
         put(del, Array.from(acts.children).reduce((a, x) => a + x.offsetHeight + 4, 6));
         put(del, outerH(deletePanel.querySelector(".am-head")) + outerH(alwaysMemoTitle) + lineH(alwaysMemoBody) + 4);
         calGrid.querySelectorAll(".dbslot:not([hidden])").forEach(d => put(parseInt(d.style.gridRow, 10) - 1, outerH(d.firstElementChild) + 24));
+        if (week) { // 1~3행은 주간 메모가 함께 써요: 세로 배치는 3칸이 겹치지 않을 만큼, 가로 배치는 한 칸이 보일 만큼
+            const wm = wkLay.m === "v" ? 216 : 110;
+            for (let r = 0; r \u003c 3; r++)
+                put(r, Math.ceil(wm / 3));
+        }
         return need;
     }
     // 열마다 최소 너비: 날짜·요일 글자 + 확대 버튼 + 여백
@@ -5719,7 +5736,7 @@ renderCal();
     }
     function layout() {
         const k = shown;
-        if (0 > k || calView === "week" || zoomI >= 0 || wkZoomI >= 0 || monthZoom || alwaysZoom || !EDS[k].dataset.date || !calGrid.clientHeight) {
+        if (0 > k || zoomI >= 0 || wkZoomI >= 0 || monthZoom || alwaysZoom || !EDS[k].dataset.date || !calGrid.clientHeight) {
             clear();
             return;
         }
@@ -5738,7 +5755,7 @@ renderCal();
         // 행
         const rect = calGrid.getBoundingClientRect(), kb = hiddenBottom(rect), h = Math.floor(rect.height - kb);
         calGrid.style.paddingBottom = kb ? Math.ceil(kb) + "px" : "";
-        const rn = rowNeeds(), row = Math.floor(k / 7), ha = h - 5 * gy;
+        const rn = rowNeeds(), row = calView === "week" ? 3 : Math.floor(k / 7), ha = h - (rn.length - 1) * gy;
         const sum = rn.reduce((a, x, i) => i === row ? a : a + x, 0);
         const comfy = Math.min(h * 0.8, window.innerWidth > 720 ? 190 : 150);
         const big = Math.floor(Math.max(rn[row], comfy, Math.min(ha - sum, ha * 0.5)));
@@ -6876,7 +6893,7 @@ function lgRefresh() {
     lgRender();
     if (lgDlg.hidden)
         return;
-    if (calView !== "year" && !lgFrom) {
+    if (calView !== "year" && !lgFrom && !lgDlg.classList.contains("cm")) {
         lgClose();
         return;
     }
@@ -7336,6 +7353,289 @@ lgRender = function () {
         lgPlace();
     lgLayRender.apply(this, arguments);
 };
+/* ===== 일 단위(월간)·주 단위: [가계부 영역] [메모 영역] [모든 영역] 선택 =====
+   - 연간 화면처럼 보이는 영역을 골라요 (기본: 모든 영역). 연간 화면의 영역 선택과는 따로 기억해요
+   - 일간 칸: [전일이월]·내역·[차일이월](가계부) + [제목]·[본문](메모)
+   - 주간 메모 3칸(직전·현재·직후): [전주이월]·수입·지출·[차주이월](가계부) + [제목]·[본문](메모)
+   - 가계부 부분을 누르면 연간 화면과 같은 날짜별 가계부 입력창이 열려요 (주간 메모는 날짜 줄을 눌러요) */
+const CM_AREA_KEY = "memo-cal-area-cal";
+let cmArea = "all";
+try {
+    const v0 = localStorage.getItem(CM_AREA_KEY);
+    if (v0 === "money" || v0 === "memo")
+        cmArea = v0;
+}
+catch (_) { }
+const cmCss = document.createElement("style");
+cmCss.id = "cm-css";
+cmCss.textContent = [
+    "#calAreaCtl { display:inline-flex; margin-left:2px; }",
+    "#calAreaCtl button { font:inherit; font-size:12px; padding:2px 10px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }",
+    "#calAreaCtl button + button { border-left:0; }",
+    "#calAreaCtl button:first-child { border-radius:7px 0 0 7px; }",
+    "#calAreaCtl button:last-child { border-radius:0 7px 7px 0; }",
+    "#calAreaCtl button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }",
+    "body.yrview #calAreaCtl { display:none; }",
+    "@media (max-width:720px) { #calAreaCtl button { font-size:11px; padding:2px 7px; } }",
+    // 일간 칸의 가계부 부분: 머리글 바로 아래 (전일이월 · 내역 · 차일이월)
+    ".calcell .calmoney { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; border-bottom:1px dashed var(--line); font-size:10px; line-height:13px; cursor:pointer; outline:none; }",
+    ".calcell .calmoney:focus-visible { background:rgba(51,154,240,.12); }",
+    "@media (hover:hover) and (pointer:fine) { .calcell .calmoney:hover { background:rgba(128,128,128,.12); } }",
+    ".calcell.off .calmoney { display:none; }",
+    ".calmoney .cm-pre, .calmoney .cm-bal { flex:none; display:flex; justify-content:space-between; gap:3px; padding:0 4px; white-space:nowrap; overflow:hidden; }",
+    ".calmoney .cm-pre > span, .calmoney .cm-bal > span { flex:0 1 auto; min-width:0; overflow:hidden; }",
+    ".calmoney .cm-pre > b, .calmoney .cm-bal > b { flex:none; font-weight:600; }",
+    ".calmoney .cm-pre { color:var(--mute); }",
+    ".calmoney .cm-bal > b { font-weight:700; }",
+    ".calmoney .cm-bal.same { color:var(--mute); }",
+    ".calmoney .cm-bal.same > b { font-weight:400; }",
+    ".calmoney .cm-body { flex:0 1 auto; min-height:0; overflow:hidden; padding:0 4px; }",
+    ".calmoney .lg-r { display:flex; gap:3px; white-space:nowrap; }",
+    ".calmoney .lg-r .x { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }",
+    ".calmoney .lg-r b { font-weight:600; }",
+    ".calmoney .cm-f { display:none; }",
+    // 모든 영역: 작은 칸에는 전일·차일 두 줄만 (내역은 커서가 있는 칸·확대한 칸에서 모두 보여요)
+    "#calgrid[data-cmarea=all] .calcell:not(.cfocus):not(.zoom) .calmoney .cm-body { display:none; }",
+    "#calgrid .calcell.cfocus .calmoney .cm-s, #calgrid .calcell.zoom .calmoney .cm-s { display:none; }",
+    "#calgrid .calcell.cfocus .calmoney .cm-f, #calgrid .calcell.zoom .calmoney .cm-f { display:inline; }",
+    "#calgrid .calcell.cfocus .calmoney .lg-r, #calgrid .calcell.zoom .calmoney .lg-r { flex-wrap:wrap; justify-content:flex-end; row-gap:0; }",
+    "#calgrid .calcell.cfocus .calmoney .lg-r .x, #calgrid .calcell.zoom .calmoney .lg-r .x { flex:1 0 auto; max-width:100%; white-space:normal; overflow-wrap:anywhere; }",
+    "@media (max-width:720px) { .calcell:not(.zoom) .calmoney { font-size:8px; line-height:11px; letter-spacing:-.05em; } .calcell:not(.zoom) .calmoney .cm-pre, .calcell:not(.zoom) .calmoney .cm-bal, .calcell:not(.zoom) .calmoney .cm-body { padding-left:2px; padding-right:2px; gap:1px; } }",
+    // 확대한 날짜 칸
+    ".calcell.zoom .calmoney { flex:0 1 auto; max-height:50%; overflow:auto; padding:4px 0; font-size:14px; line-height:20px; }",
+    ".calcell.zoom .calmoney .cm-pre, .calcell.zoom .calmoney .cm-bal, .calcell.zoom .calmoney .cm-body { padding-left:14px; padding-right:14px; }",
+    // 영역 선택
+    "#calgrid[data-cmarea=memo] .calcell .calmoney { display:none; }",
+    "#calgrid[data-cmarea=money] .calcell:not([data-lg]) .caltt, #calgrid[data-cmarea=money] .calcell:not([data-lg]) .rich { display:none !important; }",
+    "#calgrid[data-cmarea=money] .calcell:not(.zoom) .calmoney { flex:1 1 auto; }",
+    "#calgrid[data-cmarea=money] .calcell:not(.zoom) .calmoney .cm-body { flex:1 1 auto; }",
+    "#calgrid[data-cmarea=money] .calcell.zoom .calmoney { flex:1 1 auto; max-height:none; border-bottom:0; }",
+    ".calcell[data-lg] > .calmoney { display:none; }",
+    // 주간 메모 칸의 가계부 부분: 전주이월 · 수입 · 지출 · 차주이월
+    ".wkmemo .wk-money { flex:none; display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 12px; max-height:55%; overflow:auto; padding:3px 7px; border-bottom:1px dashed var(--line); font-size:12px; line-height:1.4; }",
+    ".wkmemo .wk-money > span { white-space:nowrap; }",
+    ".wkmemo .wk-money .cm-l { margin-right:4px; color:var(--mute); font-weight:400; }",
+    ".wkmemo .wk-money b { font-weight:600; }",
+    ".wkmemo .wk-money .cm-bal b { font-weight:700; }",
+    ".wkmemo .wk-money .cm-days { flex:0 0 100%; display:none; }",
+    "#calgrid[data-cmarea=money] .wkmemo .wk-money .cm-days, .wkmemo.zoom .wk-money .cm-days { display:block; }",
+    ".wkmemo .wk-money .cm-d { display:flex; flex-wrap:wrap; gap:0 8px; padding:1px 2px; border-radius:4px; cursor:pointer; }",
+    "@media (hover:hover) and (pointer:fine) { .wkmemo .wk-money .cm-d:hover { background:rgba(128,128,128,.14); } }",
+    ".wkmemo .wk-money .cm-d .cm-dn { min-width:4.4em; color:var(--mute); }",
+    ".wkmemo.tiny .wk-money { display:none; }",
+    ".wkmemo.zoom.tiny .wk-money { display:flex; }",
+    ".wkmemo.zoom .wk-money { max-height:none; padding:8px 12px; font-size:14px; }",
+    "#calgrid[data-cmarea=memo] .wkmemo .wk-money { display:none; }",
+    "#calgrid[data-cmarea=money] .wkmemo .wk-title, #calgrid[data-cmarea=money] .wkmemo .wk-body { display:none; }",
+    "#calgrid[data-cmarea=money] .wkmemo .wk-money { flex:1 1 auto; max-height:none; align-content:flex-start; border-bottom:0; }",
+    // 월간·주 단위에서 연 가계부 입력창은 전날·다음날 버튼을 쓰지 않아요 (그 달·그 주 칸에서 날짜를 골라 열어요)
+    "#lgDlg.cm [data-prev], #lgDlg.cm [data-next] { display:none; }"
+].join(" ");
+document.head.appendChild(cmCss);
+// 일간 칸마다 가계부 부분을 머리글 바로 아래에 끼워 넣어요
+const CM_DAY = [];
+CELLS.forEach(c => {
+    const m = document.createElement("div");
+    m.className = "calmoney";
+    m.tabIndex = 0;
+    m.setAttribute("role", "button");
+    m.setAttribute("aria-label", "가계부 (전일이월·내역·차일이월)");
+    m.innerHTML = '\u003cdiv class="cm-pre">\u003cspan>\u003cspan class="cm-s">전일\u003c/span>\u003cspan class="cm-f">전일이월\u003c/span>\u003c/span>\u003cb>\u003c/b>\u003c/div>\u003cdiv class="cm-body">\u003c/div>\u003cdiv class="cm-bal">\u003cspan>\u003cspan class="cm-s">차일\u003c/span>\u003cspan class="cm-f">차일이월\u003c/span>\u003c/span>\u003cb>\u003c/b>\u003c/div>';
+    c.insertBefore(m, c.children[1]);
+    CM_DAY.push(m);
+});
+// 주간 메모 3칸마다 머리글 아래에 끼워 넣어요 (칸 객체에 붙여 두므로 직전·현재·직후가 돌아가도 따라다녀요)
+WKP.forEach(p => {
+    const m = document.createElement("div");
+    m.className = "wk-money";
+    m.setAttribute("aria-label", "주간 가계부 (전주이월·수입·지출·차주이월)");
+    m.innerHTML = '\u003cspan class="cm-pre">\u003cspan class="cm-l">전주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cspan class="cm-in">\u003cspan class="cm-l">수입\u003c/span>\u003cb class="lg-in">\u003c/b>\u003c/span>\u003cspan class="cm-out">\u003cspan class="cm-l">지출\u003c/span>\u003cb class="lg-out">\u003c/b>\u003c/span>\u003cspan class="cm-bal">\u003cspan class="cm-l">차주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cdiv class="cm-days">\u003c/div>';
+    p.sec.insertBefore(m, p.title);
+    p.money = m;
+});
+// 수입(+)·지출(-) 표시: 음수면 부호가 거꾸로 (연간 화면과 같은 규칙)
+const cmSigned = (n, isIn) => (isIn ? (n \u003c 0 ? "-" : "+") : (n \u003c 0 ? "+" : "-")) + lgWon(Math.abs(n));
+function cmDayRender() {
+    if (calView === "year")
+        return;
+    let carry = null;
+    for (let i = 0; i \u003c 42; i++) {
+        const k = EDS[i].dataset.date, m = CM_DAY[i];
+        if (!k)
+            continue;
+        if (carry === null)
+            carry = lgCarry(k); // 이 화면 첫 날짜까지의 잔액, 그 뒤로는 날짜 순서대로 더해 가요
+        const list = ledger.get(k) || [], s = lgSum(list), prev = carry;
+        carry += s.i - s.o;
+        const pre = m.children[0], body = m.children[1], bal = m.children[2];
+        pre.lastChild.textContent = lgWon(prev);
+        body.textContent = "";
+        list.forEach(r => body.appendChild(lgLine(r)));
+        bal.lastChild.textContent = lgWon(carry);
+        bal.className = "cm-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
+        m.title = "전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry) + "\\n(눌러서 수입·지출 입력)";
+    }
+}
+function cmWeekRender() {
+    if (calView !== "week")
+        return;
+    WKP.forEach(p => {
+        const m = p.money;
+        if (!m || !p.info)
+            return;
+        const sun = p.info.sun, prev = lgCarry(wkKeyOf(sun)), days = m.children[4];
+        let tin = 0, tout = 0;
+        days.textContent = "";
+        for (let d = 0; d \u003c 7; d++) {
+            const t = wkAddDays(sun, d), k = wkKeyOf(t), list = ledger.get(k) || [];
+            if (!list.length)
+                continue;
+            const s = lgSum(list), row = document.createElement("div"), nm = document.createElement("span");
+            tin += s.i;
+            tout += s.o;
+            row.className = "cm-d";
+            row.dataset.k = k;
+            row.title = "눌러서 이 날짜의 수입·지출 입력";
+            nm.className = "cm-dn";
+            nm.textContent = (t.getMonth() + 1) + "." + t.getDate() + "." + WK_DOW[d];
+            row.appendChild(nm);
+            [["i", true, "lg-in"], ["o", false, "lg-out"]].forEach(([f, isIn, cls]) => {
+                if (!s[f])
+                    return;
+                const b = document.createElement("b");
+                b.className = cls;
+                b.textContent = cmSigned(s[f], isIn);
+                row.appendChild(b);
+            });
+            days.appendChild(row);
+        }
+        const bal = prev + tin - tout;
+        m.children[0].lastChild.textContent = lgWon(prev);
+        m.children[1].lastChild.textContent = tin ? cmSigned(tin, true) : "0";
+        m.children[2].lastChild.textContent = tout ? cmSigned(tout, false) : "0";
+        m.children[3].lastChild.textContent = lgWon(bal);
+        m.children[3].lastChild.classList.toggle("lg-out", bal \u003c 0);
+    });
+}
+// 주간 메모 세로 배치의 기본 비율 계산에 가계부 줄 높이를 보태요 (wkAutoDef 가 불러요)
+function cmWeekExtra() {
+    try {
+        return cmArea === "memo" ? 0 : (weekArea.clientWidth \u003c 480 ? 44 : 26);
+    }
+    catch (_) {
+        return 0;
+    }
+}
+// 가계부 입력창 열기: 연간 화면과 같은 창을 쓰되 가계부 부분만 보여요 (제목·본문은 칸에서 바로 고쳐요)
+function cmOpen(k) {
+    if (!k)
+        return;
+    const keep = lgArea;
+    lgArea = "money";
+    try {
+        lgOpen(k);
+    }
+    finally {
+        lgArea = keep;
+    }
+    lgDlg.classList.add("cm");
+    lgQ(".money").hidden = false;
+    lgQ(".memo").hidden = true;
+}
+calGrid.addEventListener("click", e => {
+    const t = e.target;
+    if (!t || !t.closest)
+        return;
+    const d = t.closest(".cm-d"), m = t.closest(".calmoney");
+    if (d && d.dataset.k) {
+        cmOpen(d.dataset.k);
+        return;
+    }
+    if (m) {
+        const i = CM_DAY.indexOf(m), k = i >= 0 ? EDS[i].dataset.date : "";
+        if (k)
+            cmOpen(k);
+    }
+});
+calGrid.addEventListener("keydown", e => {
+    const t = e.target;
+    if ((e.key === "Enter" || e.key === " ") && t && t.classList && t.classList.contains("calmoney")) {
+        const i = CM_DAY.indexOf(t), k = i >= 0 ? EDS[i].dataset.date : "";
+        if (k) {
+            e.preventDefault();
+            cmOpen(k);
+        }
+    }
+});
+// 영역 고르기: [화면 구성] 옆 (연간 화면에서는 연간 표 위쪽 막대의 같은 버튼을 써요)
+const cmCtl = document.createElement("span");
+cmCtl.id = "calAreaCtl";
+cmCtl.setAttribute("role", "group");
+cmCtl.setAttribute("aria-label", "보이는 영역");
+[["money", "가계부 영역", "날짜 칸·주간 메모에 가계부(이월·내역)만 보여요"], ["memo", "메모 영역", "제목·본문만 보여요"], ["all", "모든 영역", "가계부와 제목·본문을 함께 보여요"]].forEach(([a, name, tip]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.area = a;
+    b.textContent = name;
+    b.title = tip;
+    cmCtl.appendChild(b);
+});
+viewCtl.insertBefore(cmCtl, delMemoBtn);
+function cmSetArea(a, keep) {
+    cmArea = a === "money" || a === "memo" ? a : "all";
+    calGrid.dataset.cmarea = cmArea;
+    cmCtl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.area === cmArea)));
+    if (keep)
+        try {
+            localStorage.setItem(CM_AREA_KEY, cmArea);
+        }
+        catch (_) { }
+    cmDayRender();
+    cmWeekRender();
+    try {
+        if (calView === "week")
+            wkApply(); // 세로 배치의 기본 비율이 영역에 맞춰 달라져요
+    }
+    catch (_) { }
+    try {
+        wkGridRows(); // 커서 칸 넓히기를 다시 계산
+    }
+    catch (_) { }
+}
+cmCtl.addEventListener("click", e => { const b = e.target.closest("button"); if (b)
+    cmSetArea(b.dataset.area, true); });
+// 다시 그릴 때마다 이어서 채워요
+const cmBaseRender = renderCal;
+renderCal = function () {
+    const r = cmBaseRender.apply(this, arguments);
+    cmDayRender();
+    try {
+        wkGridRows(); // 가계부 줄이 채워진 뒤의 높이로 커서 칸 넓히기를 다시 계산
+    }
+    catch (_) { }
+    return r;
+};
+const cmBaseWeekMemos = renderWeekMemos;
+renderWeekMemos = function () {
+    const r = cmBaseWeekMemos.apply(this, arguments);
+    cmWeekRender();
+    return r;
+};
+const cmBaseLgRender = lgRender;
+lgRender = function () {
+    const r = cmBaseLgRender.apply(this, arguments);
+    cmDayRender();
+    cmWeekRender();
+    return r;
+};
+const cmBaseLgClose = lgClose;
+lgClose = function () {
+    const r = cmBaseLgClose.apply(this, arguments);
+    lgDlg.classList.remove("cm");
+    return r;
+};
+cmSetArea(cmArea, false);
+
 /* --- 전체 백업 / 복원 --- */
 function lgBackupHtml() {
     if (!ledger.size && !lgMemo.size)
