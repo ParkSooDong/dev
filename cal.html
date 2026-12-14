@@ -3026,7 +3026,7 @@ wkStyle.textContent = [
     "#calViewCtl { display:inline-flex; align-items:center; gap:6px; margin-left:6px; flex-wrap:wrap; }",
     "#calViewCtl .fbbtn { font-size:12px; padding:2px 11px; }",
     "#calViewCtl .fbbtn.dng { color:#c92a2a; border-color:#e0a0a0; }",
-    "#calViewPick { position:fixed; z-index:160; width:min(330px,92vw); max-height:80vh; overflow:auto; box-sizing:border-box; padding:10px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.3); font-size:13px; }",
+    "#calViewPick { position:fixed; z-index:240; width:min(330px,92vw); max-height:80vh; overflow:auto; box-sizing:border-box; padding:10px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(0,0,0,.3); font-size:13px; }",
     "#calViewPick[hidden], #calMemoDel[hidden] { display:none; }",
     "#calViewPick .vp-opt { display:flex; align-items:flex-start; gap:8px; margin:6px 0; padding:7px 9px; border:1.5px solid var(--line); border-radius:8px; cursor:pointer; user-select:none; }",
     "#calViewPick .vp-opt.on { border-color:#339af0; background:rgba(51,154,240,.1); }",
@@ -4989,7 +4989,7 @@ catch (_) {
 }
 lgEl.querySelector(".lg-areas").addEventListener("click", e => { const b = e.target.closest("button"); if (b)
     lgSetArea(b.dataset.area, true); });
-lgStyle.textContent += " body.yrview #fbar, body.yrview #fres { position:relative; z-index:230; }";
+lgStyle.textContent += " body.yrview #fbar, body.yrview #fres { position:relative; z-index:230; } /* 화면 구성 팝업(#calViewPick, 240)이 검색 바(230)보다 위 */";
 // 일간 메모(연간) 저장: 제목 길이는 월간 화면의 일간 메모 제목과 같아요
 // 날짜 칸의 제목·본문은 월간 화면의 일간 메모(titles·store)를 그대로 씁니다
 const lgEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\r?\\n/g, "<br>");
