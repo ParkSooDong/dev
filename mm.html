@@ -6336,6 +6336,7 @@ lgStyle.textContent = [
     "body.yrview #calgrid, body.yrview #calMemo, body.yrview #calPrevY, body.yrview #calNextY, body.yrview #calLeg { display:none !important; }",
     "#ledger .lg-bar { flex:none; display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:3px 10px; border-bottom:1px solid var(--line); font-size:12px; }",
     "#ledger .lg-bar input { width:min(320px,45vw); }",
+    "#ledger .lg-bar input[type=number] { width:64px; font:inherit; text-align:right; }",
     "#ledger .lg-bar { flex-wrap:wrap; }",
     "#ledger .lg-areas { display:flex; margin-right:auto; }",
     "#ledger .lg-areas button { font:inherit; padding:2px 10px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }",
@@ -6433,9 +6434,9 @@ document.head.appendChild(lgStyle);
 /* --- 12개월 x 31일 표 --- */
 const lgEl = document.createElement("div");
 lgEl.id = "ledger";
-lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 높이를 늘리거나 줄여요">\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
+lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="number" id="lgHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" inputmode="numeric" aria-label="행 높이 숫자 입력" title="행 높이를 숫자로 직접 입력해요 (Enter 또는 다른 곳을 누르면 적용)">\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 높이를 늘리거나 줄여요">\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
 document.getElementById("edwrap").appendChild(lgEl);
-const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH");
+const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH"), lgNum = lgEl.querySelector("#lgHN");
 const lgCells = []; // lgCells[월 0~11][일 1~31]
 for (let m = 0; m \u003c 12; m++) {
     const h = document.createElement("div");
@@ -6639,6 +6640,7 @@ function lgSetHeight(h, keep) {
     h = Math.max(LG_H_MIN, Math.min(LG_H_MAX, LG_H_MIN + Math.round(((+h || LG_H_DEF) - LG_H_MIN) / 14) * 14)); // 한 줄(14px) 단위라 글자가 반쯤 잘리지 않아요
     const old = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || h, row = lgScroll.scrollTop / old; // 맨 위에 보이던 날짜를 그대로
     lgSlider.value = String(h);
+    lgNum.value = String(h); // 슬라이더를 움직이면 숫자 칸에도 같은 값이 보여요
     lgGrid.style.setProperty("--lgh", h + "px");
     lgGrid.classList.toggle("tall", h >= LG_H_TALL);
     lgScroll.scrollTop = row * h;
@@ -6655,6 +6657,10 @@ try {
 catch (_) { }
 lgSetHeight(lgH0, false);
 lgSlider.addEventListener("input", () => lgSetHeight(lgSlider.value, true));
+// 숫자 직접 입력: Enter 또는 다른 곳을 누르면 적용해요 (범위·한 줄 단위로 맞춰서 숫자 칸에 다시 보여줘요)
+const lgNumApply = () => { const v = parseFloat(lgNum.value); if (!Number.isFinite(v)) { lgNum.value = lgSlider.value; return; } lgSetHeight(v, true); };
+lgNum.addEventListener("change", lgNumApply);
+lgNum.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lgNumApply(); } });
 let lgArea = "all";
 var lgFrom = false; // 연간 화면의 ⤢ 로 날짜 확대를 열어 둔 상태
 function lgSetArea(a, keep) {
@@ -6675,16 +6681,7 @@ catch (_) {
 }
 lgEl.querySelector(".lg-areas").addEventListener("click", e => { const b = e.target.closest("button"); if (b)
     lgSetArea(b.dataset.area, true); });
-// 연간 화면에도 찾기: 서식 툴바(찾기 버튼이 있는 곳)가 연간 화면에서는 숨어 있어서, 막대에 [찾기]를 두고 툴바의 찾기를 대신 눌러요
-const lgFindBtn = document.createElement("button");
-lgFindBtn.type = "button";
-lgFindBtn.id = "lgFind";
-lgFindBtn.textContent = "찾기";
-lgFindBtn.title = "가계부·메모 찾기";
-lgFindBtn.addEventListener("click", () => { const b = document.querySelector('#tb [data-cmd="find"]'); if (b)
-    b.click(); });
-lgEl.querySelector(".lg-areas").after(lgFindBtn);
-lgStyle.textContent += " #ledger .lg-bar #lgFind { font:inherit; padding:2px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--ink); cursor:pointer; } body.yrview #fbar, body.yrview #fres { position:relative; z-index:230; }";
+lgStyle.textContent += " body.yrview #fbar, body.yrview #fres { position:relative; z-index:230; }";
 // 일간 메모(연간) 저장: 제목 길이는 월간 화면의 일간 메모 제목과 같아요
 // 날짜 칸의 제목·본문은 월간 화면의 일간 메모(titles·store)를 그대로 씁니다
 const lgEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\r?\\n/g, "<br>");
@@ -8171,7 +8168,7 @@ const blgButton = id => {
 };
 const blgBtn = blgButton("calChartBtn");
 viewCtl.insertBefore(blgBtn, delMemoBtn);
-lgFindBtn.after(blgButton("lgChartBtn"));
+lgEl.querySelector(".lg-areas").after(blgButton("lgChartBtn"));
 const blgSync = () => { blgBtn.hidden = cmArea === "memo"; };
 cmCtl.addEventListener("click", blgSync);
 blgSync();
