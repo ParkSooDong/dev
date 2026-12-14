@@ -2882,11 +2882,21 @@ function calWeekYear(dir) {
     const i = wkInfo(wkSun), y = i.y + dir;
     calWeekSet(wkFromYN(y, i.n));
 }
+// [메모만] 건너뛰기는 화면의 영역을 따라요: 메모 영역은 메모가 있는 날, 가계부 영역은 가계부가 있는 날, 모든 영역은 내용(메모나 가계부)이 있는 날
+function calAreaNow() { try {
+    return cmArea;
+}
+catch (err) {
+    return "all";
+} }
+function calMoWord() { const a = calAreaNow(); return a === "money" ? "가계부" : a === "memo" ? "메모" : "내용"; }
+function calMoJ() { return calMoWord() + (calAreaNow() === "all" ? "이" : "가"); }
 function memoWeekKeys() {
     const set = new Set();
     memoDayKeys().forEach(k => { const d = wkDateOf(k); set.add(wkKeyOf(wkSundayOf(d.getFullYear(), d.getMonth(), d.getDate()))); });
-    weekStore.forEach((v, k) => { if (v && (v.title || v.body))
-        set.add(k); });
+    if (calAreaNow() !== "money")
+        weekStore.forEach((v, k) => { if (v && (v.title || v.body))
+            set.add(k); });
     return set;
 }
 function calStepWeek(dir) {
@@ -2897,7 +2907,7 @@ function calStepWeek(dir) {
     syncStore();
     const k = memoNear(memoWeekKeys(), wkKeyOf(wkSun), dir);
     if (!k) {
-        toast(dir > 0 ? "이후에 메모가 있는 주가 없어요" : "이전에 메모가 있는 주가 없어요");
+        toast(dir > 0 ? "이후에 " + calMoJ() + " 있는 주가 없어요" : "이전에 " + calMoJ() + " 있는 주가 없어요");
         return;
     }
     calWeekSet(wkDateOf(k));
@@ -3696,38 +3706,47 @@ function calNavSync() {
     document.getElementById("calNav").classList.toggle("dayzoom", z);
     document.getElementById("calNav").classList.toggle("wkmode", wk);
     const set = (id, label) => { const b = document.getElementById(id); b.title = label; b.setAttribute("aria-label", label); };
-    const mo = calMemoOnly;
-    set("calPrev", z ? (mo ? "메모가 있는 이전 날" : "전날") : wk ? (mo ? "메모가 있는 이전 주" : "이전 주") : (mo ? "메모가 있는 이전 달" : "이전 달"));
-    set("calNext", z ? (mo ? "메모가 있는 다음 날" : "다음날") : wk ? (mo ? "메모가 있는 다음 주" : "다음 주") : (mo ? "메모가 있는 다음 달" : "다음 달"));
-    set("calPrevY", z ? (mo ? "메모가 있는 이전 달 같은 날" : "전달 같은 날") : wk ? "전년 같은 주차" : "전년 동월");
-    set("calNextY", z ? (mo ? "메모가 있는 다음 달 같은 날" : "다음달 같은 날") : wk ? "다음해 같은 주차" : "다음해 동월");
+    const mo = calMemoOnly, mj = calMoJ();
+    set("calPrev", z ? (mo ? mj + " 있는 이전 날" : "전날") : wk ? (mo ? mj + " 있는 이전 주" : "이전 주") : (mo ? mj + " 있는 이전 달" : "이전 달"));
+    set("calNext", z ? (mo ? mj + " 있는 다음 날" : "다음날") : wk ? (mo ? mj + " 있는 다음 주" : "다음 주") : (mo ? mj + " 있는 다음 달" : "다음 달"));
+    set("calPrevY", z ? (mo ? mj + " 있는 이전 달 같은 날" : "전달 같은 날") : wk ? "전년 같은 주차" : "전년 동월");
+    set("calNextY", z ? (mo ? mj + " 있는 다음 달 같은 날" : "다음달 같은 날") : wk ? "다음해 같은 주차" : "다음해 동월");
     // 메모만 모드에서는 바깥쪽 « » 를 쓰지 않아요 (일 단위 ◀ ▶ 로 메모를 찾아 이동)
     ["calPrevY", "calNextY"].forEach(id => {
         const b = document.getElementById(id);
         b.disabled = mo;
         if (mo)
-            b.title = "메모만 모드에서는 사용할 수 없어요 (◀ ▶ 로 메모가 있는 곳을 찾아가요)";
+            b.title = calMoWord() + "만 모드에서는 사용할 수 없어요 (◀ ▶ 로 " + mj + " 있는 곳을 찾아가요)";
     });
     const mb = document.getElementById("calMemo");
-    if (mb)
+    if (mb) {
         mb.setAttribute("aria-pressed", String(mo));
+        mb.textContent = calMoWord() + "만";
+        mb.title = "켜면 ◀ ▶ 가 " + mj + " 있는 가장 가까운 날(7x6 달력에서는 달)로 건너뛰어요";
+    }
     calTitle.title = z ? "날짜를 입력하고 Enter: 2026.11.28 / 2026-11-28 / 2026년 11월 28일" : wk ? "연·주차를 입력하고 Enter: 2026년 50주차 / 2026.50 / 2026-W50 / 50 (날짜도 가능: 2026.12.8 → 그 날짜가 든 주)" : "연·월을 입력하고 Enter: 2026.11 / 2026-11 / 2026년 11월";
 }
 // ===== '메모만' 건너뛰기: 켜면 하루/한 달 이동이 메모가 있는 가장 가까운 날/달로 이동 (끄면 기존 동작) =====
 let calMemoOnly = false;
 function memoDayKeys() {
-    const set = new Set();
-    store.forEach((v, k) => { if (v)
-        set.add(k); });
-    titles.forEach((v, k) => { if (v)
-        set.add(k); });
+    const set = new Set(), a = calAreaNow();
+    if (a !== "money") {
+        store.forEach((v, k) => { if (v)
+            set.add(k); });
+        titles.forEach((v, k) => { if (v)
+            set.add(k); });
+    }
+    if (a !== "memo")
+        ledger.forEach((l, k) => { if (l && l.length)
+            set.add(k); });
     return set;
 }
 function memoMonthKeys() {
     const set = new Set();
     memoDayKeys().forEach(k => set.add(k.slice(0, 7)));
-    monthStore.forEach((v, k) => { if (v && (v.title || v.body))
-        set.add(k); });
+    if (calAreaNow() !== "money")
+        monthStore.forEach((v, k) => { if (v && (v.title || v.body))
+            set.add(k); });
     return set;
 }
 // set 안에서 cur 보다 dir 방향으로 가장 가까운 키 (날짜 키는 0을 채운 형식이라 문자열 비교가 곧 날짜 비교)
@@ -3749,7 +3768,7 @@ function calStepDay(dir) {
     syncStore();
     const k = memoNear(memoDayKeys(), EDS[zoomI].dataset.date, dir);
     if (!k) {
-        toast(dir > 0 ? "이후에 메모가 있는 날이 없어요" : "이전에 메모가 있는 날이 없어요");
+        toast(dir > 0 ? "이후에 " + calMoJ() + " 있는 날이 없어요" : "이전에 " + calMoJ() + " 있는 날이 없어요");
         return;
     }
     const p = k.split("-").map(Number);
@@ -3763,7 +3782,7 @@ function calStepMonthZoomed(dir) {
     syncStore();
     const cur = EDS[zoomI].dataset.date, k = memoNear(memoMonthKeys(), cur.slice(0, 7), dir);
     if (!k) {
-        toast(dir > 0 ? "이후에 메모가 있는 달이 없어요" : "이전에 메모가 있는 달이 없어요");
+        toast(dir > 0 ? "이후에 " + calMoJ() + " 있는 달이 없어요" : "이전에 " + calMoJ() + " 있는 달이 없어요");
         return;
     }
     const y = Number(k.slice(0, 4)), m = Number(k.slice(5, 7)), dim = new Date(y, m, 0).getDate();
@@ -3777,7 +3796,7 @@ function calStepMonth(dir) {
     syncStore();
     const k = memoNear(memoMonthKeys(), monthKey(), dir);
     if (!k) {
-        toast(dir > 0 ? "이후에 메모가 있는 달이 없어요" : "이전에 메모가 있는 달이 없어요");
+        toast(dir > 0 ? "이후에 " + calMoJ() + " 있는 달이 없어요" : "이전에 " + calMoJ() + " 있는 달이 없어요");
         return;
     }
     calGo((Number(k.slice(0, 4)) - calY) * 12 + (Number(k.slice(5, 7)) - 1 - calM));
@@ -4851,6 +4870,16 @@ catch (_) {
 }
 lgEl.querySelector(".lg-areas").addEventListener("click", e => { const b = e.target.closest("button"); if (b)
     lgSetArea(b.dataset.area, true); });
+// 연간 화면에도 찾기: 서식 툴바(찾기 버튼이 있는 곳)가 연간 화면에서는 숨어 있어서, 막대에 [찾기]를 두고 툴바의 찾기를 대신 눌러요
+const lgFindBtn = document.createElement("button");
+lgFindBtn.type = "button";
+lgFindBtn.id = "lgFind";
+lgFindBtn.textContent = "찾기";
+lgFindBtn.title = "가계부·메모 찾기";
+lgFindBtn.addEventListener("click", () => { const b = document.querySelector('#tb [data-cmd="find"]'); if (b)
+    b.click(); });
+lgEl.querySelector(".lg-areas").after(lgFindBtn);
+lgStyle.textContent += " #ledger .lg-bar #lgFind { font:inherit; padding:2px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--ink); cursor:pointer; } body.yrview #fbar, body.yrview #fres { position:relative; z-index:230; }";
 // 일간 메모(연간) 저장: 제목 길이는 월간 화면의 일간 메모 제목과 같아요
 // 날짜 칸의 제목·본문은 월간 화면의 일간 메모(titles·store)를 그대로 씁니다
 const lgEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\r?\\n/g, "<br>");
@@ -5892,6 +5921,10 @@ viewCtl.insertBefore(cmCtl, delMemoBtn);
 function cmSetArea(a, keep) {
     cmArea = a === "money" || a === "memo" ? a : "all";
     calGrid.dataset.cmarea = cmArea;
+    try {
+        calNavSync();
+    }
+    catch (err) { }
     cmCtl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.area === cmArea)));
     if (keep)
         try {
@@ -6465,15 +6498,77 @@ const calHits = (html, query) => {
 const dLab = k => k.split("-").join(".") + "(" + CAL_WD[D0(k).getDay()] + ")";
 const D0 = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
 const curDateKey = () => { const k = ta && ta.dataset && ta.dataset.date; return k || (zoomI >= 0 ? (EDS[zoomI].dataset.date || "") : ""); };
+// 가계부 찾기: 한 줄 [분류] 내용 +수입 -지출 로 만들어 분류·내용·금액(쉼표 있든 없든)을 찾아요
+const lgRowLine = r => [r.c ? "[" + r.c + "]" : "", r.t || "", r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ");
+const lgRowHits = (r, query) => {
+    const line = lgRowLine(r), hs = textHits(line, query), qd = query.replace(/[, ]/g, "");
+    if (!hs.length && /^[0-9]+$/.test(qd))
+        [["i", "+"], ["o", "-"]].forEach(([f, sg]) => {
+            if (!r[f] || !String(r[f]).includes(qd))
+                return;
+            const tok = sg + lgWon(r[f]), at = line.indexOf(tok);
+            if (at >= 0)
+                hs.push({ pre: line.slice(Math.max(0, at - 14), at), hit: tok, post: line.slice(at + tok.length, at + tok.length + 24), at });
+        });
+    return hs.slice(0, 1);
+};
+const lgFocusHit = (r, query) => {
+    const row = lgRows.children[r.ri];
+    if (!row)
+        return;
+    const ql = query.toLowerCase(), qd = query.replace(/[, ]/g, ""), inps = Array.from(row.querySelectorAll("input"));
+    const txt = inps.filter(e => e.dataset.f === "c" || e.dataset.f === "t").find(e => e.value.toLowerCase().includes(ql));
+    try {
+        if (txt) {
+            txt.focus();
+            const j = txt.value.toLowerCase().indexOf(ql);
+            txt.setSelectionRange(j, j + query.length);
+        }
+        else {
+            const m = inps.find(e => (e.dataset.f === "i" || e.dataset.f === "o") && (e.dataset.raw || "").replace(/,/g, "").includes(qd));
+            if (m)
+                m.focus();
+        }
+    }
+    catch (err) { }
+};
+const lgFocusMemo = (r, query) => {
+    const el = lgQ(r.kind === "title" ? "[data-mt]" : "[data-mb]");
+    if (!el || el.closest("[hidden]"))
+        return;
+    try {
+        el.focus();
+        const v = el.value.toLowerCase(), ql = query.toLowerCase();
+        let at = r.kind === "title" ? r.at : v.indexOf(ql);
+        if (r.kind !== "title")
+            for (let n = r.n; n > 0 && at >= 0; n--)
+                at = v.indexOf(ql, at + ql.length);
+        if (at >= 0) {
+            el.setSelectionRange(at, at + query.length);
+            el.scrollTop = Math.max(0, (v.slice(0, at).split(String.fromCharCode(10)).length - 2) * 18);
+        }
+    }
+    catch (err) { }
+};
 const calLocal = (query, scope) => {
     syncStore();
     const out = [];
     const add = (base, hs) => hs.forEach((h, n) => { if (out.length \u003c 600) out.push(Object.assign({ app: "cal", n, pre: h.pre, hit: h.hit, post: h.post, at: h.at }, base)); });
+    // 지금 화면의 영역을 따라요: 가계부 영역은 가계부만, 메모 영역은 메모(제목·본문)만, 모든 영역은 둘 다 찾아요
+    const area = calView === "year" ? lgArea : cmArea, wantMemo = area !== "money", wantMoney = area !== "memo";
+    const addLedger = k => (ledger.get(k) || []).forEach((r, ri) => lgRowHits(r, query).forEach(h => { if (600 > out.length)
+        out.push({ app: "cal", kind: "ledger", k, ri, n: 0, pre: h.pre, hit: h.hit, post: h.post, at: h.at, label: "달력 · " + dLab(k) + " · 가계부" }); }));
     const addDate = k => {
-        add({ kind: "title", k, label: "달력 · " + dLab(k) + " · 제목" }, textHits(titles.get(k) || "", query));
-        add({ kind: "body", k, label: "달력 · " + dLab(k) + " · 본문" }, calHits(htmlOf(k), query));
+        if (wantMemo) {
+            add({ kind: "title", k, label: "달력 · " + dLab(k) + " · 제목" }, textHits(titles.get(k) || "", query));
+            add({ kind: "body", k, label: "달력 · " + dLab(k) + " · 본문" }, calHits(htmlOf(k), query));
+        }
+        if (wantMoney)
+            addLedger(k);
     };
     const addWeek = sk => {
+        if (!wantMemo)
+            return;
         const v = weekStore.get(sk);
         if (!v || !(v.title || v.body)) return;
         const lab = "달력 · " + wkLbl(sk) + " 주간 메모";
@@ -6481,6 +6576,8 @@ const calLocal = (query, scope) => {
         add({ kind: "wbody", wk: sk, label: lab + " · 본문" }, calHits(wkBodyHtml(v), query));
     };
     const addMonth = mk => {
+        if (!wantMemo)
+            return;
         const v = monthStore.get(mk);
         if (!v) return;
         const lab = "달력 · " + mk.slice(0, 4) + "년 " + (+mk.slice(5, 7)) + "월 월간 메모";
@@ -6488,7 +6585,7 @@ const calLocal = (query, scope) => {
         const b = v.body || "";
         add({ kind: "mbody", mk, label: lab + " · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
     };
-    const allKeys = [...new Set([...store.keys(), ...titles.keys()])].filter(hasK).sort();
+    const allKeys = [...new Set([...store.keys(), ...titles.keys(), ...ledger.keys()])].filter(k => hasK(k) || (ledger.get(k) || []).length).sort();
     if (scope === "day") {
         const k = curDateKey();
         if (!k) { toast("현재 일이 없어요. 날짜 칸에 커서를 두고 찾아 주세요"); return out; }
@@ -6504,16 +6601,21 @@ const calLocal = (query, scope) => {
         const k0 = curDateKey(), sk = calView === "week" && wkSun ? wkKeyOf(wkSun) : (k0 ? wkKeyOf(wkSundayOf(+k0.slice(0, 4), +k0.slice(5, 7) - 1, +k0.slice(8, 10))) : "");
         if (!sk) { toast("현재 주가 없어요. 날짜 칸에 커서를 두거나 주 화면에서 찾아 주세요"); return out; }
         const s0 = wkDateOf(sk);
-        for (let n = 0; n \u003c 7; n++) { const k = wkKeyOf(wkAddDays(s0, n)); if (hasK(k)) addDate(k); }
+        for (let n = 0; n \u003c 7; n++) { const k = wkKeyOf(wkAddDays(s0, n)); addDate(k); }
         addWeek(sk);
+    }
+    else if (scope === "year") {
+        allKeys.filter(k => k.slice(0, 4) === String(calY)).forEach(addDate);
     }
     else {
         allKeys.forEach(addDate);
         [...monthStore.keys()].sort().forEach(addMonth);
         wkListKeys().forEach(addWeek);
-        const b = alwaysMemo.body || "";
-        add({ kind: "atitle", label: "달력 · 항상 메모 · 제목" }, textHits(alwaysMemo.title || "", query));
-        add({ kind: "abody", label: "달력 · 항상 메모 · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
+        if (wantMemo) {
+            const b = alwaysMemo.body || "";
+            add({ kind: "atitle", label: "달력 · 항상 메모 · 제목" }, textHits(alwaysMemo.title || "", query));
+            add({ kind: "abody", label: "달력 · 항상 메모 · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
+        }
     }
     return out;
 };
@@ -6526,6 +6628,34 @@ const calOpenLocal = (r, query) => {
         const pn = WKP[1];
         if (r.kind === "wtitle") { try { pn.title.focus(); pn.title.setSelectionRange(r.at, r.at + query.length); } catch (e) { } }
         else { ta = pn.body; try { pn.body.focus({ preventScroll: true }); } catch (e) { } pn.body.scrollIntoView({ block: "center" }); if (window.NEWMM_FIND_API) window.NEWMM_FIND_API.showNth(query, r.n); }
+        return;
+    }
+    if (calView === "year" && r.k && (r.kind === "ledger" || r.kind === "title" || r.kind === "body")) { // 연간 화면: 날짜별 메모·가계부는 연간 화면에서 그대로 그 날짜 입력창으로 열어요
+        const y = +r.k.slice(0, 4);
+        if (calY !== y) { calY = y; renderCal(); }
+        lgOpen(r.k);
+        if (r.kind === "ledger")
+            lgFocusHit(r, query);
+        else
+            lgFocusMemo(r, query);
+        return;
+    }
+    if (r.kind === "ledger") { // 가계부 줄: 그 날짜의 가계부 입력창을 열고 찾은 칸에 커서를 둬요
+        const y = +r.k.slice(0, 4), m = +r.k.slice(5, 7) - 1;
+        if (calView === "year") {
+            if (calY !== y) { calY = y; renderCal(); }
+            lgOpen(r.k);
+        }
+        else {
+            if (calView !== "day")
+                setCalView("day");
+            if (calY !== y || calM !== m) { calY = y; calM = m; renderCal(); }
+            const i = dIdx(r.k);
+            if (zoomI >= 0 && i >= 0 && zoomI !== i)
+                calZoom(i);
+            cmOpen(r.k);
+        }
+        lgFocusHit(r, query);
         return;
     }
     if (calView !== "day")
@@ -6552,13 +6682,16 @@ const calFind = {
     scopes: () => {
         const l = [];
         if (calBridge()) l.push({ v: "all", t: "전체" }, { v: "memo", t: "메모장 전체" });
-        l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "week", t: "현재 주" }, { v: "day", t: "현재 일" }, { v: "area", t: "현재 영역" });
+        if (calView === "year")
+            l.push({ v: "cal", t: "달력 전체" }, { v: "year", t: "현재 연도" }); // 연간 화면: 편집 칸이 없어서 현재 영역·주·일은 빼요
+        else
+            l.push({ v: "cal", t: "달력 전체" }, { v: "month", t: "현재 월" }, { v: "week", t: "현재 주" }, { v: "day", t: "현재 일" }, { v: "area", t: "현재 영역" });
         return l;
     },
     runLocal: (query, scope) => calLocal(query, scope),
     run: async (query, scope) => {
         const out = [];
-        if (scope === "all" || scope === "cal" || scope === "month" || scope === "week" || scope === "day") out.push(...calLocal(query, scope === "all" ? "cal" : scope));
+        if (scope === "all" || scope === "cal" || scope === "month" || scope === "week" || scope === "day" || scope === "year") out.push(...calLocal(query, scope === "all" ? "cal" : scope));
         if (scope === "all" || scope === "memo") {
             const b = calBridge();
             if (b) { const w = await b.__NEWMM_ENSURE__("memo"); if (w && w.NEWMM_FINDX) out.push(...w.NEWMM_FINDX.runLocal(query, "memo")); }
@@ -11385,7 +11518,7 @@ function fzFill() {
     const x = fzX(), list = x ? x.scopes() : [{ v: "area", t: "현재 영역" }];
     fzScope.innerHTML = "";
     list.forEach(o => { const op = document.createElement("option"); op.value = o.v; op.textContent = o.t; fzScope.appendChild(op); });
-    if (!list.some(o => o.v === fzSc)) fzSc = "area";
+    if (!list.some(o => o.v === fzSc)) fzSc = list.some(o => o.v === "area") ? "area" : (list.some(o => o.v === "year") ? "year" : list[0].v);
     fzScope.value = fzSc;
     fzScope.hidden = list.length \u003c 2;
 }
