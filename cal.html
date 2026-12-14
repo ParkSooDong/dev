@@ -5977,6 +5977,379 @@ lgClose = function () {
 };
 cmSetArea(cmArea, false);
 
+/* ===== [잔액 그래프]: 일간 잔액(차일이월) 그래프 창 =====
+   - [가계부 영역]·[모든 영역]에서만 버튼이 보여요. 일 단위(월간)는 그 달, 주 단위는 선택한 주, 일 단위(연간)는 그 해의 날짜별 잔액
+   - 잔액은 화면의 가계부와 똑같이 lgCarry(첫 날 전일이월) + lgSum(날짜별 수입·지출)으로 계산하고 따로 저장하지 않아요
+   - [이미지 복사]·[이미지 저장]은 화면 크기와 상관없이 같은 크기(1200x630, 2배 해상도)의 PNG 를 만들어요 */
+const blgCss = document.createElement("style");
+blgCss.id = "blg-css";
+blgCss.textContent = [
+    "#calChartBtn, #ledger .lg-bar #lgChartBtn { font:inherit; font-size:12px; padding:2px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }",
+    "#calChartBtn { margin-left:2px; }",
+    "#calChartBtn[hidden], body.yrview #calChartBtn, #ledger[data-area=memo] #lgChartBtn { display:none; }",
+    "@media (max-width:720px) { #calChartBtn { font-size:11px; padding:2px 7px; } }",
+    "#blgDlg { position:fixed; inset:0; z-index:225; display:flex; align-items:center; justify-content:center; padding:8px; background:rgba(0,0,0,.4); }",
+    "#blgDlg[hidden] { display:none; }",
+    "#blgDlg .box { display:flex; flex-direction:column; gap:8px; width:min(1000px,100%); max-height:100%; box-sizing:border-box; overflow:auto; padding:12px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
+    "#blgDlg .top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }",
+    "#blgDlg .top b { font-size:15px; margin-right:auto; }",
+    "#blgDlg button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }",
+    "#blgDlg canvas { display:block; width:100%; outline-offset:2px; touch-action:pan-y; }",
+    "#blgDlg .tip { min-height:2.8em; line-height:1.4; text-align:center; color:var(--mute); }"
+].join(" ");
+document.head.appendChild(blgCss);
+const blgDlg = document.createElement("div");
+blgDlg.id = "blgDlg";
+blgDlg.hidden = true;
+blgDlg.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="잔액 그래프"><div class="top"><b>잔액 그래프</b><button type="button" data-copy>이미지 복사</button><button type="button" data-save>이미지 저장</button><button type="button" data-x>닫기</button></div><canvas tabindex="0" role="img"></canvas><div class="tip" aria-live="polite"></div></div>';
+document.body.appendChild(blgDlg);
+const blgCv = blgDlg.querySelector("canvas"), blgTip = blgDlg.querySelector(".tip");
+let blgData = null, blgGeo = null, blgAt = -1, blgBack = null;
+// 지금 화면의 기간과 날짜별 잔액
+function blgCollect() {
+    let title, first, n, word, file;
+    if (calView === "year") {
+        first = new Date(calY, 0, 1);
+        n = Math.round((new Date(calY + 1, 0, 1) - first) / 864e5);
+        title = calY + "년 일간 잔액";
+        word = ["전년이월", "차년이월"];
+        file = String(calY);
+    }
+    else if (calView === "week") {
+        first = wkSun;
+        n = 7;
+        const last = wkAddDays(first, 6);
+        title = wkLabelOf(first) + " 일간 잔액 (" + (first.getMonth() + 1) + "." + first.getDate() + " ~ " + (last.getMonth() + 1) + "." + last.getDate() + ")";
+        word = ["전주이월", "차주이월"];
+        file = wkKeyOf(first) + " 주";
+    }
+    else {
+        first = new Date(calY, calM, 1);
+        n = new Date(calY, calM + 1, 0).getDate();
+        title = calY + "년 " + (calM + 1) + "월 일간 잔액";
+        word = ["전월이월", "차월이월"];
+        file = dkey(calY, calM, 1).slice(0, 7);
+    }
+    const start = lgCarry(dkey(first.getFullYear(), first.getMonth(), first.getDate())), today = dkey(now0.getFullYear(), now0.getMonth(), now0.getDate());
+    const days = [];
+    let bal = start, tin = 0, tout = 0, count = 0;
+    for (let i = 0; i < n; i++) {
+        const t = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+        const k = dkey(t.getFullYear(), t.getMonth(), t.getDate()), list = ledger.get(k) || [], s = lgSum(list);
+        bal += s.i - s.o;
+        tin += s.i;
+        tout += s.o;
+        count += list.length;
+        days.push({ m: t.getMonth() + 1, d: t.getDate(), wd: t.getDay(), today: k === today, has: list.length > 0, i: s.i, o: s.o, bal });
+    }
+    return { view: calView, title, word, file: "잔액그래프 " + file, start, end: bal, tin, tout, count, days };
+}
+const blgDay = p => p.m + "." + p.d + ".(" + CAL_WD[p.wd] + ")";
+// 눈금 간격: 1·2·5 × 10의 거듭제곱 (원 단위)
+function blgTicks(lo, hi) {
+    if (lo === hi) {
+        const pad = Math.max(1000, Math.abs(lo) * .1);
+        lo -= pad;
+        hi += pad;
+    }
+    else { // 위아래 여백 (0 원 아래·위로 괜히 넘어가지는 않게)
+        const pad = (hi - lo) * .12, a = lo - pad, z = hi + pad;
+        lo = lo >= 0 && a < 0 ? 0 : a;
+        hi = hi <= 0 && z > 0 ? 0 : z;
+    }
+    const raw = (hi - lo) / 5, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = Math.max(1, p * (raw / p <= 1 ? 1 : raw / p <= 2 ? 2 : raw / p <= 5 ? 5 : 10));
+    const list = [];
+    for (let v = Math.floor(lo / step) * step; v < Math.ceil(hi / step) * step + step / 2; v += step)
+        list.push(Math.round(v));
+    return { step, list };
+}
+const blgShort = (v, step) => v === 0 ? "0" : step >= 1e8 ? lgWon(v / 1e8) + "억" : step >= 1e4 ? lgWon(v / 1e4) + "만" : lgWon(v);
+// 여러 조각의 글을 폭에 맞춰 줄바꿈해 적고, 다음 줄의 y 를 돌려줘요
+function blgFlow(g, parts, x, y, maxW, lh) {
+    let cx = x;
+    parts.forEach(([text, color]) => {
+        const w = g.measureText(text).width;
+        if (cx > x && cx + w > x + maxW) {
+            cx = x;
+            y += lh;
+        }
+        g.fillStyle = color;
+        g.fillText(text, cx, y);
+        cx += w + 14;
+    });
+    return y + lh;
+}
+function blgDraw(cv, data, W, H, scale, at) {
+    const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
+    const C = { card: v("--card", "#fffefb"), ink: v("--ink", "#1c1b19"), mute: v("--mute", "#76726a"), line: v("--line", "#d9d5cb"), plus: v("--lg-blue", "#1c55d9"), minus: v("--lg-red", "#d6232b") };
+    const small = W < 560, fs = small ? 10 : 12, font = (px, b) => (b ? "700 " : "") + px + "px " + getComputedStyle(document.body).fontFamily;
+    cv.width = Math.round(W * scale);
+    cv.height = Math.round(H * scale);
+    const g = cv.getContext("2d");
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    g.fillStyle = C.card;
+    g.fillRect(0, 0, W, H);
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    const pad = small ? 8 : 16;
+    g.font = font(small ? 13 : 17, true);
+    g.fillStyle = C.ink;
+    g.fillText(data.title, pad, pad + 8, W - pad * 2);
+    g.font = font(fs + 1, true);
+    let y = blgFlow(g, [
+        [data.word[0] + " " + lgWon(data.start), C.mute],
+        ["수입 " + lgWon(data.tin), C.plus],
+        ["지출 " + lgWon(data.tout), C.minus],
+        [data.word[1] + " " + lgWon(data.end), data.end < 0 ? C.minus : C.ink]
+    ], pad, pad + 32, W - pad * 2, fs + 7);
+    const days = data.days, n = days.length;
+    let max = days[0], min = days[0];
+    days.forEach(p => { if (p.bal > max.bal)
+        max = p; if (p.bal < min.bal)
+        min = p; });
+    g.font = font(fs);
+    y = blgFlow(g, data.count ? [["최고 " + lgWon(max.bal) + " · " + blgDay(max), C.mute], ["최저 " + lgWon(min.bal) + " · " + blgDay(min), C.mute]] : [["이 기간에는 입력한 수입·지출이 없어요", C.mute]], pad, y, W - pad * 2, fs + 6);
+    const ticks = blgTicks(Math.min(data.start, min.bal), Math.max(data.start, max.bal));
+    const lo = ticks.list[0], hi = ticks.list[ticks.list.length - 1];
+    const labels = ticks.list.map(t => blgShort(t, ticks.step));
+    const left = pad + Math.max.apply(null, labels.map(t => g.measureText(t).width)) + 6, right = W - pad, top = y + 16, bottom = H - pad - (data.view === "week" ? 30 : 18);
+    const slot = (right - left) / n, px = i => left + slot * i, py = b => bottom - (b - lo) / (hi - lo) * (bottom - top);
+    const rule = (x1, y1, x2, y2, color, width, dash) => {
+        g.beginPath();
+        g.setLineDash(dash || []);
+        g.strokeStyle = color;
+        g.lineWidth = width || 1;
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.stroke();
+        g.setLineDash([]);
+    };
+    g.textAlign = "right";
+    ticks.list.forEach((t, i) => {
+        rule(left, py(t), right, py(t), C.line, 1);
+        g.fillStyle = t < 0 ? C.minus : C.mute;
+        g.fillText(labels[i], left - 6, py(t));
+    });
+    if (lo < 0 && hi > 0)
+        rule(left, py(0), right, py(0), C.mute, 1.5);
+    // 가로축 날짜
+    g.textAlign = "center";
+    days.forEach((p, i) => {
+        const mid = px(i) + slot / 2, tone = p.wd === 0 ? C.minus : p.wd === 6 ? C.plus : C.mute;
+        if (data.view === "year") {
+            if (p.d !== 1)
+                return;
+            rule(px(i), top, px(i), bottom, C.line, 1);
+            const len = new Date(calY, p.m, 0).getDate();
+            g.fillStyle = C.mute;
+            g.fillText(small ? String(p.m) : p.m + "월", px(i) + slot * len / 2, bottom + 11);
+        }
+        else if (data.view === "week") {
+            g.fillStyle = tone;
+            g.fillText(p.m + "." + p.d, mid, bottom + 11);
+            g.fillText(CAL_WD[p.wd], mid, bottom + 24);
+        }
+        else if (slot >= 17 || p.d === 1 || (p.d % 5 === 0)) {
+            g.fillStyle = tone;
+            g.fillText(String(p.d), mid, bottom + 11);
+        }
+    });
+    const now = days.findIndex(p => p.today);
+    if (now >= 0) {
+        const x = px(now) + slot / 2;
+        rule(x, top, x, bottom, C.mute, 1, [4, 4]);
+        g.fillStyle = C.mute;
+        g.fillText("오늘", Math.min(right - 14, Math.max(left + 14, x)), top - 7);
+    }
+    // 계단 선: 하루 칸의 높이 = 그날의 차일이월. 0 아래는 빨간색
+    const trace = () => {
+        g.moveTo(left, py(data.start));
+        days.forEach((p, i) => {
+            g.lineTo(px(i), py(p.bal));
+            g.lineTo(px(i + 1), py(p.bal));
+        });
+    };
+    const zero = Math.min(bottom, Math.max(top, py(0)));
+    [[C.plus, top - 4, zero + 1.2], [C.minus, zero + 1.2, bottom + 4]].forEach(([color, from, to]) => {
+        if (to - from <= 0 || (color === C.minus && lo >= 0) || (color === C.plus && hi <= 0 && lo < 0))
+            return;
+        g.save();
+        g.beginPath();
+        g.rect(left - 4, from, right - left + 8, to - from);
+        g.clip();
+        if (lo <= 0 && hi >= 0) { // 0원 선이 보일 때만 옅게 채워요
+            g.beginPath();
+            trace();
+            g.lineTo(right, zero);
+            g.lineTo(left, zero);
+            g.closePath();
+            g.globalAlpha = .12;
+            g.fillStyle = color;
+            g.fill();
+            g.globalAlpha = 1;
+        }
+        g.beginPath();
+        trace();
+        g.strokeStyle = color;
+        g.lineWidth = 2;
+        g.lineJoin = "round";
+        g.stroke();
+        g.restore();
+    });
+    const dot = (i, r) => {
+        g.beginPath();
+        g.arc(px(i) + slot / 2, py(days[i].bal), r, 0, Math.PI * 2);
+        g.fillStyle = days[i].bal < 0 ? C.minus : C.plus;
+        g.fill();
+    };
+    if (data.view !== "year")
+        days.forEach((p, i) => { if (p.has)
+            dot(i, small ? 2.5 : 3.5); });
+    if (data.view === "week") {
+        g.font = font(fs, true);
+        g.fillStyle = C.ink;
+        days.forEach((p, i) => g.fillText(lgWon(p.bal), px(i) + slot / 2, Math.max(top + 7, py(p.bal) - 11), slot - 3));
+    }
+    if (at >= 0 && at < n) {
+        const x = px(at) + slot / 2;
+        rule(x, top, x, bottom, C.ink, 1);
+        dot(at, 5);
+    }
+    return { left, slot, n };
+}
+function blgShow() {
+    if (blgDlg.hidden || !blgData)
+        return;
+    const W = Math.max(240, blgCv.clientWidth), H = Math.round(Math.max(260, Math.min(W * .56, window.innerHeight - 170)));
+    blgCv.style.height = H + "px";
+    blgGeo = blgDraw(blgCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
+    blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
+    const p = blgData.days[blgAt];
+    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.i ? " · 수입 " + lgWon(p.i) : "") + (p.o ? " · 지출 " + lgWon(p.o) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요";
+}
+function blgPick(i) {
+    if (!blgData)
+        return;
+    blgAt = Math.max(-1, Math.min(blgData.days.length - 1, i));
+    blgShow();
+}
+function blgOpen() {
+    blgBack = document.activeElement;
+    blgData = blgCollect();
+    blgAt = -1;
+    blgDlg.hidden = false;
+    blgShow();
+    blgDlg.querySelector("[data-x]").focus();
+}
+function blgClose() {
+    if (blgDlg.hidden)
+        return;
+    blgDlg.hidden = true;
+    blgData = null;
+    if (blgBack && blgBack.isConnected)
+        try {
+            blgBack.focus({ preventScroll: true });
+        }
+        catch (_) { }
+}
+const blgBlob = () => new Promise((ok, no) => {
+    const cv = document.createElement("canvas");
+    blgDraw(cv, blgData, 1200, 630, 2, -1);
+    cv.toBlob(b => b ? ok(b) : no(new Error("png")), "image/png");
+});
+async function blgCopy() {
+    try {
+        if (!navigator.clipboard || !window.ClipboardItem || !navigator.clipboard.write)
+            throw new Error("noapi");
+        // 누른 직후에 바로 write 를 불러야 사파리에서도 복사돼요
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blgBlob() })]);
+        toast("그래프를 이미지로 복사했어요. 붙여넣을 곳에서 Ctrl+V를 누르세요");
+    }
+    catch (e) {
+        toast("복사하지 못했어요. [이미지 저장]을 이용해 주세요");
+    }
+}
+async function blgSaveImg() {
+    const name = blgData.file + ".png";
+    try {
+        const url = URL.createObjectURL(await blgBlob()), a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        toast("이미지를 저장했어요: " + name);
+    }
+    catch (e) {
+        toast("이미지로 만들지 못했어요");
+    }
+}
+blgDlg.addEventListener("click", e => {
+    e.stopPropagation();
+    if (e.target === blgDlg || e.target.closest("[data-x]"))
+        blgClose();
+    else if (e.target.closest("[data-copy]"))
+        blgCopy();
+    else if (e.target.closest("[data-save]"))
+        blgSaveImg();
+});
+const blgPoint = e => {
+    if (!blgGeo)
+        return;
+    const i = Math.floor((e.clientX - blgCv.getBoundingClientRect().left - blgGeo.left) / blgGeo.slot);
+    blgPick(i >= 0 && i < blgGeo.n ? i : -1);
+};
+blgCv.addEventListener("pointermove", blgPoint);
+blgCv.addEventListener("pointerdown", blgPoint);
+window.addEventListener("keydown", e => {
+    if (blgDlg.hidden)
+        return;
+    if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        blgClose();
+    }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const step = e.key === "ArrowLeft" ? -1 : 1;
+        blgPick(blgAt < 0 ? (step > 0 ? 0 : blgData.days.length - 1) : Math.max(0, blgAt + step));
+    }
+}, true);
+window.addEventListener("resize", blgShow);
+// 버튼: 월간·주 단위는 영역 선택 옆, 연간은 연간 표 위쪽 막대
+const blgButton = id => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = id;
+    b.textContent = "잔액 그래프";
+    b.title = "날짜별 잔액을 그래프로 보고, 이미지로 복사·저장해요";
+    b.addEventListener("click", e => { e.stopPropagation(); blgOpen(); });
+    return b;
+};
+const blgBtn = blgButton("calChartBtn");
+viewCtl.insertBefore(blgBtn, delMemoBtn);
+lgFindBtn.after(blgButton("lgChartBtn"));
+const blgSync = () => { blgBtn.hidden = cmArea === "memo"; };
+cmCtl.addEventListener("click", blgSync);
+blgSync();
+// 다른 기기의 변경 등으로 다시 그리면, 열려 있는 그래프도 새 내용으로
+const blgRefresh = () => {
+    if (blgDlg.hidden)
+        return;
+    blgData = blgCollect();
+    blgAt = Math.min(blgAt, blgData.days.length - 1);
+    blgShow();
+};
+const blgBaseRender = renderCal;
+renderCal = function () {
+    const r = blgBaseRender.apply(this, arguments);
+    blgRefresh();
+    return r;
+};
+
 /* --- 전체 백업 / 복원 --- */
 function lgBackupHtml(only) {
     if (!only && !ledger.size && !lgMemo.size)
