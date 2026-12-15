@@ -4468,7 +4468,7 @@ memoDel.hidden = true;
 memoDel.innerHTML = '\u003cdiv class="box" role="dialog" aria-modal="true" aria-label="메모 삭제">\u003ch3>메모 삭제\u003c/h3>\u003cp>지울 메모 종류를 체크하세요. 체크한 종류의 메모(제목·본문·표·이미지 포함)가 모든 달·주·날짜에 걸쳐 전부 삭제돼요. 전체 선택하면 전체 삭제예요.\u003c/p>\u003cdiv class="md-grid">\u003c/div>\u003cdiv class="md-row">\u003cbutton type="button" data-all>전체 선택\u003c/button>\u003cbutton type="button" data-none>전체 해제\u003c/button>\u003cspan class="sum">\u003c/span>\u003c/div>\u003cdiv class="md-row" style="justify-content:flex-end;margin-top:10px">\u003cbutton type="button" class="dng" data-ok>삭제\u003c/button>\u003cbutton type="button" data-cancel>취소\u003c/button>\u003c/div>\u003c/div>';
 document.body.append(memoDel);
 window.parent.NEWMM_SHARED_DOM.mountWipeSection(window, memoDel.querySelector(".box"), "cal");
-const MD_KINDS = [["a", "기본 메모"], ["m", "월간 메모"], ["w", "주간 메모"], ["d", "일간 메모"], ["g", "가계부"]];
+const MD_KINDS = [["a", "기본 메모"], ["m", "월간 메모"], ["n", "연간 메모"], ["w", "주간 메모"], ["d", "일간 메모"], ["g", "가계부"]];
 const mdBoxes = {};
 {
     const grid = memoDel.querySelector(".md-grid");
@@ -4490,6 +4490,7 @@ function mdCounts() {
     return {
         a: alwaysMemo.title || alwaysMemo.body ? 1 : 0,
         m: Array.from(monthStore.values()).filter(v => v && (v.title || v.body)).length,
+        n: Array.from(yearStore.values()).filter(v => v && (v.title || v.body)).length,
         w: Array.from(weekStore.values()).filter(v => v && (v.title || v.body)).length,
         d: days.size,
         g: ledger.size,
@@ -4538,6 +4539,10 @@ mdOk.addEventListener("click", () => {
     }
     if (c.includes("m"))
         monthStore.clear();
+    if (c.includes("n")) {
+        yearStore.clear();
+        yearMemoTitle.value = yearMemoBody.value = ""; // 지금 보이는 연도의 연간 메모 칸도 비워요 (안 비우면 다시 저장돼요)
+    }
     if (c.includes("w"))
         weekStore.clear();
     if (c.includes("g"))
