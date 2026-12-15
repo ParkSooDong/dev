@@ -5666,6 +5666,10 @@ renderCal();
 (function () {
     let want = -1, shown = -1, down = false, pending = false, byTouch = false, onBlank = false, upAt = 0, keepAt = 0, timer = 0;
     const OUT = "#monthMemo, #memoDelete, header, .dbslot, #wkArea";
+    /* 월간 메모(100)·상시 메모(101)에 커서가 있을 때도 같은 방식으로 행(주 단위의 상시 메모는 열도)을 넓혀요.
+       주 단위에서는 주간 메모 3칸이 본문 한 줄은 보이는 높이까지 줄어들어 자리를 내줘요 */
+    window.calSpecialFit = () => shown >= 100 && calGrid.classList.contains("cfit");
+    const panelOf = t => (t && t.closest ? (t.closest("#monthMemo") ? 100 : t.closest(".md-always") ? 101 : -1) : -1);
     const css = document.createElement("style");
     css.id = "cal-fit-css";
     css.textContent = [
@@ -5711,7 +5715,19 @@ renderCal();
     }
     // 칸 안의 가계부 부분(전일이월·내역·차일이월)이 차지하는 높이
     const moneyH = c => { const m = c.querySelector(".calmoney"); return m && m.offsetHeight ? m.scrollHeight : 0; };
-    function rowNeeds() {
+    // 주간 메모 3칸이 줄어들 수 있는 한계: 본문 한 줄이 보이는 높이 (세로 배치는 세 칸 모두, 가로 배치는 한 칸)
+    function wkMinArea() {
+        let one = WK_ONE_LINE_PX;
+        try {
+            one += cmWeekExtra();
+        }
+        catch (_) { }
+        if (wkLay.m !== "v")
+            return one;
+        const a = wkAuto.v ? [30, 40, 30] : wkLay.v, mn = Math.max(5, Math.min.apply(null, a.filter(x => x > 0).concat([100])));
+        return Math.ceil(one * 100 / mn) + 20;
+    }
+    function rowNeeds(sp) {
         const week = calView === "week", nr = week ? gridRowCount() : 6;
         const need = new Array(nr).fill(24);
         const put = (r, h) => { if (r >= 0 && nr > r)
@@ -5732,9 +5748,9 @@ renderCal();
         put(del, outerH(deletePanel.querySelector(".am-head")) + outerH(alwaysMemoTitle) + lineH(alwaysMemoBody) + 4);
         calGrid.querySelectorAll(".dbslot:not([hidden])").forEach(d => put(parseInt(d.style.gridRow, 10) - 1, outerH(d.firstElementChild) + 24));
         if (week) { // 1~3행은 주간 메모가 함께 써요: 세로 배치는 3칸이 겹치지 않을 만큼, 가로 배치는 한 칸이 보일 만큼
-            const wm = wkLay.m === "v" ? 216 : 110;
+            const wm = sp ? wkMinArea() : wkLay.m === "v" ? 216 : 110, gap = sp ? num(getComputedStyle(calGrid).rowGap) * 2 : 0;
             for (let r = 0; r \u003c 3; r++)
-                put(r, Math.ceil(wm / 3));
+                put(r, Math.ceil((wm - gap) / 3));
         }
         return need;
     }
@@ -5795,8 +5811,8 @@ renderCal();
         fitHeads();
     }
     function layout() {
-        const k = shown;
-        if (0 > k || zoomI >= 0 || wkZoomI >= 0 || monthZoom || alwaysZoom || !EDS[k].dataset.date || !calGrid.clientHeight) {
+        const k = shown, sp = k >= 100;
+        if (0 > k || zoomI >= 0 || wkZoomI >= 0 || monthZoom || alwaysZoom || calView === "year" || (!sp && !EDS[k].dataset.date) || !calGrid.clientHeight) {
             clear();
             return;
         }
@@ -5804,8 +5820,8 @@ renderCal();
         CELLS.forEach((c, i) => c.classList.toggle("cfocus", i === k));
         const gs = getComputedStyle(calGrid), gx = num(gs.columnGap), gy = num(gs.rowGap);
         // 열: 폭에 여유가 있을 때만 넓혀요
-        const cn = colNeeds(), col = k % 7, wa = calGrid.clientWidth - 6 * gx;
-        if (wa / 7 - Math.max.apply(null, cn) >= 16) {
+        const cn = colNeeds(), col = sp ? (k === 101 && calView === "week" ? 0 : -1) : k % 7, wa = calGrid.clientWidth - 6 * gx;
+        if (col >= 0 && wa / 7 - Math.max.apply(null, cn) >= 16) {
             const sum = cn.reduce((a, x, i) => i === col ? a : a + x, 0);
             const big = Math.floor(Math.max(wa / 7, Math.min(wa - sum, wa * 0.4)));
             calGrid.style.gridTemplateColumns = share(cn, col, wa, big).map(x => x + "px").join(" ");
@@ -5815,7 +5831,11 @@ renderCal();
         // 행
         const rect = calGrid.getBoundingClientRect(), kb = hiddenBottom(rect), h = Math.floor(rect.height - kb);
         calGrid.style.paddingBottom = kb ? Math.ceil(kb) + "px" : "";
-        const rn = rowNeeds(), row = calView === "week" ? 3 : Math.floor(k / 7), ha = h - (rn.length - 1) * gy;
+        const rn = rowNeeds(sp), ha = h - (rn.length - 1) * gy;
+        let row = calView === "week" ? 3 : Math.floor(k / 7);
+        if (sp)
+            row = k === 100 ? (calView === "week" ? 4 : 5) : (parseInt(deletePanel.style.gridRow, 10) || 1) - 1;
+        row = Math.max(0, Math.min(rn.length - 1, row));
         const sum = rn.reduce((a, x, i) => i === row ? a : a + x, 0);
         const comfy = Math.min(h * 0.8, window.innerWidth > 720 ? 190 : 150);
         const big = Math.floor(Math.max(rn[row], comfy, Math.min(ha - sum, ha * 0.5)));
@@ -5833,7 +5853,7 @@ renderCal();
     wkGridRows = function () { baseRows.apply(this, arguments); apply(); };
     function commit() {
         pending = false;
-        if (shown >= 0 && shown !== want)
+        if (shown >= 0 && shown \u003c 42 && shown !== want)
             EDS[shown].scrollTop = 0; // 떠난 칸은 첫 줄이 보이게
         shown = want;
         wkGridRows();
@@ -5855,14 +5875,16 @@ renderCal();
     }
     const cellOf = t => { const c = t && t.closest ? t.closest(".calcell") : null; return c ? CELLS.indexOf(c) : -1; };
     document.addEventListener("focusin", e => {
-        const i = cellOf(e.target);
+        const i = cellOf(e.target), p = panelOf(e.target);
         if (i >= 0 && EDS[i].dataset.date)
             set(i);
+        else if (p >= 0)
+            set(p);
         else if (e.target.closest && e.target.closest(OUT))
             set(-1);
     });
     document.addEventListener("focusout", e => {
-        if (0 > cellOf(e.target))
+        if (0 > cellOf(e.target) && 0 > panelOf(e.target))
             return;
         setTimeout(() => {
             const a = document.activeElement;
@@ -5878,7 +5900,7 @@ renderCal();
             return;
         // 날짜가 없는 빈자리 (스크롤바는 제외)
         onBlank = (t === calGrid && calGrid.clientWidth > e.offsetX) || !!t.closest(".calcell.off");
-        if (onBlank || t.closest(OUT))
+        if (onBlank || (t.closest(OUT) && 0 > panelOf(t)))
             set(-1);
         else if (!t.closest("#calgrid"))
             keepAt = Date.now(); // 툴바·팝업
@@ -5890,7 +5912,7 @@ renderCal();
         if (e.cancelable)
             e.preventDefault();
         const a = document.activeElement;
-        if (a && cellOf(a) >= 0)
+        if (a && (cellOf(a) >= 0 || panelOf(a) >= 0))
             a.blur();
     };
     document.addEventListener("mousedown", keepOut, true);
@@ -9357,7 +9379,7 @@ function dayhApply() {
         return;
     const week = calView === "week", H = dayhVal[week ? "week" : "day"];
     calGrid.classList.toggle("dayh", !!H);
-    if (H && calGrid.clientHeight) {
+    if (H && calGrid.clientHeight && !(window.calSpecialFit && window.calSpecialFit())) {
         let n = 6;
         if (week) {
             n = 5;
