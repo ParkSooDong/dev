@@ -6918,12 +6918,6 @@ const lgRowData = row => {
 };
 // 금액 칸: 커서가 있으면 적은 식, 벗어나면 계산한 값
 function lgShowMoney(inp, editing) {
-    if (lgOffF(inp.dataset.f)) { // 잔액 기준 밖의 금액 칸: 값은 보이지 않고 입력도 막혀요
-        inp.value = "";
-        inp.classList.remove("bad", "neg");
-        inp.title = "";
-        return;
-    }
     const raw = inp.dataset.raw || "", n = lgCalc(raw);
     inp.value = editing || n === null ? raw : raw.trim() ? lgWon(n) : "";
     inp.classList.toggle("bad", !editing && n === null);
@@ -6932,7 +6926,8 @@ function lgShowMoney(inp, editing) {
 }
 const lgDlgList = () => Array.from(lgRows.children).map(lgRowData).filter(r => Object.keys(r).length);
 function lgRowMode(row, r) {
-    row.style.display = lgHideRow(r) ? "none" : "";
+    row.classList.toggle("lg-off-a", lgOffF("a"));
+    row.classList.toggle("lg-off-h", lgOffF("h"));
     ["h", "a"].forEach(f => {
         const inp = row.querySelector('[data-f="' + f + '"]');
         if (!inp)
@@ -6940,8 +6935,6 @@ function lgRowMode(row, r) {
         const off = lgOffF(f), was = inp.dataset.off === "1";
         inp.disabled = calDis || off;
         inp.dataset.off = off ? "1" : "";
-        if (off !== was && document.activeElement !== inp)
-            lgShowMoney(inp, false);
     });
 }
 function lgTotals() {
@@ -6956,10 +6949,8 @@ function lgTotals() {
         row.querySelector(".b").textContent = lgWon(bal);
     });
     lgQ("[data-prevbal]").textContent = lgWon(prev);
-    lgQ("[data-sum]").parentNode.style.display = lgOffF("h") ? "none" : "";
-    lgQ("[data-asset]").parentNode.style.display = lgOffF("a") ? "none" : "";
-    lgQ(".row.hd .hh").style.opacity = lgOffF("h") ? ".35" : "";
-    lgQ(".row.hd .ha").style.opacity = lgOffF("a") ? ".35" : "";
+    lgQ(".row.hd .hh").style.opacity = lgOffF("h") ? ".45" : "";
+    lgQ(".row.hd .ha").style.opacity = lgOffF("a") ? ".45" : "";
     lgQ("[data-sum]").textContent = h ? lgSigned(h) : "0";
     lgQ("[data-sum]").className = h \u003c 0 ? "lg-out" : "lg-in";
     lgQ("[data-asset]").textContent = a ? lgSigned(a) : "0";
@@ -7170,6 +7161,12 @@ function lgClose() {
         }
         catch (_) { }
 }
+// 월간·주 단위 화면에서 연 입력창: 달력 화면은 그대로 두고 입력창의 날짜만 앞뒤로 옮겨요
+function cmStepDay(n) {
+    const p = lgKey.split("-").map(Number), t = new Date(p[0], p[1] - 1, p[2] + n);
+    lgKey = dkey(t.getFullYear(), t.getMonth(), t.getDate());
+    lgFill();
+}
 function lgStepDay(n) {
     const p = lgKey.split("-").map(Number), t = new Date(p[0], p[1] - 1, p[2] + n);
     if (t.getFullYear() !== calY) {
@@ -7229,9 +7226,9 @@ lgDlg.addEventListener("click", e => {
     if (b.hasAttribute("data-x"))
         lgClose();
     else if (b.hasAttribute("data-prev"))
-        lgStepDay(-1);
+        lgDlg.classList.contains("cm") ? cmStepDay(-1) : lgStepDay(-1);
     else if (b.hasAttribute("data-next"))
-        lgStepDay(1);
+        lgDlg.classList.contains("cm") ? cmStepDay(1) : lgStepDay(1);
     else if (b.hasAttribute("data-add")) {
         lgAddRow({}).querySelector("input[data-f]").focus();
         lgTotals();
@@ -7878,8 +7875,8 @@ cmCss.textContent = [
     "#calgrid[data-cmarea=memo] .wkmemo .wk-money { display:none; }",
     "#calgrid[data-cmarea=money] .wkmemo .wk-title, #calgrid[data-cmarea=money] .wkmemo .wk-body { display:none; }",
     "#calgrid[data-cmarea=money] .wkmemo .wk-money { flex:1 1 auto; max-height:none; align-content:flex-start; border-bottom:0; }",
-    // 월간·주 단위에서 연 가계부 입력창은 전날·다음날 버튼을 쓰지 않아요 (그 달·그 주 칸에서 날짜를 골라 열어요)
-    "#lgDlg.cm [data-prev], #lgDlg.cm [data-next] { display:none; }"
+    // 입력창이 막은 금액 칸(잔액 기준 밖)은 값은 보이되 흐리게
+    "#lgDlg .row.lg-off-a input[data-f=a], #lgDlg .row.lg-off-h input[data-f=h] { opacity:.55; cursor:not-allowed; }"
 ].join(" ");
 document.head.appendChild(cmCss);
 // 일간 칸마다 가계부 부분을 머리글 바로 아래에 끼워 넣어요
