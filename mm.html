@@ -6716,6 +6716,7 @@ const lgNumApply = () => { const v = parseFloat(lgNum.value); if (!Number.isFini
 lgNum.addEventListener("change", lgNumApply);
 lgNum.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); lgNumApply(); } });
 let lgArea = "all";
+var cmZ = false; // 월간·주 단위의 [모든 영역]에서 가계부를 열면: 날짜 칸을 확대하고 가계부를 그 칸 안(메모 위)에 넣어요 (서식 툴바로 메모 편집)
 var lgFrom = false; // 연간 화면의 ⤢ 로 날짜 확대를 열어 둔 상태
 function lgSetArea(a, keep) {
     lgArea = a === "memo" || a === "money" ? a : "all";
@@ -7261,7 +7262,7 @@ function lgRefresh() {
     lgRender();
     if (lgDlg.hidden)
         return;
-    if (calView !== "year" && !lgFrom && !lgDlg.classList.contains("cm")) {
+    if (calView !== "year" && !lgFrom && !cmZ && !lgDlg.classList.contains("cm")) {
         lgClose();
         return;
     }
@@ -7530,13 +7531,15 @@ calZoom = function (i) {
         document.body.appendChild(lgDlg);
     }
     function mount() {
-        if (!lgFrom || 0 > zoomI || lgArea === "memo" || !EDS[zoomI].dataset.date) {
+        if (cmZ && 0 > zoomI)
+            cmZ = false;
+        if (!(lgFrom || cmZ) || 0 > zoomI || (lgFrom ? lgArea === "memo" : cmArea !== "all") || !EDS[zoomI].dataset.date) {
             unmount();
             return;
         }
         const c = CELLS[zoomI], k = EDS[zoomI].dataset.date;
         CELLS.forEach(x => x.removeAttribute("data-lg"));
-        c.setAttribute("data-lg", lgArea);
+        c.setAttribute("data-lg", lgFrom ? lgArea : "all");
         if (lgDlg.parentNode === c && lgKey === k)
             return;
         lgKey = k;
@@ -7595,6 +7598,7 @@ calZoom = function (i) {
     const baseView = setCalView;
     setCalView = function (v) {
         lgFrom = false;
+        cmZ = false;
         mount();
         baseView.apply(this, arguments);
     };
@@ -7978,6 +7982,17 @@ function cmWeekExtra() {
 function cmOpen(k) {
     if (!k)
         return;
+    if (cmArea === "all") {
+        const i = EDS.findIndex(e => e.dataset.date === k);
+        if (i >= 0) {
+            cmZ = true;
+            if (i === zoomI)
+                renderCal();
+            else
+                calZoom(i);
+            return;
+        }
+    }
     const keep = lgArea;
     lgArea = "money";
     try {
@@ -7988,7 +8003,7 @@ function cmOpen(k) {
     }
     lgDlg.classList.add("cm");
     lgQ(".money").hidden = false;
-    lgQ(".memo").hidden = true;
+    lgQ(".memo").hidden = cmArea !== "all"; // [모든 영역]이면 일(연간)처럼 가계부 아래에 메모도 보여요
 }
 calGrid.addEventListener("click", e => {
     const t = e.target;
