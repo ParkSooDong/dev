@@ -4651,13 +4651,25 @@ function lgNorm(r) {
         o.fa = String(r.fa);
     return o;
 }
+/* ===== 잔액 기준: 월간·주·연간 3개 화면과 잔액 그래프가 함께 따르는 설정 (all=가계수지+자산변동 / h=가계수지 / a=자산변동) ===== */
+const LG_BAL_KEY = "memo-cal-lg-bal";
+let lgBalMode = "all";
+try {
+    const b0 = localStorage.getItem(LG_BAL_KEY);
+    if (b0 === "h" || b0 === "a")
+        lgBalMode = b0;
+}
+catch (_) { }
+const lgBalOf = s => lgBalMode === "h" ? s.h : lgBalMode === "a" ? s.a : s.h + s.a;
+const lgBalRow = r => lgBalOf({ h: lgH(r), a: r.a || 0 });
+const lgBalTag = () => lgBalMode === "h" ? "[가계수지]" : lgBalMode === "a" ? "[자산변동]" : "";
 const lgSum = list => list.reduce((a, r) => (a.h += lgH(r), a.a += r.a || 0, a), { h: 0, a: 0 });
 // key(YYYY-MM-DD) 전날까지의 잔액 = key 날짜의 전일이월
 function lgCarry(key) {
     let bal = 0;
     ledger.forEach((list, k) => { if (k \u003c key) {
         const s = lgSum(list);
-        bal += s.h + s.a;
+        bal += lgBalOf(s);
     } });
     return bal;
 }
@@ -4939,7 +4951,7 @@ function lgRender() {
             }
             const k = dkey(y, m, d), wd = new Date(y, m, d).getDay(), hn = holidayName(y, m, d), lu = lgLunarOf(y, m, d), list = ledger.get(k) || [];
             const sum = lgSum(list), prev = carry, mm = lgGetMemo(k);
-            carry += sum.h + sum.a;
+            carry += lgBalOf(sum);
             c.dataset.k = k;
             c.className = "lg-cell" + (wd === 0 || hn ? " sun" : wd === 6 ? " sat" : "") + (k === today ? " today" : "");
             head.tabIndex = 0;
@@ -5215,7 +5227,7 @@ function lgTotals() {
         const r = lgRowData(row);
         h += lgH(r);
         a += r.a || 0;
-        bal += lgH(r) + (r.a || 0);
+        bal += lgBalRow(r);
         row.querySelector(".b").textContent = lgWon(bal);
     });
     lgQ("[data-prevbal]").textContent = lgWon(prev);
@@ -5858,6 +5870,63 @@ lgLayRow.className = "vp-row";
 });
 lgLayBox.append(lgLayName, lgLayRow);
 viewPick.insertBefore(lgLayBox, viewPick.lastChild);
+
+/* --- 화면 구성 창의 [잔액 기준]: [가계수지+자산변동] / [가계수지] / [자산변동] --- */
+const lgBalBox = document.createElement("div"), lgBalBtns = document.createElement("div"), lgBalName = document.createElement("b"), lgBalNote = document.createElement("small");
+lgBalBox.className = "vp-lay";
+lgBalName.textContent = "잔액 기준";
+lgBalBtns.className = "vp-row";
+[["all", "가계수지+자산변동"], ["h", "가계수지"], ["a", "자산변동"]].forEach(([v, name]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.lgbal = v;
+    b.textContent = name;
+    b.addEventListener("click", () => lgSetBal(v, true));
+    lgBalBtns.appendChild(b);
+});
+lgBalNote.textContent = "전일·차일·전주·차주 잔액과 잔액 그래프에 한꺼번에 적용돼요. (기본: 가계수지+자산변동)";
+lgBalNote.style.cssText = "display:block;margin-top:4px;font-size:11.5px;color:var(--mute);line-height:1.4;";
+lgBalBox.append(lgBalName, lgBalBtns, lgBalNote);
+viewPick.insertBefore(lgBalBox, viewPick.lastChild);
+function lgBalUi() {
+    lgBalBtns.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lgbal === lgBalMode)));
+}
+function lgSetBal(v, keep) {
+    lgBalMode = v === "h" || v === "a" ? v : "all";
+    if (keep)
+        try {
+            localStorage.setItem(LG_BAL_KEY, lgBalMode);
+        }
+        catch (_) { }
+    lgBalUi();
+    try {
+        lgRender(); // 일 단위(연간)
+    }
+    catch (_) { }
+    try {
+        cmDayRender(); // 일 단위(월간)
+    }
+    catch (_) { }
+    try {
+        cmWeekRender(); // 주 단위
+    }
+    catch (_) { }
+    try {
+        if (!lgDlg.hidden)
+            lgTotals(); // 열려 있는 가계부 입력창
+    }
+    catch (_) { }
+    try {
+        blgRefresh(); // 열려 있는 잔액 그래프
+    }
+    catch (_) { }
+}
+const lgBalViewUi = wkViewUi;
+wkViewUi = function () {
+    lgBalViewUi.apply(this, arguments);
+    lgBalUi();
+};
+lgBalUi();
 const lgLayViewUi = wkViewUi;
 wkViewUi = function () {
     lgLayViewUi.apply(this, arguments);
@@ -5981,7 +6050,7 @@ function cmDayRender() {
         if (carry === null)
             carry = lgCarry(k); // 이 화면 첫 날짜까지의 잔액, 그 뒤로는 날짜 순서대로 더해 가요
         const list = ledger.get(k) || [], s = lgSum(list), prev = carry;
-        carry += s.h + s.a;
+        carry += lgBalOf(s);
         const pre = m.children[0], body = m.children[1], bal = m.children[2];
         pre.lastChild.textContent = lgWon(prev);
         body.textContent = "";
@@ -6024,7 +6093,7 @@ function cmWeekRender() {
             });
             days.appendChild(row);
         }
-        const bal = prev + th + tas, hb = m.children[1].lastChild;
+        const bal = prev + lgBalOf({ h: th, a: tas }), hb = m.children[1].lastChild;
         m.children[0].lastChild.textContent = lgWon(prev);
         hb.textContent = th ? lgSigned(th) : "0";
         hb.className = th \u003c 0 ? "lg-out" : "lg-in";
@@ -6284,14 +6353,14 @@ function blgCollect() {
     let bal = start, th = 0, tas = 0, count = 0;
     for (let n = from; n \u003c= to; n++) {
         const t = blgDate(n), list = ledger.get(dkey(t.y, t.m, t.d)) || [], s = lgSum(list);
-        bal += s.h + s.a;
+        bal += lgBalOf(s);
         th += s.h;
         tas += s.a;
         count += list.length;
         days.push({ y: t.y, m: t.m + 1, d: t.d, wd: t.wd, today: n === today, has: list.length > 0, h: s.h, a: s.a, bal });
     }
     const dot = p => p.y + "." + (p.m + 1) + "." + p.d;
-    return { title: "잔액 그래프 " + dot(a) + " ~ " + dot(z), word: ["전일이월", "차일이월"], file: "잔액그래프 " + dkey(a.y, a.m, a.d) + "~" + dkey(z.y, z.m, z.d), start, end: bal, th, tas, count, days };
+    return { title: "잔액 그래프 " + dot(a) + " ~ " + dot(z) + (lgBalTag() ? " " + lgBalTag() : ""), word: ["전일이월", "차일이월"], file: "잔액그래프 " + dkey(a.y, a.m, a.d) + "~" + dkey(z.y, z.m, z.d), start, end: bal, th, tas, count, days };
 }
 const blgDay = p => String(p.y).slice(2) + "." + p.m + "." + p.d + ".(" + CAL_WD[p.wd] + ")";
 // 눈금 간격: 1·2·2.5·5 × 10의 거듭제곱
@@ -6364,7 +6433,7 @@ function blgDraw(cv, data, W, H, scale, at) {
     y = blgFlow(g, data.count ? [["최고 " + lgWon(max.bal) + " · " + blgDay(max), C.mute], ["최저 " + lgWon(min.bal) + " · " + blgDay(min), C.mute]] : [["이 기간에는 입력한 가계수지·자산변동이 없어요", C.mute]], pad, y, W - pad * 2, fs + 6);
     // 가계수지(막대)와 자산변동(꺾은선)·잔액(계단선)은 Y축을 따로 써요
     const hs = blgSwap ? "오른쪽" : "왼쪽", bs = blgSwap ? "왼쪽" : "오른쪽";
-    y = blgFlow(g, [["■ 가계수지(막대·" + hs + " 축)", C.plus], ["● 자산변동(꺾은선·" + bs + " 축)", C.asset], ["━ 잔액(계단선·" + bs + " 축)", C.ink]], pad, y, W - pad * 2, fs + 6);
+    y = blgFlow(g, [["■ 가계수지(막대·" + hs + " 축)", C.plus], ["● 자산변동(꺾은선·" + bs + " 축)", C.asset], ["━ 잔액" + lgBalTag() + "(계단선·" + bs + " 축)", C.ink]], pad, y, W - pad * 2, fs + 6);
     const ax = blgAxes(days.map(p => p.h), [data.start].concat(days.map(p => p.bal), days.map(p => p.a)));
     const ks = [];
     for (let k = -ax.down; k \u003c= ax.up; k++)
