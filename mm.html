@@ -6963,6 +6963,120 @@ function lgAddRow(r) {
     lgRows.appendChild(row);
     return row;
 }
+/* ===== 가계부 입력창: 내역 순서 바꾸기 (▲▼ 버튼 또는 항목 앞의 번호 바꾸기) ===== */
+{
+    const hd = lgQ(".row.hd"), hn = document.createElement("span"), hm = document.createElement("span");
+    hn.className = "hn";
+    hn.textContent = "번호";
+    hm.className = "hm";
+    hm.textContent = "순서";
+    hd.prepend(hn);
+    hd.insertBefore(hm, hd.querySelector(".hx"));
+    const st = document.createElement("style");
+    st.id = "lg-order-css";
+    st.textContent = [
+        "#lgDlg .row { grid-template-columns:34px 96px minmax(0,1fr) 120px 120px 112px 52px 32px; grid-template-areas:'n c t h a b m x'; }",
+        "#lgDlg .lg-no, #lgDlg .hn { grid-area:n; }",
+        "#lgDlg .mv, #lgDlg .hm { grid-area:m; }",
+        "#lgDlg input.lg-no { width:100%; min-width:0; box-sizing:border-box; padding-left:0; padding-right:0; text-align:center; font-weight:700; }",
+        "#lgDlg .mv { display:flex; gap:2px; }",
+        "#lgDlg .mv button { flex:1; min-width:0; padding:2px 0; }",
+        "@media (max-width:640px) { #lgDlg .row { grid-template-columns:34px repeat(4,minmax(0,1fr)) 32px; grid-template-areas:'n c c t t x' 'm h h a a .' 'm b b b b .'; } #lgDlg .mv { flex-direction:column; } }"
+    ].join(" ");
+    document.head.appendChild(st);
+}
+// 행 앞의 번호를 현재 순서대로 다시 매겨요 (번호 칸에 커서가 있으면 적고 있는 값은 그대로 둬요)
+function lgRenum(keepFocused) {
+    Array.from(lgRows.children).forEach((row, i) => {
+        const no = row.querySelector(".lg-no");
+        if (no && !(keepFocused && no === document.activeElement))
+            no.value = String(i + 1);
+    });
+}
+// row 를 to(0부터 센 위치)로 옮기고 저장해요
+function lgMoveRow(row, to) {
+    const kids = Array.from(lgRows.children), at = kids.indexOf(row);
+    if (at === -1 || calDis)
+        return;
+    to = Math.max(0, Math.min(kids.length - 1, to));
+    if (to !== at) {
+        if (to > at)
+            kids[to].after(row);
+        else
+            kids[to].before(row);
+        lgSave();
+    }
+    lgRenum(false);
+}
+function lgCommitNo(no) {
+    const row = no.closest(".row"), n = parseInt(no.value, 10);
+    if (!row)
+        return;
+    if (Number.isFinite(n))
+        lgMoveRow(row, n - 1);
+    lgRenum(false);
+}
+const lgAddRowBase = lgAddRow;
+lgAddRow = function (r) {
+    const row = lgAddRowBase(r), no = document.createElement("input"), mv = document.createElement("span");
+    no.type = "text";
+    no.className = "lg-no";
+    no.inputMode = "numeric";
+    no.autocomplete = "off";
+    no.title = "순서 번호 - 숫자를 바꾸고 Enter 를 누르면 그 순서로 옮겨요";
+    no.setAttribute("aria-label", "순서 번호");
+    no.disabled = calDis;
+    mv.className = "mv";
+    [["-1", "▲", "위로 한 칸"], ["1", "▼", "아래로 한 칸"]].forEach(([d, ch, tip]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.mv = d;
+        b.textContent = ch;
+        b.title = tip;
+        b.setAttribute("aria-label", tip);
+        b.disabled = calDis;
+        mv.appendChild(b);
+    });
+    row.insertBefore(no, row.firstChild);
+    row.insertBefore(mv, row.querySelector("[data-del]"));
+    lgRenum(false);
+    return row;
+};
+const lgTotalsBase = lgTotals;
+lgTotals = function () {
+    const r = lgTotalsBase.apply(this, arguments);
+    lgRenum(true);
+    return r;
+};
+// 번호 칸에서 적는 중에는 저장·계산을 하지 않고, Enter 나 다른 곳을 누르면 그 순서로 옮겨요
+lgRows.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("lg-no"))
+    e.stopImmediatePropagation(); }, true);
+lgRows.addEventListener("focusin", e => { if (e.target.classList && e.target.classList.contains("lg-no"))
+    e.target.select(); });
+lgRows.addEventListener("keydown", e => {
+    if (e.target.classList && e.target.classList.contains("lg-no") && e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        const no = e.target, row = no.closest(".row");
+        lgCommitNo(no);
+        if (row && row.isConnected) {
+            const again = row.querySelector(".lg-no");
+            if (again) {
+                again.focus();
+                again.select();
+            }
+        }
+    }
+});
+lgRows.addEventListener("change", e => { if (e.target.classList && e.target.classList.contains("lg-no"))
+    lgCommitNo(e.target); });
+lgRows.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-mv]");
+    if (!b)
+        return;
+    const row = b.closest(".row");
+    lgMoveRow(row, Array.from(lgRows.children).indexOf(row) + Number(b.dataset.mv));
+    b.focus();
+});
 function lgFill() {
     const p = lgKey.split("-").map(Number), dt = new Date(p[0], p[1] - 1, p[2]), hn = holidayName(p[0], p[1] - 1, p[2]);
     lgQ(".top b").textContent = p[0] + "년 " + p[1] + "월 " + p[2] + "일 (" + CAL_WD[dt.getDay()] + ")" + (hn ? " " + hn : "");
@@ -7004,7 +7118,7 @@ function lgOpen(k) {
     lgQ(".memo").hidden = lgArea === "money";
     lgFill();
     if (window.matchMedia && matchMedia("(pointer:fine)").matches)
-        (lgArea === "memo" ? lgQ("[data-mt]") : lgRows.lastChild.querySelector("input")).focus();
+        (lgArea === "memo" ? lgQ("[data-mt]") : lgRows.lastChild.querySelector("input[data-f]")).focus();
     else
         lgQ("[data-x]").focus();
 }
@@ -7063,11 +7177,11 @@ lgRows.addEventListener("keydown", e => {
         lgShowMoney(e.target, false);
         lgSave();
     }
-    const inputs = Array.from(lgRows.querySelectorAll("input")), at = inputs.indexOf(e.target);
+    const inputs = Array.from(lgRows.querySelectorAll("input[data-f]")), at = inputs.indexOf(e.target);
     if (at \u003c 0)
         return;
     if (at === inputs.length - 1)
-        lgAddRow({}), lgTotals(), lgRows.lastChild.querySelector("input").focus();
+        lgAddRow({}), lgTotals(), lgRows.lastChild.querySelector("input[data-f]").focus();
     else
         inputs[at + 1].focus();
 });
@@ -7082,7 +7196,7 @@ lgDlg.addEventListener("click", e => {
     else if (b.hasAttribute("data-next"))
         lgStepDay(1);
     else if (b.hasAttribute("data-add")) {
-        lgAddRow({}).querySelector("input").focus();
+        lgAddRow({}).querySelector("input[data-f]").focus();
         lgTotals();
     }
     else if (b.dataset.del) {
@@ -7121,7 +7235,7 @@ function lgRefresh() {
     if (JSON.stringify(lgDlgList()) !== JSON.stringify(ledger.get(lgKey) || []) || (t.trim() ? clipTitle(t) : "") !== (mm.t || "") || (b.trim() ? b : "") !== (mm.b || ""))
         lgFill();
     else {
-        lgDlg.querySelectorAll("input,textarea,[data-del],[data-add]").forEach(el => { el.disabled = calDis; });
+        lgDlg.querySelectorAll("input,textarea,[data-del],[data-add],[data-mv]").forEach(el => { el.disabled = calDis; });
         lgTotals();
     }
 }
