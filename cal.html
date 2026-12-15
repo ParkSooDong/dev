@@ -5928,7 +5928,14 @@ calZoom = function (i) {
     document.addEventListener("pointercancel", release, true);
     // 가계부 입력창에서 연 날짜·옮긴 날짜도 커서 칸으로
     const baseOpen = lgOpen;
-    lgOpen = function (k) { baseOpen(k); set(k); };
+    lgOpen = function (k) {
+        if (calView === "year" && lgArea === "all" && k) { // [모든 영역]: 작은 입력창 대신 날짜 칸을 전체 화면으로 열어요 (가계부 + 서식 툴바 메모)
+            zoomOpen(k);
+            return;
+        }
+        baseOpen(k);
+        set(k);
+    };
     const baseStep = lgStepDay;
     lgStepDay = function (n) { baseStep(n); set(lgKey); };
     // 내용·행 높이·영역·화면 크기가 바뀌면 다시 맞춰요
