@@ -4664,6 +4664,11 @@ catch (_) { }
 const lgBalOf = s => lgBalMode === "h" ? s.h : lgBalMode === "a" ? s.a : s.h + s.a;
 const lgBalRow = r => lgBalOf({ h: lgH(r), a: r.a || 0 });
 const lgBalTag = () => lgBalMode === "h" ? "[가계수지]" : lgBalMode === "a" ? "[자산변동]" : "";
+// 잔액 기준이 [가계수지]면 자산변동은, [자산변동]이면 가계수지는 잔액·상세내역 어디에도 보이지 않고 입력도 막아요 (저장된 값은 그대로 둬요)
+const lgOffF = f => (f === "a" && lgBalMode === "h") || (f === "h" && lgBalMode === "a");
+const lgHideRow = r => (lgBalMode === "h" && !lgH(r) && !!r.a) || (lgBalMode === "a" && !r.a && !!lgH(r));
+const lgShown = list => lgBalMode === "all" ? list : list.filter(r => !lgHideRow(r));
+const lgTipLine = r => [r.c, r.t, lgOffF("h") ? "" : lgH(r) ? lgSigned(lgH(r)) : "", lgOffF("a") ? "" : r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ");
 const lgSum = list => list.reduce((a, r) => (a.h += lgH(r), a.a += r.a || 0, a), { h: 0, a: 0 });
 // key(YYYY-MM-DD) 전날까지의 잔액 = key 날짜의 전일이월
 function lgCarry(key) {
@@ -4916,6 +4921,8 @@ function lgLine(r) {
     x.textContent = [r.c ? "[" + r.c + "]" : "", r.t || ""].filter(Boolean).join(" ");
     line.appendChild(x);
     [["h", lgH(r)], ["a", r.a || 0]].forEach(([f, val]) => {
+        if (lgOffF(f))
+            return;
         const bad = r["f" + f] && lgCalc(r["f" + f]) === null, cls = f === "a" ? "lg-as" : val \u003c 0 ? "lg-out" : "lg-in";
         if (!val && !bad)
             return;
@@ -4965,12 +4972,12 @@ function lgRender() {
             head.children[0].textContent = d + " " + CAL_WD[wd] + (hn ? " " + hn : "");
             head.children[1].textContent = lu && (wd === 0 || lu[2] === 1 || hn) ? (lu[0] ? "윤" : "") + lu[1] + "." + lu[2] : "";
             pre.textContent = lgWon(prev);
-            list.forEach(r => body.appendChild(lgLine(r)));
+            lgShown(list).forEach(r => body.appendChild(lgLine(r)));
             bal.children[1].textContent = lgWon(carry);
-            bal.className = "lg-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
+            bal.className = "lg-bal" + (lgShown(list).length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
             lgSetField(memo.children[0], k, mm.t || "");
             lgShowBody(memo, k);
-            c.title = y + "년 " + (m + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일" + (hn ? " · " + hn : "") + "\\n전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, lgH(r) ? lgSigned(lgH(r)) : "", r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry);
+            c.title = y + "년 " + (m + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일" + (hn ? " · " + hn : "") + "\\n전일이월 " + lgWon(prev) + (lgShown(list).length ? "\\n" + lgShown(list).map(lgTipLine).join("\\n") : "") + "\\n차일이월 " + lgWon(carry);
         }
     }
     lgSyncEd();
@@ -5219,6 +5226,12 @@ const lgRowData = row => {
 };
 // 금액 칸: 커서가 있으면 적은 식, 벗어나면 계산한 값
 function lgShowMoney(inp, editing) {
+    if (lgOffF(inp.dataset.f)) { // 잔액 기준 밖의 금액 칸: 값은 보이지 않고 입력도 막혀요
+        inp.value = "";
+        inp.classList.remove("bad", "neg");
+        inp.title = "";
+        return;
+    }
     const raw = inp.dataset.raw || "", n = lgCalc(raw);
     inp.value = editing || n === null ? raw : raw.trim() ? lgWon(n) : "";
     inp.classList.toggle("bad", !editing && n === null);
@@ -5226,17 +5239,35 @@ function lgShowMoney(inp, editing) {
     inp.title = lgIsFormula(raw) && n !== null ? raw + " = " + lgWon(n) : "";
 }
 const lgDlgList = () => Array.from(lgRows.children).map(lgRowData).filter(r => Object.keys(r).length);
+function lgRowMode(row, r) {
+    row.style.display = lgHideRow(r) ? "none" : "";
+    ["h", "a"].forEach(f => {
+        const inp = row.querySelector('[data-f="' + f + '"]');
+        if (!inp)
+            return;
+        const off = lgOffF(f), was = inp.dataset.off === "1";
+        inp.disabled = calDis || off;
+        inp.dataset.off = off ? "1" : "";
+        if (off !== was && document.activeElement !== inp)
+            lgShowMoney(inp, false);
+    });
+}
 function lgTotals() {
     const prev = lgCarry(lgKey);
     let bal = prev, h = 0, a = 0;
     Array.from(lgRows.children).forEach(row => {
         const r = lgRowData(row);
+        lgRowMode(row, r);
         h += lgH(r);
         a += r.a || 0;
         bal += lgBalRow(r);
         row.querySelector(".b").textContent = lgWon(bal);
     });
     lgQ("[data-prevbal]").textContent = lgWon(prev);
+    lgQ("[data-sum]").parentNode.style.display = lgOffF("h") ? "none" : "";
+    lgQ("[data-asset]").parentNode.style.display = lgOffF("a") ? "none" : "";
+    lgQ(".row.hd .hh").style.opacity = lgOffF("h") ? ".35" : "";
+    lgQ(".row.hd .ha").style.opacity = lgOffF("a") ? ".35" : "";
     lgQ("[data-sum]").textContent = h ? lgSigned(h) : "0";
     lgQ("[data-sum]").className = h \u003c 0 ? "lg-out" : "lg-in";
     lgQ("[data-asset]").textContent = a ? lgSigned(a) : "0";
@@ -6195,10 +6226,10 @@ function cmDayRender() {
         const pre = m.children[0], body = m.children[1], bal = m.children[2];
         pre.lastChild.textContent = lgWon(prev);
         body.textContent = "";
-        list.forEach(r => body.appendChild(lgLine(r)));
+        lgShown(list).forEach(r => body.appendChild(lgLine(r)));
         bal.lastChild.textContent = lgWon(carry);
-        bal.className = "cm-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
-        m.title = "전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, lgH(r) ? lgSigned(lgH(r)) : "", r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry) + "\\n(눌러서 가계수지·자산변동 입력)";
+        bal.className = "cm-bal" + (lgShown(list).length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
+        m.title = "전일이월 " + lgWon(prev) + (lgShown(list).length ? "\\n" + lgShown(list).map(lgTipLine).join("\\n") : "") + "\\n차일이월 " + lgWon(carry) + "\\n(눌러서 가계수지·자산변동 입력)";
     }
 }
 function cmWeekRender() {
@@ -6213,7 +6244,7 @@ function cmWeekRender() {
         days.textContent = "";
         for (let d = 0; d \u003c 7; d++) {
             const t = wkAddDays(sun, d), k = wkKeyOf(t), list = ledger.get(k) || [];
-            if (!list.length)
+            if (!lgShown(list).length)
                 continue;
             const s = lgSum(list), row = document.createElement("div"), nm = document.createElement("span");
             th += s.h;
@@ -6225,7 +6256,7 @@ function cmWeekRender() {
             nm.textContent = (t.getMonth() + 1) + "." + t.getDate() + "." + WK_DOW[d];
             row.appendChild(nm);
             [["h", s.h \u003c 0 ? "lg-out" : "lg-in"], ["a", "lg-as"]].forEach(([f, cls]) => {
-                if (!s[f])
+                if (lgOffF(f) || !s[f])
                     return;
                 const b = document.createElement("b");
                 b.className = cls;
@@ -6238,6 +6269,8 @@ function cmWeekRender() {
         m.children[0].lastChild.textContent = lgWon(prev);
         hb.textContent = th ? lgSigned(th) : "0";
         hb.className = th \u003c 0 ? "lg-out" : "lg-in";
+        m.children[1].style.display = lgOffF("h") ? "none" : "";
+        m.children[2].style.display = lgOffF("a") ? "none" : "";
         m.children[2].lastChild.textContent = tas ? lgSigned(tas) : "0";
         m.children[3].lastChild.textContent = lgWon(bal);
         m.children[3].lastChild.classList.toggle("lg-out", bal \u003c 0);
@@ -6501,10 +6534,10 @@ function blgCollect() {
     for (let n = from; n \u003c= to; n++) {
         const t = blgDate(n), list = ledger.get(dkey(t.y, t.m, t.d)) || [], s = lgSum(list);
         bal += lgBalOf(s);
-        th += s.h;
-        tas += s.a;
-        count += list.length;
-        days.push({ y: t.y, m: t.m + 1, d: t.d, wd: t.wd, today: n === today, has: list.length > 0, h: s.h, a: s.a, bal });
+        th += lgOffF("h") ? 0 : s.h;
+        tas += lgOffF("a") ? 0 : s.a;
+        count += lgShown(list).length;
+        days.push({ y: t.y, m: t.m + 1, d: t.d, wd: t.wd, today: n === today, has: lgShown(list).length > 0, h: lgOffF("h") ? 0 : s.h, a: lgOffF("a") ? 0 : s.a, bal });
     }
     const dot = p => p.y + "." + (p.m + 1) + "." + p.d;
     return { title: "잔액 그래프 " + dot(a) + " ~ " + dot(z) + (lgBalTag() ? " " + lgBalTag() : ""), word: ["전일이월", "차일이월"], file: "잔액그래프 " + dkey(a.y, a.m, a.d) + "~" + dkey(z.y, z.m, z.d), start, end: bal, th, tas, count, days };
