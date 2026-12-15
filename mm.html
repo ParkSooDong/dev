@@ -7364,7 +7364,7 @@ ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (
 ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 2행 + 2행)";
 ymSpl.tabIndex = 0;
 ymWrap.appendChild(ymSpl);
-var ymCenterPending = false;
+var ymCenterPending = false; var ymHoldUntil = 0, ymHoldTop = 0;
 var ymViewH = 0, ymSumFrac = null, ymSplitMode, ymAway = false, ymLastTop = 0; // ymSumFrac: 연간+월간 메모 높이 합 ÷ 보이는 높이 (null: 기본 4개 행)
 const YM_SUM_KEY = "memo-cal-ym-sum";
 try {
@@ -7403,6 +7403,8 @@ function ymLayout() {
         lgScroll.scrollTop = 0;
         if (k && lgCells[+k.slice(5, 7) - 1])
             lgScrollTo(+k.slice(5, 7) - 1, +k.slice(8, 10));
+        ymHoldTop = lgScroll.scrollTop;
+        ymHoldUntil = Date.now() + 400; // 올리던 휠·스크롤바 드래그가 이어져도 한동안은 이 자리를 지켜요
     }
 }
 function ymKeep() {
@@ -7557,6 +7559,14 @@ ymSpl2.addEventListener("keydown", e => {
 // [하나]에서 스크롤을 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기로 되돌리고 [나눔]으로 바꿔요
 lgScroll.addEventListener("scroll", () => {
     const t = lgScroll.scrollTop;
+    if (calView === "year" && ymSplitMode && Date.now() < ymHoldUntil) {
+        if (Math.abs(t - ymHoldTop) > 2) {
+            lgScroll.scrollTop = ymHoldTop; // 전환 직후 이어지는 스크롤을 되돌리고, 스크롤이 멈출 때까지 지켜요
+            ymHoldUntil = Date.now() + 300;
+        }
+        ymLastTop = ymHoldTop;
+        return;
+    }
     if (calView !== "year" || ymSplitMode) {
         ymLastTop = t;
         return;
