@@ -7986,7 +7986,8 @@ function blgDraw(cv, data, W, H, scale, at) {
     const labels = ticks.list.map(t => blgShort(t, ticks.step));
     const left = pad + Math.max.apply(null, labels.map(t => g.measureText(t).width)) + 6, right = W - pad - (hasFlow ? Math.max.apply(null, labels2.map(t => g.measureText(t).width)) + 8 : 0), top = y + 16, bottom = H - pad - (data.view === "week" ? 30 : 18);
     const slot = (right - left) / n, px = i => left + slot * i, py = b => bottom - (b - lo) / (hi - lo) * (bottom - top);
-    const py2 = b => bottom - (b - lo2) / (hi2 - lo2) * (bottom - top);
+    const zeroY = lo < 0 && hi > 0 ? py(0) : bottom; // 오른쪽 축의 0 은 왼쪽 축의 0원 선에 맞춰요: 수입·지출 막대는 그 선에서 위로만 올라가요
+    const py2 = b => zeroY - b / hi2 * (zeroY - top);
     const rule = (x1, y1, x2, y2, color, width, dash) => {
         g.beginPath();
         g.setLineDash(dash || []);
