@@ -6704,7 +6704,8 @@ function lgRender() {
         lgShownY = y;
         if (y === now0.getFullYear()) {
             lgScrollTo(now0.getMonth(), now0.getDate());
-            lgScroll.scrollTop = 0; // 연간 메모·월간 메모가 먼저 보이게 (오늘로는 [오늘] 버튼)
+            if (!ymSplitMode)
+                lgScroll.scrollTop = 0; // [하나]: 연간 메모·월간 메모가 먼저 보이게 (오늘로는 [오늘] 버튼) / [나눔]: 오늘 행이 날짜별 메모 공간의 중간쯤
         }
         else {
             lgScroll.scrollTop = 0;
@@ -7363,7 +7364,21 @@ ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (
 ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 2행 + 2행)";
 ymSpl.tabIndex = 0;
 ymWrap.appendChild(ymSpl);
-const ymAvail = () => 4 * ymBase + 2 * ymGap; // 두 메모의 높이 합 (구분선 간격은 따로)
+var ymViewH = 0, ymSumFrac = null, ymSplitMode, ymAway = false, ymLastTop = 0; // ymSumFrac: 연간+월간 메모 높이 합 ÷ 보이는 높이 (null: 기본 4개 행)
+const YM_SUM_KEY = "memo-cal-ym-sum";
+try {
+    const s0 = parseFloat(localStorage.getItem(YM_SUM_KEY));
+    if (s0 > 0 && s0 \u003c 1)
+        ymSumFrac = s0;
+}
+catch (_) { }
+// 연간+월간 메모의 높이 합 (사이 구분선 간격은 따로): 각자 줄어들 수 있는 끝 ~ 보이는 높이에서 표 한 줄 정도를 남긴 곳
+function ymSum() {
+    const mn = ymMin(yearMemo) + ymMin(monthMemo), mx = Math.max(mn, ymViewH - ymGap - 8 - 60);
+    const s = ymSumFrac === null ? 4 * ymBase + 2 * ymGap : Math.round(ymSumFrac * ymViewH);
+    return Math.max(mn, Math.min(mx, s));
+}
+const ymAvail = ymSum;
 // 한쪽 메모가 줄어들 수 있는 끝: 머리줄(+월간 가계부 줄)+제목+내용 한 줄
 const ymMin = sec => {
     let h = 36;
@@ -7375,6 +7390,7 @@ function ymLayout() {
     if (calView !== "year" || !ymBase)
         return;
     const avail = ymAvail(), a = ymMin(yearMemo), b = ymMin(monthMemo);
+    ymModeUpdate(avail);
     let yh = ymFrac === null ? avail / 2 : ymFrac * avail;
     yh = Math.round(Math.max(a, Math.min(avail - b, yh)));
     yearMemo.style.height = yh + "px";
@@ -7386,11 +7402,16 @@ function ymKeep() {
             localStorage.removeItem(YM_FRAC_KEY);
         else
             localStorage.setItem(YM_FRAC_KEY, String(ymFrac));
+        if (ymSumFrac === null)
+            localStorage.removeItem(YM_SUM_KEY);
+        else
+            localStorage.setItem(YM_SUM_KEY, String(ymSumFrac));
     }
     catch (_) { }
 }
 function ymReset() {
     ymFrac = null;
+    ymSumFrac = null;
     ymKeep();
     ymLayout();
 }
@@ -7442,12 +7463,110 @@ ymSpl.addEventListener("keydown", e => {
     ymFrac = yearMemo.offsetHeight / ymAvail();
     ymKeep();
 });
+/* --- 연간·월간 메모 ↔ 날짜별 메모(1~12월 표)의 스크롤 ---
+   - 연간+월간 메모의 높이 합이 보이는 높이의 50% 이상이면 [나눔]: 메모는 위에 두고, 날짜별 메모(표)만 따로 스크롤바로 움직여요
+   - 월간 메모 아래 구분선을 끌어 50% 아래로 줄이면 즉시 [하나]: 연간·월간·날짜별 메모가 하나의 스크롤바로 움직여요
+   - [하나]에서 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기(2행+2행)로 되돌리고 [나눔]으로 바꿔요 */
+const ymSpl2Css = document.createElement("style");
+ymSpl2Css.textContent = [
+    "#ledger .ym-wrap { z-index:4; }",
+    "#ledger.ymsplit .ym-wrap { position:relative; flex:none; border-bottom:1px solid var(--line); }",
+    "#ledger .ym-wrap > .ym-spl2 { position:absolute; left:0; right:0; bottom:-5px; height:11px; z-index:5; cursor:row-resize; touch-action:none; outline:none; }",
+    "#ledger .ym-wrap > .ym-spl2::after { content:''; position:absolute; left:50%; top:50%; width:40px; height:3px; margin:-1px 0 0 -20px; border-radius:2px; background:var(--line); }",
+    "#ledger .ym-wrap > .ym-spl2:hover::after, #ledger .ym-wrap > .ym-spl2.drag::after, #ledger .ym-wrap > .ym-spl2:focus-visible::after { background:var(--mute); }",
+    "@media (pointer:coarse) { #ledger .ym-wrap > .ym-spl2 { bottom:-9px; height:19px; } }"
+].join(" ");
+document.head.appendChild(ymSpl2Css);
+const ymSpl2 = document.createElement("div");
+ymSpl2.className = "ym-spl2";
+ymSpl2.setAttribute("role", "separator");
+ymSpl2.setAttribute("aria-orientation", "horizontal");
+ymSpl2.setAttribute("aria-label", "연간·월간 메모 영역 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 2행+2행)");
+ymSpl2.title = "드래그해서 메모 영역 크기 조절 (더블클릭: 기본 2행 + 2행) · 보이는 높이의 50% 아래로 줄이면 날짜별 메모와 하나의 스크롤바로 움직여요";
+ymSpl2.tabIndex = 0;
+ymWrap.appendChild(ymSpl2);
+function ymModeUpdate(sum) {
+    const split = sum + ymGap + 8 >= ymViewH * 0.5;
+    if (split === ymSplitMode)
+        return;
+    ymSplitMode = split;
+    ymAway = false;
+    lgEl.classList.toggle("ymsplit", split);
+    if (split)
+        lgEl.insertBefore(ymWrap, lgScroll);
+    else
+        lgScroll.insertBefore(ymWrap, lgGrid);
+    lgScroll.scrollTop = 0;
+    ymLastTop = 0;
+}
+let ymDrag2 = null;
+const ymMove2 = e => {
+    if (!ymDrag2 || ymDrag2.id !== e.pointerId)
+        return;
+    ymSumFrac = (ymDrag2.s + e.clientY - ymDrag2.y) / ymViewH;
+    ymLayout();
+    ymSumFrac = ymSum() / ymViewH; // 끝을 넘어 끌어도 되돌릴 때 바로 따라오게
+};
+const ymEnd2 = e => {
+    if (!ymDrag2 || ymDrag2.id !== e.pointerId)
+        return;
+    ymDrag2 = null;
+    ymSpl2.classList.remove("drag");
+    window.removeEventListener("pointermove", ymMove2);
+    window.removeEventListener("pointerup", ymEnd2);
+    window.removeEventListener("pointercancel", ymEnd2);
+    ymKeep();
+};
+ymSpl2.addEventListener("pointerdown", e => {
+    if (e.button)
+        return;
+    e.preventDefault();
+    ymDrag2 = { id: e.pointerId, y: e.clientY, s: ymSum() };
+    ymSpl2.classList.add("drag");
+    // 끄는 도중 [나눔]↔[하나]가 바뀌며 메모 영역이 옮겨져도 계속 끌 수 있게 창 전체에서 받아요
+    window.addEventListener("pointermove", ymMove2);
+    window.addEventListener("pointerup", ymEnd2);
+    window.addEventListener("pointercancel", ymEnd2);
+});
+ymSpl2.addEventListener("dblclick", ymReset);
+ymSpl2.addEventListener("keydown", e => {
+    if (e.key === "Home") {
+        e.preventDefault();
+        ymReset();
+        return;
+    }
+    const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (!d)
+        return;
+    e.preventDefault();
+    ymSumFrac = (ymSum() + d * Math.max(8, ymViewH * 0.05)) / ymViewH;
+    ymLayout();
+    ymSumFrac = ymSum() / ymViewH;
+    ymKeep();
+});
+// [하나]에서 스크롤을 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기로 되돌리고 [나눔]으로 바꿔요
+lgScroll.addEventListener("scroll", () => {
+    const t = lgScroll.scrollTop;
+    if (calView !== "year" || ymSplitMode) {
+        ymLastTop = t;
+        return;
+    }
+    const w = ymWrap.offsetHeight, vis = Math.max(0, w - t);
+    if (vis \u003c w * 0.5)
+        ymAway = true;
+    else if (ymAway && t \u003c ymLastTop) {
+        ymAway = false;
+        ymReset();
+    }
+    ymLastTop = t;
+}, { passive: true });
 function ymSize() {
-    if (calView !== "year" || !lgScroll.clientHeight)
+    if (calView !== "year" || !lgEl.clientHeight)
         return;
     const cs = getComputedStyle(calGrid), gap = parseFloat(cs.rowGap) || 4, pad = parseFloat(cs.paddingBottom) || 0;
     const min = window.matchMedia("(max-width:720px) and (orientation:portrait)").matches ? 76 : 90;
-    const base = Math.max(min, Math.floor((lgScroll.clientHeight - pad - 5 * gap) / 6)); // 일(월간) 7x6 달력 한 행의 높이
+    ymViewH = lgEl.clientHeight;
+    const base = Math.max(min, Math.floor((ymViewH - pad - 5 * gap) / 6)); // 일(월간) 7x6 달력 한 행의 높이
     ymWrap.style.setProperty("--ym-h", (2 * base + gap) + "px"); // 두 행만큼씩
     ymWrap.style.setProperty("--ym-gap", gap + "px");
     ymBase = base;
@@ -7499,8 +7618,11 @@ function ymFocusDate(e) {
 }
 lgGrid.addEventListener("focusin", ymFocusDate);
 lgGrid.addEventListener("click", ymFocusDate);
-if (window.ResizeObserver)
-    new ResizeObserver(() => requestAnimationFrame(ymSize)).observe(lgScroll);
+if (window.ResizeObserver) {
+    const ymRo = new ResizeObserver(() => requestAnimationFrame(ymSize));
+    ymRo.observe(lgScroll);
+    ymRo.observe(lgEl);
+}
 const lgBaseRender = renderCal;
 renderCal = function () {
     const r = lgBaseRender.apply(this, arguments);
