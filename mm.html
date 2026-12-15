@@ -8085,6 +8085,159 @@ function cmWeekExtra() {
         return 0;
     }
 }
+/* ===== 월간 메모의 가계부: [전월이월]·[가계수지]·[자산변동]·[차월이월] (주 단위 주간 메모의 가계부 표시와 같은 방식) =====
+   - 일 단위(월간)·주 단위·일 단위(연간)의 월간 메모(제목 위)에 보여요. 연간 메모에는 없어요
+   - [메모 영역]이면 숨기고, 일(월간)·주 단위의 [가계부 영역]이나 확대한 월간 메모에서는 날짜별 내역도 보여요
+   - 일 단위(연간)에서는 표 위쪽의 1월~12월 제목을 눌러도 그 달의 월간 메모로 바뀌어요 */
+const mlgCss = document.createElement("style");
+mlgCss.id = "mlg-css";
+mlgCss.textContent = [
+    "#monthMemo .mm-money { flex:none; display:flex; flex-wrap:wrap; align-items:baseline; gap:1px 12px; max-height:55%; overflow:auto; padding:3px 7px; border-bottom:1px dashed var(--line); font-size:12px; line-height:1.4; }",
+    "#monthMemo .mm-money > span { white-space:nowrap; }",
+    "#monthMemo .mm-money .cm-l { margin-right:4px; color:var(--mute); font-weight:400; }",
+    "#monthMemo .mm-money b { font-weight:600; }",
+    "#monthMemo .mm-money .cm-bal b { font-weight:700; }",
+    "#monthMemo .mm-money .cm-days { flex:0 0 100%; display:none; }",
+    "#monthMemo .mm-money .cm-d { display:flex; flex-wrap:wrap; gap:0 8px; padding:1px 2px; border-radius:4px; cursor:pointer; }",
+    "@media (hover:hover) and (pointer:fine) { #monthMemo .mm-money .cm-d:hover { background:rgba(128,128,128,.14); } }",
+    "#monthMemo .mm-money .cm-d .cm-dn { min-width:4.4em; color:var(--mute); }",
+    "#monthMemo.zoom .mm-money { max-height:50%; padding:8px 12px; font-size:14px; }",
+    "#monthMemo.zoom .mm-money .cm-days, #calgrid[data-cmarea=money] #monthMemo .mm-money .cm-days { display:block; }",
+    "#ledger #monthMemo .mm-money .cm-days { display:none; }",
+    "#calgrid[data-cmarea=memo] #monthMemo .mm-money, #ledger[data-area=memo] #monthMemo .mm-money { display:none; }",
+    "#calgrid[data-cmarea=money] #monthMemo .mm-title, #calgrid[data-cmarea=money] #monthMemo .mm-body { display:none; }",
+    "#calgrid[data-cmarea=money] #monthMemo .mm-money { flex:1 1 auto; max-height:none; align-content:flex-start; border-bottom:0; }",
+    "@media (max-width:720px) { #monthMemo .mm-money { gap:0 5px; padding:1px 3px; font-size:9px; line-height:1.25; letter-spacing:-.04em; } #monthMemo .mm-money .cm-l { margin-right:2px; } #monthMemo.zoom .mm-money { gap:1px 10px; padding:6px 10px; font-size:13px; line-height:1.4; letter-spacing:0; } #monthMemo.zoom .mm-money .cm-l { margin-right:4px; } }",
+    // 일(연간): 1월~12월 제목은 눌러서 월간 메모를 바꾸는 단추예요
+    "#ledger .lg-mh { cursor:pointer; user-select:none; }",
+    "#ledger .lg-mh.cur { box-shadow:inset 0 -3px 0 var(--ink); }",
+    "#ledger .lg-mh:focus-visible { outline:2px solid var(--ink); outline-offset:-2px; }",
+    "@media (hover:hover) and (pointer:fine) { #ledger .lg-mh:hover { filter:brightness(.94); } }"
+].join(" ");
+document.head.appendChild(mlgCss);
+const mlgBox = document.createElement("div");
+mlgBox.className = "mm-money";
+mlgBox.setAttribute("aria-label", "월간 가계부 (전월이월·가계수지·자산변동·차월이월)");
+const mlgPart = (cls, label, bcls) => {
+    const s = document.createElement("span"), l = document.createElement("span"), b = document.createElement("b");
+    s.className = cls;
+    l.className = "cm-l";
+    l.textContent = label;
+    if (bcls)
+        b.className = bcls;
+    s.appendChild(l);
+    s.appendChild(b);
+    mlgBox.appendChild(s);
+    return b;
+};
+const mlgPre = mlgPart("cm-pre", "전월이월"), mlgH = mlgPart("cm-h", "가계수지"), mlgA = mlgPart("cm-as", "자산변동", "lg-as"), mlgBal = mlgPart("cm-bal", "차월이월");
+const mlgDays = document.createElement("div");
+mlgDays.className = "cm-days";
+mlgBox.appendChild(mlgDays);
+monthMemo.insertBefore(mlgBox, monthMemoTitle);
+const mlgMh = Array.from(lgGrid.querySelectorAll(".lg-mh"));
+mlgMh.forEach((h, i) => {
+    h.tabIndex = 0;
+    h.setAttribute("role", "button");
+    h.setAttribute("aria-pressed", "false");
+    h.title = (i + 1) + "월 월간 메모 보기";
+});
+function mlgRender() {
+    const y = calY, mo = calM, pfx = y + "-" + p2(mo + 1) + "-", n = new Date(y, mo + 1, 0).getDate(), prev = lgCarry(pfx + "01");
+    let th = 0, tas = 0;
+    mlgDays.textContent = "";
+    for (let d = 1; d \u003c= n; d++) {
+        const key = pfx + p2(d), list = ledger.get(key) || [];
+        if (!list.length)
+            continue;
+        const s = lgSum(list);
+        th += s.h;
+        tas += s.a;
+        if (!lgShown(list).length)
+            continue;
+        const row = document.createElement("div"), nm = document.createElement("span");
+        row.className = "cm-d";
+        row.dataset.k = key;
+        row.title = "눌러서 이 날짜의 가계수지·자산변동 입력";
+        nm.className = "cm-dn";
+        nm.textContent = (mo + 1) + "." + d + "." + WK_DOW[new Date(y, mo, d).getDay()];
+        row.appendChild(nm);
+        [["h", s.h \u003c 0 ? "lg-out" : "lg-in"], ["a", "lg-as"]].forEach(([f, cls]) => {
+            if (lgOffF(f) || !s[f])
+                return;
+            const b = document.createElement("b");
+            b.className = cls;
+            b.textContent = lgSigned(s[f]);
+            row.appendChild(b);
+        });
+        mlgDays.appendChild(row);
+    }
+    const bal = prev + lgBalOf({ h: th, a: tas });
+    mlgPre.textContent = lgWon(prev);
+    mlgH.textContent = th ? lgSigned(th) : "0";
+    mlgH.className = th \u003c 0 ? "lg-out" : "lg-in";
+    mlgH.parentNode.style.display = lgOffF("h") ? "none" : "";
+    mlgA.textContent = tas ? lgSigned(tas) : "0";
+    mlgA.parentNode.style.display = lgOffF("a") ? "none" : "";
+    mlgBal.textContent = lgWon(bal);
+    mlgBal.classList.toggle("lg-out", bal \u003c 0);
+    mlgMh.forEach((h, i) => {
+        h.classList.toggle("cur", i === mo);
+        h.setAttribute("aria-pressed", String(i === mo));
+    });
+}
+// 화면을 다시 그리거나 내역·잔액 기준·영역·달이 바뀔 때마다 이어서 채워요
+const mlgBaseDay = cmDayRender;
+cmDayRender = function () {
+    const r = mlgBaseDay.apply(this, arguments);
+    try {
+        mlgRender();
+    }
+    catch (_) { }
+    return r;
+};
+const mlgBaseWeek = cmWeekRender;
+cmWeekRender = function () {
+    const r = mlgBaseWeek.apply(this, arguments);
+    try {
+        mlgRender();
+    }
+    catch (_) { }
+    return r;
+};
+const mlgBaseMonth = renderMonthMemo;
+renderMonthMemo = function () {
+    const r = mlgBaseMonth.apply(this, arguments);
+    try {
+        mlgRender();
+    }
+    catch (_) { }
+    return r;
+};
+// 일(연간): 1월~12월 제목을 누르면 그 달의 월간 메모로 바뀌어요
+function mlgGoMonth(i) {
+    if (calView !== "year" || i \u003c 0 || i === calM)
+        return;
+    syncStore();
+    calM = i;
+    renderMonthMemo();
+}
+lgGrid.addEventListener("click", e => {
+    const h = e.target.closest && e.target.closest(".lg-mh");
+    if (h)
+        mlgGoMonth(mlgMh.indexOf(h));
+});
+lgGrid.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("lg-mh")) {
+        e.preventDefault();
+        mlgGoMonth(mlgMh.indexOf(e.target));
+    }
+});
+try {
+    mlgRender();
+}
+catch (_) { }
+
 // 가계부 입력창 열기: 연간 화면과 같은 창을 쓰되 가계부 부분만 보여요 (제목·본문은 칸에서 바로 고쳐요)
 function cmOpen(k) {
     if (!k)
@@ -9748,6 +9901,16 @@ const calLocal = (query, scope) => {
         const b = v.body || "";
         add({ kind: "mbody", mk, label: lab + " · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
     };
+    const addYear = yk => { // 연간 메모([일 단위(연간)] 맨 위의 그 해 메모): 제목·본문
+        if (!wantMemo)
+            return;
+        const v = yearStore.get(yk);
+        if (!v || !(v.title || v.body)) return;
+        const lab = "달력 · " + yk + "년 연간 메모";
+        add({ kind: "ytitle", yk, label: lab + " · 제목" }, textHits(v.title || "", query));
+        const b = v.body || "";
+        add({ kind: "ybody", yk, label: lab + " · 본문" }, calHits(b.startsWith(RICH_PREFIX) ? b.slice(RICH_PREFIX.length) : escH2(b), query));
+    };
     const allKeys = [...new Set([...store.keys(), ...titles.keys(), ...ledger.keys()])].filter(k => hasK(k) || (ledger.get(k) || []).length).sort();
     if (scope === "day") {
         const k = curDateKey();
@@ -9769,10 +9932,12 @@ const calLocal = (query, scope) => {
     }
     else if (scope === "year") {
         allKeys.filter(k => k.slice(0, 4) === String(calY)).forEach(addDate);
+        addYear(String(calY));
     }
     else {
         allKeys.forEach(addDate);
         [...monthStore.keys()].sort().forEach(addMonth);
+        [...yearStore.keys()].sort().forEach(addYear);
         wkListKeys().forEach(addWeek);
         if (wantMemo) {
             const b = alwaysMemo.body || "";
@@ -9784,6 +9949,15 @@ const calLocal = (query, scope) => {
 };
 const calOpenLocal = (r, query) => {
     syncStore();
+    if (r.yk) { // 연간 메모: [일 단위(연간)] 화면으로 가서 그 해의 연간 메모 제목·본문에 커서를 둬요
+        if (calView !== "year")
+            setCalView("year");
+        const y = +r.yk;
+        if (calY !== y) { calY = y; renderCal(); }
+        if (r.kind === "ytitle") { try { yearMemoTitle.focus(); yearMemoTitle.setSelectionRange(r.at, r.at + query.length); } catch (e) { } }
+        else { ta = yearMemoBody; try { yearMemoBody.focus({ preventScroll: true }); } catch (e) { } yearMemoBody.scrollIntoView({ block: "center" }); if (window.NEWMM_FIND_API) window.NEWMM_FIND_API.showNth(query, r.n); }
+        return;
+    }
     if (r.wk) {
         if (calView !== "week") setCalView("week");
         if (wkZoomI >= 0) setWkZoom(-1, true);
