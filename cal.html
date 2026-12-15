@@ -3081,7 +3081,7 @@ viewPick.setAttribute("aria-label", "화면 구성");
 viewPick.innerHTML = '\u003cb>화면 구성\u003c/b>' +
     '\u003clabel class="vp-opt" data-v="day">\u003cinput type="radio" name="calViewRadio" value="day">\u003cspan>일 단위(월간)\u003csmall>한 달을 7x6 달력으로 봐요. ◀ ▶ 는 한 달씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
     '\u003clabel class="vp-opt" data-v="week">\u003cinput type="radio" name="calViewRadio" value="week">\u003cspan>주 단위\u003csmall>1~3행: 직전·현재·직후 주간 메모, 4행: 선택한 주의 7일, 5행: [메모]·월간 메모, 6행: DB(DB 칸이 없으면 5행으로 줄어요). ◀ ▶ 는 한 주씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
-    '\u003clabel class="vp-opt" data-v="year">\u003cinput type="radio" name="calViewRadio" value="year">\u003cspan>일 단위(연간)\u003csmall>1년을 12개월 표로 보는 가계부예요(행은 아래 [연간 표 배치]에서 골라요). 날짜 칸을 누르면 분류·내용·수입·지출을 적고, 잔액은 다음 날로 이월돼요. ◀ ▶ 는 한 해씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
+    '\u003clabel class="vp-opt" data-v="year">\u003cinput type="radio" name="calViewRadio" value="year">\u003cspan>일 단위(연간)\u003csmall>1년을 12개월 표로 보는 가계부예요(행은 아래 [연간 표 배치]에서 골라요). 날짜 칸을 누르면 분류·내용·수입·지출·자산변동(투자손익)을 적고, 잔액은 다음 날로 이월돼요. ◀ ▶ 는 한 해씩 이동해요.\u003c/small>\u003c/span>\u003c/label>' +
     '\u003cdiv class="vp-lay" hidden>\u003cb>주간 메모 배치\u003c/b>\u003cdiv class="vp-row">\u003cbutton type="button" data-lay="v">세로(위→아래)\u003c/button>\u003cbutton type="button" data-lay="h">가로(왼쪽→오른쪽)\u003c/button>\u003cbutton type="button" data-lay="reset">기본 비율\u003c/button>\u003c/div>\u003c/div>' +
     '\u003cdiv class="vp-row" style="justify-content:flex-end">\u003cbutton type="button" data-close>닫기\u003c/button>\u003c/div>';
 document.body.append(viewPick);
@@ -3233,7 +3233,7 @@ let ta = EDS[0]; // 툴바가 적용되는 메모 칸
 const now0 = new Date(), p2 = n => String(n).padStart(2, "0");
 const store = new Map(), titles = new Map(), monthStore = new Map();
 let alwaysMemo = { title: "", body: "" }, legacy = [], calDis = false; // 날짜별 메모·제목, 월별 메모
-const ledger = new Map(); // 가계부: 날짜 → [{c 분류, t 내용, i 수입, o 지출, fi·fo 수식}]
+const ledger = new Map(); // 가계부: 날짜 → [{c 분류, t 내용, i 수입, o 지출, a 자산변동(±), fi·fo·fa 수식}]
 const lgMemo = new Map(); // 일간 메모(연간): 날짜 → {t 제목, b 본문}
 let calY = now0.getFullYear(), calM = now0.getMonth();
 const dkey = (y, m, d) => y + "-" + p2(m + 1) + "-" + p2(d);
@@ -4288,7 +4288,7 @@ const memoAll = {
     },
     get disabled() { return calDis; },
     set disabled(b) { calDis = !!b; wkSetDisabled(); if (typeof lgRefresh === "function") setTimeout(lgRefresh, 0); EDS.forEach((e, i) => { e.disabled = calDis || !e.dataset.date; CAL_TT[i].disabled = e.disabled; }); monthMemoTitle.disabled = calDis; monthMemoBody.disabled = calDis; alwaysMemoTitle.disabled = calDis; alwaysMemoBody.disabled = calDis; deleteDailyMemo.setAttribute("aria-disabled", String(calDis)); deleteMonthlyMemo.setAttribute("aria-disabled", String(calDis)); },
-    get textContent() { return weekText() + Array.from(ledger.values()).map(l => l.map(r => (r.c || "") + (r.t || "") + (r.i || "") + (r.o || "")).join("")).join("") + Array.from(lgMemo.values()).map(m => (m.t || "") + (m.b || "")).join("") + EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
+    get textContent() { return weekText() + Array.from(ledger.values()).map(l => l.map(r => (r.c || "") + (r.t || "") + (r.i || "") + (r.o || "") + (r.a || "")).join("")).join("") + Array.from(lgMemo.values()).map(m => (m.t || "") + (m.b || "")).join("") + EDS.map(e => e.textContent).join("") + Array.from(titles.values()).join("") + Array.from(monthStore.values()).map(x => (x.title || "") + (x.body || "")).join("") + (alwaysMemo.title || "") + (alwaysMemo.body || "") + legacy.join("") + Array.from(store.entries()).filter(([k]) => !EDS.some(e => e.dataset.date === k)).map(x => x[1]).join(""); }
 };
 // 연간 화면의 본문 편집 칸: 하나를 고른 날짜 칸으로 옮겨 쓰고, 월간 칸처럼 서식 툴바·표·그림을 써요
 const lgEd = document.createElement("div");
@@ -4567,13 +4567,15 @@ renderCal();
 })();
 /* 달력 여유 칸의 DB 메모장 편집 슬롯 기능은 제거했습니다. */
 /* ===== 일 단위(연간): 1년 12개월 × 31일 가계부 =====
-   - 날짜마다 분류·내용·수입·지출을 건수 제한 없이 적어요. 잔액은 저장하지 않고 항상 계산해요
+   - 날짜마다 분류·내용·수입·지출·자산변동(투자손익, 양수·음수 모두)을 건수 제한 없이 적어요. 잔액은 저장하지 않고 항상 계산해요
      (전날까지의 차일이월 = 오늘의 전일이월, 해가 바뀌어도 이어져요)
-   - 내역은 ledger(YYYY-MM-DD → [{c,t,i,o,fi,fo}])에 두고, 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 (fi·fo 는 수입·지출에 적은 수식)
+   - 내역은 ledger(YYYY-MM-DD → [{c,t,i,o,a,fi,fo,fa}])에 두고, 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 (fi·fo 는 수입·지출에 적은 수식)
    - 날짜 칸의 제목·본문은 월간 화면의 일간 메모와 같은 것이에요 (예전 연간 메모 lgMemo 는 불러올 때 합쳐요)
    - 보이는 영역: 가계부(기본) / 메모 / 모든 영역 */
 const LG_H_KEY = "memo-cal-lg-h", LG_AREA_KEY = "memo-cal-lg-area", LG_H_MIN = 44, LG_H_DEF = 58, LG_H_MAX = 408, LG_H_TALL = 58;
 const lgWon = n => n.toLocaleString("ko-KR");
+// 자산변동(투자손익)은 양수·음수 모두 가능: 부호를 그대로 보여요
+const lgSigned = n => (n \u003c 0 ? "-" : "+") + lgWon(Math.abs(n));
 // 수입·지출 칸의 사칙연산: 숫자 + - * / ( ) 만 허용 (자릿수 쉼표와 빈칸은 무시). 원 단위로 반올림, 잘못된 식은 null
 function lgCalc(src) {
     const s = String(src).replace(/[\\s,]/g, "");
@@ -4624,21 +4626,21 @@ function lgCalc(src) {
 }
 // 숫자 하나가 아니라 식으로 적었는지 (식이면 그대로 기억했다가 다시 고칠 때 보여줘요)
 const lgIsFormula = raw => !/^-?[0-9,\\s]*$/.test(raw);
-const lgSum = list => list.reduce((a, r) => (a.i += r.i || 0, a.o += r.o || 0, a), { i: 0, o: 0 });
+const lgSum = list => list.reduce((a, r) => (a.i += r.i || 0, a.o += r.o || 0, a.a += r.a || 0, a), { i: 0, o: 0, a: 0 });
 // key(YYYY-MM-DD) 전날까지의 잔액 = key 날짜의 전일이월
 function lgCarry(key) {
     let bal = 0;
     ledger.forEach((list, k) => { if (k \u003c key) {
         const s = lgSum(list);
-        bal += s.i - s.o;
+        bal += s.i - s.o + s.a;
     } });
     return bal;
 }
 const lgStyle = document.createElement("style");
 lgStyle.id = "lg-css";
 lgStyle.textContent = [
-    ":root { --lg-red:#d6232b; --lg-blue:#1c55d9; --lg-head:#f3f3f3; --lg-month:#dcedfc; }",
-    "@media (prefers-color-scheme: dark) { :root { --lg-red:#ff7b7b; --lg-blue:#7aa7ff; --lg-head:rgba(255,255,255,.07); --lg-month:#213449; } }",
+    ":root { --lg-red:#d6232b; --lg-blue:#1c55d9; --lg-asset:#7b3fe4; --lg-head:#f3f3f3; --lg-month:#dcedfc; }",
+    "@media (prefers-color-scheme: dark) { :root { --lg-red:#ff7b7b; --lg-blue:#7aa7ff; --lg-asset:#c3a3ff; --lg-head:rgba(255,255,255,.07); --lg-month:#213449; } }",
     "#ledger { display:none; flex-direction:column; flex:1; width:100%; height:100%; min-width:0; min-height:0; background:var(--card); color:var(--ink); }",
     "body.yrview #ledger { display:flex; }",
     "body.yrview #calgrid, body.yrview #calMemo, body.yrview #calPrevY, body.yrview #calNextY, body.yrview #calLeg { display:none !important; }",
@@ -4677,6 +4679,7 @@ lgStyle.textContent = [
     "#ledger .lg-r b, #lgDlg .in { font-weight:600; }",
     ".lg-in { color:var(--lg-blue); }",
     ".lg-out { color:var(--lg-red); }",
+    ".lg-as { color:var(--lg-asset); }",
     "#ledger .lg-bal { font-weight:700; }",
     "#ledger .lg-bal.same { font-weight:400; color:var(--mute); }",
     "#ledger .lg-none .lg-money { display:none; }",
@@ -4706,24 +4709,26 @@ lgStyle.textContent = [
     "#ledger[data-area=all] .lg-grid.tall .lg-memo { min-height:29px; border-top:1px dashed var(--line); }",
     "#lgDlg { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:8px; background:rgba(0,0,0,.4); }",
     "#lgDlg[hidden] { display:none; }",
-    "#lgDlg .box { display:flex; flex-direction:column; width:min(760px,100%); max-height:100%; box-sizing:border-box; overflow:auto; padding:12px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
+    "#lgDlg .box { display:flex; flex-direction:column; width:min(860px,100%); max-height:100%; box-sizing:border-box; overflow:auto; padding:12px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
     "#lgDlg button, #lgDlg input { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:5px 7px; min-width:0; box-sizing:border-box; }",
     "#lgDlg button { cursor:pointer; }",
     "#lgDlg .top { display:flex; align-items:center; gap:6px; }",
     "#lgDlg .top b { font-size:15px; }",
     "#lgDlg .top [data-x] { margin-left:auto; }",
     "#lgDlg .carry { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:4px 16px; padding:7px 4px; font-weight:700; }",
-    "#lgDlg .row { display:grid; grid-template-columns:96px minmax(0,1fr) 104px 104px 112px 32px; grid-template-areas:'c t i o b x'; gap:4px; margin-bottom:4px; align-items:center; }",
+    "#lgDlg .row { display:grid; grid-template-columns:96px minmax(0,1fr) 104px 104px 104px 112px 32px; grid-template-areas:'c t i o a b x'; gap:4px; margin-bottom:4px; align-items:center; }",
     "#lgDlg .row.hd { font-weight:700; text-align:center; color:var(--mute); }",
     "#lgDlg [data-f=c], #lgDlg .hc { grid-area:c; }",
     "#lgDlg [data-f=t], #lgDlg .ht { grid-area:t; }",
     "#lgDlg [data-f=i], #lgDlg .hi { grid-area:i; }",
     "#lgDlg [data-f=o], #lgDlg .ho { grid-area:o; }",
+    "#lgDlg [data-f=a], #lgDlg .ha { grid-area:a; }",
     "#lgDlg .b, #lgDlg .hb { grid-area:b; }",
     "#lgDlg .b { text-align:right; white-space:nowrap; overflow:hidden; }",
     "#lgDlg [data-del], #lgDlg .hx { grid-area:x; }",
     "#lgDlg input[data-f=i] { text-align:right; color:var(--lg-blue); }",
     "#lgDlg input[data-f=o] { text-align:right; color:var(--lg-red); }",
+    "#lgDlg input[data-f=a] { text-align:right; color:var(--lg-asset); }",
     "#lgDlg .money { display:flex; flex-direction:column; flex:0 1 auto; min-height:220px; }",
     "#lgDlg .rows { flex:1; min-height:60px; overflow:auto; border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:6px 0 2px; }",
     "#lgDlg .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding-top:8px; font-weight:700; }",
@@ -4735,7 +4740,7 @@ lgStyle.textContent = [
     "#lgDlg .memo input { font-weight:700; color:var(--mfg); }",
     "#lgDlg textarea { font:inherit; min-height:120px; resize:vertical; box-sizing:border-box; padding:6px 7px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--mfg); }",
     "#lgDlg .money[hidden], #lgDlg .memo[hidden] { display:none; }",
-    "@media (max-width:640px) { #lgDlg .row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 32px; grid-template-areas:'c t t x' 'i o b b'; padding-bottom:6px; border-bottom:1px dashed var(--line); } #lgDlg .row.hd { display:none; } }"
+    "@media (max-width:640px) { #lgDlg .row { grid-template-columns:repeat(4,minmax(0,1fr)) 32px; grid-template-areas:'c c t t x' 'i o a b b'; padding-bottom:6px; border-bottom:1px dashed var(--line); } #lgDlg .row.hd { display:none; } }"
 ].join("\\n");
 document.head.appendChild(lgStyle);
 
@@ -4868,13 +4873,13 @@ function lgLine(r) {
     x.className = "x";
     x.textContent = [r.c ? "[" + r.c + "]" : "", r.t || ""].filter(Boolean).join(" ");
     line.appendChild(x);
-    [["i", "lg-in", "+"], ["o", "lg-out", "-"]].forEach(([f, cls, sign]) => {
+    [["i", "lg-in", "+"], ["o", "lg-out", "-"], ["a", "lg-as", "±"]].forEach(([f, cls, sign]) => {
         const bad = r["f" + f] && lgCalc(r["f" + f]) === null;
         if (!r[f] && !bad)
             return;
         const b = document.createElement("b");
         b.className = cls;
-        b.textContent = bad ? "수식 오류" : (r[f] \u003c 0 ? (sign === "+" ? "-" : "+") : sign) + lgWon(Math.abs(r[f]));
+        b.textContent = bad ? "수식 오류" : sign === "±" ? lgSigned(r[f]) : (r[f] \u003c 0 ? (sign === "+" ? "-" : "+") : sign) + lgWon(Math.abs(r[f]));
         line.appendChild(b);
     });
     return line;
@@ -4910,7 +4915,7 @@ function lgRender() {
             }
             const k = dkey(y, m, d), wd = new Date(y, m, d).getDay(), hn = holidayName(y, m, d), lu = lgLunarOf(y, m, d), list = ledger.get(k) || [];
             const sum = lgSum(list), prev = carry, mm = lgGetMemo(k);
-            carry += sum.i - sum.o;
+            carry += sum.i - sum.o + sum.a;
             c.dataset.k = k;
             c.className = "lg-cell" + (wd === 0 || hn ? " sun" : wd === 6 ? " sat" : "") + (k === today ? " today" : "");
             head.tabIndex = 0;
@@ -4923,7 +4928,7 @@ function lgRender() {
             bal.className = "lg-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
             lgSetField(memo.children[0], k, mm.t || "");
             lgShowBody(memo, k);
-            c.title = y + "년 " + (m + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일" + (hn ? " · " + hn : "") + "\\n전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry);
+            c.title = y + "년 " + (m + 1) + "월 " + d + "일 " + CAL_WD[wd] + "요일" + (hn ? " · " + hn : "") + "\\n전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : "", r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry);
         }
     }
     lgSyncEd();
@@ -5144,16 +5149,16 @@ const lgDlg = document.createElement("div");
 lgDlg.id = "lgDlg";
 lgDlg.hidden = true;
 lgDlg.innerHTML = '\u003cdiv class="box" role="dialog" aria-modal="true" aria-label="날짜별 가계부·메모">\u003cdiv class="top">\u003cbutton type="button" data-prev aria-label="전날">◀\u003c/button>\u003cb>\u003c/b>\u003cbutton type="button" data-next aria-label="다음날">▶\u003c/button>\u003cbutton type="button" data-x>닫기\u003c/button>\u003c/div>' +
-    '\u003cdiv class="money">\u003cdiv class="carry">전일이월&nbsp;\u003cspan data-prevbal>\u003c/span>\u003c/div>\u003cdiv class="row hd">\u003cspan class="hc">분류\u003c/span>\u003cspan class="ht">내용\u003c/span>\u003cspan class="hi">수입\u003c/span>\u003cspan class="ho">지출\u003c/span>\u003cspan class="hb">잔액\u003c/span>\u003cspan class="hx">\u003c/span>\u003c/div>' +
-    '\u003cdiv class="rows">\u003c/div>\u003cdiv class="foot">\u003cbutton type="button" data-add>+ 내역 추가\u003c/button>\u003cspan>수입 \u003cspan class="lg-in" data-in>\u003c/span>\u003c/span>\u003cspan>지출 \u003cspan class="lg-out" data-out>\u003c/span>\u003c/span>\u003cspan class="next">차일이월 \u003cspan data-bal>\u003c/span>\u003c/span>\u003cspan class="err" role="alert">\u003c/span>\u003c/div>\u003cdatalist id="lgCats">\u003c/datalist>\u003c/div>' +
+    '\u003cdiv class="money">\u003cdiv class="carry">전일이월&nbsp;\u003cspan data-prevbal>\u003c/span>\u003c/div>\u003cdiv class="row hd">\u003cspan class="hc">분류\u003c/span>\u003cspan class="ht">내용\u003c/span>\u003cspan class="hi">수입\u003c/span>\u003cspan class="ho">지출\u003c/span>\u003cspan class="ha">자산변동\u003c/span>\u003cspan class="hb">잔액\u003c/span>\u003cspan class="hx">\u003c/span>\u003c/div>' +
+    '\u003cdiv class="rows">\u003c/div>\u003cdiv class="foot">\u003cbutton type="button" data-add>+ 내역 추가\u003c/button>\u003cspan>수입 \u003cspan class="lg-in" data-in>\u003c/span>\u003c/span>\u003cspan>지출 \u003cspan class="lg-out" data-out>\u003c/span>\u003c/span>\u003cspan>자산변동 \u003cspan class="lg-as" data-asset>\u003c/span>\u003c/span>\u003cspan class="next">차일이월 \u003cspan data-bal>\u003c/span>\u003c/span>\u003cspan class="err" role="alert">\u003c/span>\u003c/div>\u003cdatalist id="lgCats">\u003c/datalist>\u003c/div>' +
     '\u003cdiv class="memo">\u003cinput type="text" data-mt placeholder="제목" aria-label="일간 메모 제목" autocomplete="off">\u003ctextarea data-mb placeholder="본문" aria-label="일간 메모 본문">\u003c/textarea>\u003c/div>\u003c/div>';
 document.body.appendChild(lgDlg);
 const lgQ = s => lgDlg.querySelector(s), lgRows = lgQ(".rows");
 let lgKey = "", lgBack = null;
 const lgRowData = row => {
     const inp = f => row.querySelector('[data-f="' + f + '"]');
-    const r = {}, c = inp("c").value.trim(), t = inp("t").value.trim(), fi = (inp("i").dataset.raw || "").trim(), fo = (inp("o").dataset.raw || "").trim();
-    const i = lgCalc(fi) || 0, o = lgCalc(fo) || 0;
+    const r = {}, c = inp("c").value.trim(), t = inp("t").value.trim(), fi = (inp("i").dataset.raw || "").trim(), fo = (inp("o").dataset.raw || "").trim(), fa = (inp("a").dataset.raw || "").trim();
+    const i = lgCalc(fi) || 0, o = lgCalc(fo) || 0, a = lgCalc(fa) || 0;
     if (c)
         r.c = c;
     if (t)
@@ -5162,10 +5167,14 @@ const lgRowData = row => {
         r.i = i;
     if (o)
         r.o = o;
+    if (a)
+        r.a = a;
     if (lgIsFormula(fi))
         r.fi = fi;
     if (lgIsFormula(fo))
         r.fo = fo;
+    if (lgIsFormula(fa))
+        r.fa = fa;
     return r;
 };
 // 수입·지출 칸: 커서가 있으면 적은 식, 벗어나면 계산한 값
@@ -5178,17 +5187,19 @@ function lgShowMoney(inp, editing) {
 const lgDlgList = () => Array.from(lgRows.children).map(lgRowData).filter(r => Object.keys(r).length);
 function lgTotals() {
     const prev = lgCarry(lgKey);
-    let bal = prev, i = 0, o = 0;
+    let bal = prev, i = 0, o = 0, a = 0;
     Array.from(lgRows.children).forEach(row => {
         const r = lgRowData(row);
         i += r.i || 0;
         o += r.o || 0;
-        bal += (r.i || 0) - (r.o || 0);
+        a += r.a || 0;
+        bal += (r.i || 0) - (r.o || 0) + (r.a || 0);
         row.querySelector(".b").textContent = lgWon(bal);
     });
     lgQ("[data-prevbal]").textContent = lgWon(prev);
     lgQ("[data-in]").textContent = lgWon(i);
     lgQ("[data-out]").textContent = lgWon(o);
+    lgQ("[data-asset]").textContent = a ? lgSigned(a) : "0";
     lgQ("[data-bal]").textContent = lgWon(bal);
     const bad = Array.from(lgRows.querySelectorAll("[data-raw]")).some(el => lgCalc(el.dataset.raw) === null);
     lgQ(".err").textContent = bad ? "계산할 수 없는 수식은 합계에서 빠져요. 숫자와 + - * / ( ) 만 쓸 수 있어요." : "";
@@ -5196,7 +5207,7 @@ function lgTotals() {
 function lgAddRow(r) {
     const row = document.createElement("div");
     row.className = "row";
-    [["c", "분류"], ["t", "내용"], ["i", "수입"], ["o", "지출"]].forEach(([f, name]) => {
+    [["c", "분류"], ["t", "내용"], ["i", "수입"], ["o", "지출"], ["a", "자산변동"]].forEach(([f, name]) => {
         const inp = document.createElement("input");
         inp.type = "text";
         inp.dataset.f = f;
@@ -5205,7 +5216,7 @@ function lgAddRow(r) {
         inp.autocomplete = "off";
         if (f === "c")
             inp.setAttribute("list", "lgCats");
-        if (f === "i" || f === "o") {
+        if (f === "i" || f === "o" || f === "a") {
             inp.dataset.raw = r["f" + f] || (r[f] ? lgWon(r[f]) : "");
             lgShowMoney(inp, false);
         }
@@ -5930,13 +5941,13 @@ CELLS.forEach(c => {
 WKP.forEach(p => {
     const m = document.createElement("div");
     m.className = "wk-money";
-    m.setAttribute("aria-label", "주간 가계부 (전주이월·수입·지출·차주이월)");
-    m.innerHTML = '\u003cspan class="cm-pre">\u003cspan class="cm-l">전주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cspan class="cm-in">\u003cspan class="cm-l">수입\u003c/span>\u003cb class="lg-in">\u003c/b>\u003c/span>\u003cspan class="cm-out">\u003cspan class="cm-l">지출\u003c/span>\u003cb class="lg-out">\u003c/b>\u003c/span>\u003cspan class="cm-bal">\u003cspan class="cm-l">차주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cdiv class="cm-days">\u003c/div>';
+    m.setAttribute("aria-label", "주간 가계부 (전주이월·수입·지출·자산변동·차주이월)");
+    m.innerHTML = '\u003cspan class="cm-pre">\u003cspan class="cm-l">전주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cspan class="cm-in">\u003cspan class="cm-l">수입\u003c/span>\u003cb class="lg-in">\u003c/b>\u003c/span>\u003cspan class="cm-out">\u003cspan class="cm-l">지출\u003c/span>\u003cb class="lg-out">\u003c/b>\u003c/span>\u003cspan class="cm-as">\u003cspan class="cm-l">자산변동\u003c/span>\u003cb class="lg-as">\u003c/b>\u003c/span>\u003cspan class="cm-bal">\u003cspan class="cm-l">차주이월\u003c/span>\u003cb>\u003c/b>\u003c/span>\u003cdiv class="cm-days">\u003c/div>';
     p.sec.insertBefore(m, p.title);
     p.money = m;
 });
 // 수입(+)·지출(-) 표시: 음수면 부호가 거꾸로 (연간 화면과 같은 규칙)
-const cmSigned = (n, isIn) => (isIn ? (n \u003c 0 ? "-" : "+") : (n \u003c 0 ? "+" : "-")) + lgWon(Math.abs(n));
+const cmSigned = (n, isIn) => isIn === null ? lgSigned(n) : (isIn ? (n \u003c 0 ? "-" : "+") : (n \u003c 0 ? "+" : "-")) + lgWon(Math.abs(n));
 function cmDayRender() {
     if (calView === "year")
         return;
@@ -5948,14 +5959,14 @@ function cmDayRender() {
         if (carry === null)
             carry = lgCarry(k); // 이 화면 첫 날짜까지의 잔액, 그 뒤로는 날짜 순서대로 더해 가요
         const list = ledger.get(k) || [], s = lgSum(list), prev = carry;
-        carry += s.i - s.o;
+        carry += s.i - s.o + s.a;
         const pre = m.children[0], body = m.children[1], bal = m.children[2];
         pre.lastChild.textContent = lgWon(prev);
         body.textContent = "";
         list.forEach(r => body.appendChild(lgLine(r)));
         bal.lastChild.textContent = lgWon(carry);
         bal.className = "cm-bal" + (list.length ? "" : " same") + (carry \u003c 0 ? " lg-out" : "");
-        m.title = "전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry) + "\\n(눌러서 수입·지출 입력)";
+        m.title = "전일이월 " + lgWon(prev) + (list.length ? "\\n" + list.map(r => [r.c, r.t, r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : "", r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ")).join("\\n") : "") + "\\n차일이월 " + lgWon(carry) + "\\n(눌러서 수입·지출·자산변동 입력)";
     }
 }
 function cmWeekRender() {
@@ -5965,8 +5976,8 @@ function cmWeekRender() {
         const m = p.money;
         if (!m || !p.info)
             return;
-        const sun = p.info.sun, prev = lgCarry(wkKeyOf(sun)), days = m.children[4];
-        let tin = 0, tout = 0;
+        const sun = p.info.sun, prev = lgCarry(wkKeyOf(sun)), days = m.children[5];
+        let tin = 0, tout = 0, tas = 0;
         days.textContent = "";
         for (let d = 0; d \u003c 7; d++) {
             const t = wkAddDays(sun, d), k = wkKeyOf(t), list = ledger.get(k) || [];
@@ -5975,13 +5986,14 @@ function cmWeekRender() {
             const s = lgSum(list), row = document.createElement("div"), nm = document.createElement("span");
             tin += s.i;
             tout += s.o;
+            tas += s.a;
             row.className = "cm-d";
             row.dataset.k = k;
-            row.title = "눌러서 이 날짜의 수입·지출 입력";
+            row.title = "눌러서 이 날짜의 수입·지출·자산변동 입력";
             nm.className = "cm-dn";
             nm.textContent = (t.getMonth() + 1) + "." + t.getDate() + "." + WK_DOW[d];
             row.appendChild(nm);
-            [["i", true, "lg-in"], ["o", false, "lg-out"]].forEach(([f, isIn, cls]) => {
+            [["i", true, "lg-in"], ["o", false, "lg-out"], ["a", null, "lg-as"]].forEach(([f, isIn, cls]) => {
                 if (!s[f])
                     return;
                 const b = document.createElement("b");
@@ -5991,12 +6003,13 @@ function cmWeekRender() {
             });
             days.appendChild(row);
         }
-        const bal = prev + tin - tout;
+        const bal = prev + tin - tout + tas;
         m.children[0].lastChild.textContent = lgWon(prev);
         m.children[1].lastChild.textContent = tin ? cmSigned(tin, true) : "0";
         m.children[2].lastChild.textContent = tout ? cmSigned(tout, false) : "0";
-        m.children[3].lastChild.textContent = lgWon(bal);
-        m.children[3].lastChild.classList.toggle("lg-out", bal \u003c 0);
+        m.children[3].lastChild.textContent = tas ? lgSigned(tas) : "0";
+        m.children[4].lastChild.textContent = lgWon(bal);
+        m.children[4].lastChild.classList.toggle("lg-out", bal \u003c 0);
     });
 }
 // 주간 메모 세로 배치의 기본 비율 계산에 가계부 줄 높이를 보태요 (wkAutoDef 가 불러요)
@@ -6177,17 +6190,18 @@ function blgCollect() {
     }
     const start = lgCarry(dkey(first.getFullYear(), first.getMonth(), first.getDate())), today = dkey(now0.getFullYear(), now0.getMonth(), now0.getDate());
     const days = [];
-    let bal = start, tin = 0, tout = 0, count = 0;
+    let bal = start, tin = 0, tout = 0, tas = 0, count = 0;
     for (let i = 0; i < n; i++) {
         const t = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
         const k = dkey(t.getFullYear(), t.getMonth(), t.getDate()), list = ledger.get(k) || [], s = lgSum(list);
-        bal += s.i - s.o;
+        bal += s.i - s.o + s.a;
         tin += s.i;
         tout += s.o;
+        tas += s.a;
         count += list.length;
-        days.push({ m: t.getMonth() + 1, d: t.getDate(), wd: t.getDay(), today: k === today, has: list.length > 0, i: s.i, o: s.o, bal });
+        days.push({ m: t.getMonth() + 1, d: t.getDate(), wd: t.getDay(), today: k === today, has: list.length > 0, i: s.i, o: s.o, a: s.a, bal });
     }
-    return { view: calView, title, word, file: "잔액그래프 " + file, start, end: bal, tin, tout, count, days };
+    return { view: calView, title, word, file: "잔액그래프 " + file, start, end: bal, tin, tout, tas, count, days };
 }
 const blgDay = p => p.m + "." + p.d + ".(" + CAL_WD[p.wd] + ")";
 // 눈금 간격: 1·2·5 × 10의 거듭제곱 (원 단위)
@@ -6227,7 +6241,7 @@ function blgFlow(g, parts, x, y, maxW, lh) {
 }
 function blgDraw(cv, data, W, H, scale, at) {
     const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
-    const C = { card: v("--card", "#fffefb"), ink: v("--ink", "#1c1b19"), mute: v("--mute", "#76726a"), line: v("--line", "#d9d5cb"), plus: v("--lg-blue", "#1c55d9"), minus: v("--lg-red", "#d6232b") };
+    const C = { card: v("--card", "#fffefb"), ink: v("--ink", "#1c1b19"), mute: v("--mute", "#76726a"), line: v("--line", "#d9d5cb"), plus: v("--lg-blue", "#1c55d9"), minus: v("--lg-red", "#d6232b"), asset: v("--lg-asset", "#7b3fe4") };
     const small = W < 560, fs = small ? 10 : 12, font = (px, b) => (b ? "700 " : "") + px + "px " + getComputedStyle(document.body).fontFamily;
     cv.width = Math.round(W * scale);
     cv.height = Math.round(H * scale);
@@ -6246,6 +6260,7 @@ function blgDraw(cv, data, W, H, scale, at) {
         [data.word[0] + " " + lgWon(data.start), C.mute],
         ["수입 " + lgWon(data.tin), C.plus],
         ["지출 " + lgWon(data.tout), C.minus],
+        ...(data.tas ? [["자산변동 " + lgSigned(data.tas), C.asset]] : []),
         [data.word[1] + " " + lgWon(data.end), data.end < 0 ? C.minus : C.ink]
     ], pad, pad + 32, W - pad * 2, fs + 7);
     const days = data.days, n = days.length;
@@ -6254,7 +6269,7 @@ function blgDraw(cv, data, W, H, scale, at) {
         max = p; if (p.bal < min.bal)
         min = p; });
     g.font = font(fs);
-    y = blgFlow(g, data.count ? [["최고 " + lgWon(max.bal) + " · " + blgDay(max), C.mute], ["최저 " + lgWon(min.bal) + " · " + blgDay(min), C.mute]] : [["이 기간에는 입력한 수입·지출이 없어요", C.mute]], pad, y, W - pad * 2, fs + 6);
+    y = blgFlow(g, data.count ? [["최고 " + lgWon(max.bal) + " · " + blgDay(max), C.mute], ["최저 " + lgWon(min.bal) + " · " + blgDay(min), C.mute]] : [["이 기간에는 입력한 수입·지출·자산변동이 없어요", C.mute]], pad, y, W - pad * 2, fs + 6);
     const ticks = blgTicks(Math.min(data.start, min.bal), Math.max(data.start, max.bal));
     const lo = ticks.list[0], hi = ticks.list[ticks.list.length - 1];
     const labels = ticks.list.map(t => blgShort(t, ticks.step));
@@ -6371,7 +6386,7 @@ function blgShow() {
     blgGeo = blgDraw(blgCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
     blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
     const p = blgData.days[blgAt];
-    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.i ? " · 수입 " + lgWon(p.i) : "") + (p.o ? " · 지출 " + lgWon(p.o) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요";
+    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.i ? " · 수입 " + lgWon(p.i) : "") + (p.o ? " · 지출 " + lgWon(p.o) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요";
 }
 function blgPick(i) {
     if (!blgData)
@@ -6579,11 +6594,11 @@ function lgBackupHtml(only, what) { // what: "memo"면 가계부 줄 없이 연�
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/\u003c/g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     let bal = 0;
     const rows = keys.map(k => ledger.get(k).map(r => {
-        bal += (r.i || 0) - (r.o || 0);
-        return "\u003ctr>\u003ctd>" + k + "\u003c/td>\u003ctd>" + esc(r.c || "") + "\u003c/td>\u003ctd>" + esc(r.t || "") + "\u003c/td>\u003ctd>" + (r.i ? lgWon(r.i) : "") + "\u003c/td>\u003ctd>" + (r.o ? lgWon(r.o) : "") + "\u003c/td>" + (only ? "" : "\u003ctd>" + lgWon(bal) + "\u003c/td>") + "\u003c/tr>";
+        bal += (r.i || 0) - (r.o || 0) + (r.a || 0);
+        return "\u003ctr>\u003ctd>" + k + "\u003c/td>\u003ctd>" + esc(r.c || "") + "\u003c/td>\u003ctd>" + esc(r.t || "") + "\u003c/td>\u003ctd>" + (r.i ? lgWon(r.i) : "") + "\u003c/td>\u003ctd>" + (r.o ? lgWon(r.o) : "") + "\u003c/td>\u003ctd>" + (r.a ? lgWon(r.a) : "") + "\u003c/td>" + (only ? "" : "\u003ctd>" + lgWon(bal) + "\u003c/td>") + "\u003c/tr>";
     }).join("")).join("");
     const memos = (only ? [] : [...lgMemo.keys()]).sort().map(k => "\u003cp>\u003cb>" + k + " " + esc(lgMemo.get(k).t || "") + "\u003c/b>\u003cbr>" + esc(lgMemo.get(k).b || "").replace(/\\n/g, "\u003cbr>") + "\u003c/p>").join("");
-    return '\u003csection data-memo-ledger="' + esc(JSON.stringify(data)) + '" data-memo-year="' + esc(JSON.stringify(only ? {} : Object.fromEntries(lgMemo))) + '" data-memo-area="g" data-label="가계부">\\n\u003ctable>\u003ctr>\u003cth>날짜\u003c/th>\u003cth>분류\u003c/th>\u003cth>내용\u003c/th>\u003cth>수입\u003c/th>\u003cth>지출\u003c/th>' + (only ? "" : "\u003cth>잔액\u003c/th>") + '\u003c/tr>' + rows + "\u003c/table>\\n" + memos + "\u003c/section>\\n";
+    return '\u003csection data-memo-ledger="' + esc(JSON.stringify(data)) + '" data-memo-year="' + esc(JSON.stringify(only ? {} : Object.fromEntries(lgMemo))) + '" data-memo-area="g" data-label="가계부">\\n\u003ctable>\u003ctr>\u003cth>날짜\u003c/th>\u003cth>분류\u003c/th>\u003cth>내용\u003c/th>\u003cth>수입\u003c/th>\u003cth>지출\u003c/th>\u003cth>자산변동\u003c/th>' + (only ? "" : "\u003cth>잔액\u003c/th>") + '\u003c/tr>' + rows + "\u003c/table>\\n" + memos + "\u003c/section>\\n";
 }
 try {
     if (localStorage.getItem(WK_VIEW_KEY) === "year") {
@@ -6619,8 +6634,8 @@ const hasK = k => isWk(k) ? wkHas(k.slice(2)) : !!(store.get(k) || titles.get(k)
 const hasLg = k => !!(ledger.get(k) || []).length; // 그 날짜에 가계부 줄이 있는지
 const pkArea = () => calView === "year" ? lgArea : cmArea; // 화면의 영역 (모든 영역·가계부·메모)
 const pkHas = k => isWk(k) ? hasK(k) : (pkArea() !== "money" && hasK(k)) || (pkArea() !== "memo" && hasLg(k)); // 저장·비교 날짜 선택의 "내용 있는 칸"은 영역을 따라요
-const lgSig = r => JSON.stringify([r.c || "", r.t || "", r.i || 0, r.o || 0]);
-const lgClean = rows => rows.filter(r => r && typeof r === "object").map(r => ({ ...(r.c ? { c: String(r.c) } : {}), ...(r.t ? { t: String(r.t) } : {}), ...(Number.isSafeInteger(r.i) && r.i ? { i: r.i } : {}), ...(Number.isSafeInteger(r.o) && r.o ? { o: r.o } : {}), ...(r.fi ? { fi: String(r.fi) } : {}), ...(r.fo ? { fo: String(r.fo) } : {}) }));
+const lgSig = r => JSON.stringify([r.c || "", r.t || "", r.i || 0, r.o || 0, r.a || 0]);
+const lgClean = rows => rows.filter(r => r && typeof r === "object").map(r => ({ ...(r.c ? { c: String(r.c) } : {}), ...(r.t ? { t: String(r.t) } : {}), ...(Number.isSafeInteger(r.i) && r.i ? { i: r.i } : {}), ...(Number.isSafeInteger(r.o) && r.o ? { o: r.o } : {}), ...(Number.isSafeInteger(r.a) && r.a ? { a: r.a } : {}), ...(r.fi ? { fi: String(r.fi) } : {}), ...(r.fo ? { fo: String(r.fo) } : {}), ...(r.fa ? { fa: String(r.fa) } : {}) }));
 const lgImport = (k, rows, rep) => { // 파일의 가계부 줄을 k 날짜에 넣어요. 이어 붙이기는 이미 있는 같은 줄을 건너뛰어요
     if (!rows || !rows.length) return false;
     const list = rep ? [] : (ledger.get(k) || []).slice(), have = new Map();
@@ -7119,7 +7134,7 @@ const dLab = k => k.split("-").join(".") + "(" + CAL_WD[D0(k).getDay()] + ")";
 const D0 = k => new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
 const curDateKey = () => { const k = ta && ta.dataset && ta.dataset.date; return k || (zoomI >= 0 ? (EDS[zoomI].dataset.date || "") : ""); };
 // 가계부 찾기: 한 줄 [분류] 내용 +수입 -지출 로 만들어 분류·내용·금액(쉼표 있든 없든)을 찾아요
-const lgRowLine = r => [r.c ? "[" + r.c + "]" : "", r.t || "", r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : ""].filter(Boolean).join(" ");
+const lgRowLine = r => [r.c ? "[" + r.c + "]" : "", r.t || "", r.i ? "+" + lgWon(r.i) : "", r.o ? "-" + lgWon(r.o) : "", r.a ? "자산 " + lgSigned(r.a) : ""].filter(Boolean).join(" ");
 const lgRowHits = (r, query) => {
     const line = lgRowLine(r), hs = textHits(line, query);
     if (hs.length)
@@ -7128,16 +7143,17 @@ const lgRowHits = (r, query) => {
     const mm = String(query).trim().match(/^([+-]?)\\s*([0-9][0-9,\\s]*)$/);
     if (mm) {
         const sgq = mm[1], qd = mm[2].replace(/[,\\s]/g, "");
-        [["i", "+"], ["o", "-"]].forEach(([f, sg]) => {
-            if (hs.length || (sgq && sgq !== sg) || !r[f] || !String(r[f]).includes(qd))
+        [["i", "+"], ["o", "-"], ["a", "±"]].forEach(([f, sg0]) => {
+            const sg = sg0 === "±" ? (r.a \u003c 0 ? "-" : "+") : sg0, v = f === "a" ? Math.abs(r.a || 0) : r[f];
+            if (hs.length || (sgq && sgq !== sg) || !v || !String(v).includes(qd))
                 return;
-            const tok = sg + lgWon(r[f]), at = line.indexOf(tok);
+            const tok = sg + lgWon(v), at = line.indexOf(tok);
             if (at >= 0)
                 hs.push({ pre: line.slice(Math.max(0, at - 14), at), hit: tok, post: line.slice(at + tok.length, at + tok.length + 24), at });
         });
     }
     // 수식으로 입력한 금액(예: 1000+500)도 입력한 그대로 찾아요
-    [["fi", "+"], ["fo", "-"]].forEach(([f, sg]) => {
+    [["fi", "+"], ["fo", "-"], ["fa", "자산 "]].forEach(([f, sg]) => {
         if (hs.length || !r[f])
             return;
         const h = textHits(String(r[f]), query)[0];
@@ -7159,7 +7175,7 @@ const lgFocusHit = (r, query) => {
             txt.setSelectionRange(j, j + query.length);
         }
         else {
-            const m = inps.find(e => (e.dataset.f === "i" || e.dataset.f === "o") && ((e.dataset.raw || "").replace(/,/g, "").includes(qd.replace(/^[+-]/, "")) || (e.dataset.raw || "").toLowerCase().includes(ql)));
+            const m = inps.find(e => (e.dataset.f === "i" || e.dataset.f === "o" || e.dataset.f === "a") && ((e.dataset.raw || "").replace(/,/g, "").includes(qd.replace(/^[+-]/, "")) || (e.dataset.raw || "").toLowerCase().includes(ql)));
             if (m)
                 m.focus();
         }
@@ -7460,7 +7476,7 @@ window.NEWMM_FINDX = calFind;
             '\u003c/style>\\n\u003c/head>\\n\u003cbody' + (multi ? ' class="multi"' : '') + '>\\n' +
             parts.map(k => { if (isWk(k)) { const wt = titleOf(k); return '\u003csection data-memo-week="' + k.slice(2) + '" data-memo-area="w" data-label="' + wkLbl(k.slice(2)) + ' 주간 메모">\\n' + (wt ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(wt) + "\u003c/div>\\n" : "") + htmlOf(k) + "\\n\u003c/section>"; } if (!hasK(k)) return ""; const y = +k.slice(0, 4), m = +k.slice(5, 7), d = +k.slice(8, 10), tt = titles.get(k) || ""; return '\u003csection data-memo-date="' + k + '" data-memo-area="' + (new Date(y, m - 1, 1).getDay() + d) + '" data-label="' + lblK(k) + '">\\n' + (tt ? '\u003cdiv data-memo-title style="font-weight:700">' + escH2(tt) + "\u003c/div>\\n" : "") + htmlOf(k) + "\\n\u003c/section>"; }).join("\\n") + tail,
         buildText: parts => {
-            const tx = k => { const i = isWk(k) ? -1 : dIdx(k), t = titleOf(k); const lg = isWk(k) || saveWhat === "memo" ? [] : (ledger.get(k) || []).map(r => ["[가계부]", r.c || "", r.t || "", r.i || "", r.o || ""].map(v => String(v).replace(/[\\t\\r\\n]+/g, " ")).join("\\t")); if (saveWhat === "money") return lg.join(String.fromCharCode(10)); return (t ? t + "\\n" : "") + (i >= 0 ? EDS[i].innerText : htmlToText(htmlOf(k))).replace(/\\u00a0/g, " ").replace(/\\u200b/g, "").replace(/\\s+$/, "") + (lg.length ? "\\n" + lg.join("\\n") : ""); };
+            const tx = k => { const i = isWk(k) ? -1 : dIdx(k), t = titleOf(k); const lg = isWk(k) || saveWhat === "memo" ? [] : (ledger.get(k) || []).map(r => ["[가계부]", r.c || "", r.t || "", r.i || "", r.o || "", r.a || ""].map(v => String(v).replace(/[\\t\\r\\n]+/g, " ")).join("\\t")); if (saveWhat === "money") return lg.join(String.fromCharCode(10)); return (t ? t + "\\n" : "") + (i >= 0 ? EDS[i].innerText : htmlToText(htmlOf(k))).replace(/\\u00a0/g, " ").replace(/\\u200b/g, "").replace(/\\s+$/, "") + (lg.length ? "\\n" + lg.join("\\n") : ""); };
             return "\\ufeff" + (parts.length > 1 || isWk(parts[0]) || (saveWhat !== "memo" && hasLg(parts[0])) ? parts.map(k => "=====[" + k + "]=====\\n" + tx(k).replace(/\\s+$/, "")).join("\\n\\n") + "\\n" : tx(parts[0]));
         }
     };
@@ -7516,7 +7532,7 @@ window.NEWMM_FINDX = calFind;
                     body = body.split(/\\r?\\n/).filter(l => {
                         if (l.indexOf("[가계부]\\t") !== 0) return true;
                         const f = l.split("\\t");
-                        rows.push({ c: f[1] || "", t: f[2] || "", i: Number(f[3]) || 0, o: Number(f[4]) || 0 });
+                        rows.push({ c: f[1] || "", t: f[2] || "", i: Number(f[3]) || 0, o: Number(f[4]) || 0, a: Number(f[5]) || 0 });
                         return false;
                     }).join("\\n");
                     if (rows.length) lastExtras.push({ kind: "ledger", data: { [label]: rows }, year: {} });
