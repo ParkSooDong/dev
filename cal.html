@@ -2188,8 +2188,9 @@ let wkSkipLoad = false, wkAnim = null; // wkSkipLoad: 직전·직후가 현재�
 let calView = "week", wkSun = null, wkZoomI = -1, wkAnchorY = -1, wkAnchorM = -1, wkShown = ["", "", ""];
 const WK_VIEW_KEY = "memo-cal-view", WK_LAY_KEY = "memo-cal-wk-lay";
 try {
-    if (localStorage.getItem(WK_VIEW_KEY) === "week")
-        calView = "week";
+    { const sv = localStorage.getItem(WK_VIEW_KEY); // 저장된 화면 구성(주·일(월간))을 그대로 복원, 저장 기록이 없을 때만 기본값(주)
+        if (sv === "week" || sv === "day")
+            calView = sv; }
 }
 catch (_) { }
 const wkAddDays = (dt, n) => new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + n);
