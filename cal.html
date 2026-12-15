@@ -6270,11 +6270,31 @@ function blgDraw(cv, data, W, H, scale, at) {
         min = p; });
     g.font = font(fs);
     y = blgFlow(g, data.count ? [["최고 " + lgWon(max.bal) + " · " + blgDay(max), C.mute], ["최저 " + lgWon(min.bal) + " · " + blgDay(min), C.mute]] : [["이 기간에는 입력한 수입·지출·자산변동이 없어요", C.mute]], pad, y, W - pad * 2, fs + 6);
-    const ticks = blgTicks(Math.min(data.start, min.bal), Math.max(data.start, max.bal));
+    // 같은 차트: 잔액(계단선)·자산변동(꺾은선)은 왼쪽 Y축을 같이 쓰고, 수입·지출(막대)은 오른쪽 보조 Y축을 써요
+    const hasAsset = days.some(p => p.a), hasFlow = days.some(p => p.i || p.o);
+    if (hasAsset || hasFlow) {
+        const legend = [];
+        if (hasFlow)
+            legend.push(["■ 수입(막대·오른쪽 축)", C.plus], ["■ 지출(막대·오른쪽 축)", C.minus]);
+        if (hasAsset)
+            legend.push(["● 자산변동(꺾은선)", C.asset]);
+        legend.push(["잔액·자산변동은 왼쪽 축", C.mute]);
+        y = blgFlow(g, legend, pad, y, W - pad * 2, fs + 6);
+    }
+    const lvals = [data.start, min.bal, max.bal];
+    if (hasAsset)
+        days.forEach(p => lvals.push(p.a)), lvals.push(0); // 자산변동이 있으면 0 원이 항상 보여요
+    const ticks = blgTicks(Math.min.apply(null, lvals), Math.max.apply(null, lvals));
+    let flowMax = 0;
+    days.forEach(p => { flowMax = Math.max(flowMax, p.i, p.o); });
+    const ticks2 = hasFlow ? blgTicks(0, flowMax) : null;
+    const labels2 = ticks2 ? ticks2.list.map(t => blgShort(t, ticks2.step)) : [];
+    const lo2 = ticks2 ? ticks2.list[0] : 0, hi2 = ticks2 ? ticks2.list[ticks2.list.length - 1] : 1;
     const lo = ticks.list[0], hi = ticks.list[ticks.list.length - 1];
     const labels = ticks.list.map(t => blgShort(t, ticks.step));
-    const left = pad + Math.max.apply(null, labels.map(t => g.measureText(t).width)) + 6, right = W - pad, top = y + 16, bottom = H - pad - (data.view === "week" ? 30 : 18);
+    const left = pad + Math.max.apply(null, labels.map(t => g.measureText(t).width)) + 6, right = W - pad - (hasFlow ? Math.max.apply(null, labels2.map(t => g.measureText(t).width)) + 8 : 0), top = y + 16, bottom = H - pad - (data.view === "week" ? 30 : 18);
     const slot = (right - left) / n, px = i => left + slot * i, py = b => bottom - (b - lo) / (hi - lo) * (bottom - top);
+    const py2 = b => bottom - (b - lo2) / (hi2 - lo2) * (bottom - top);
     const rule = (x1, y1, x2, y2, color, width, dash) => {
         g.beginPath();
         g.setLineDash(dash || []);
@@ -6315,6 +6335,29 @@ function blgDraw(cv, data, W, H, scale, at) {
             g.fillText(String(p.d), mid, bottom + 11);
         }
     });
+    if (hasFlow) { // 오른쪽 보조 Y축: 수입(파랑)·지출(빨강) 막대를 하루에 두 개씩, 바닥에서부터
+        g.font = font(fs);
+        g.textAlign = "left";
+        ticks2.list.forEach((t, i) => {
+            rule(right, py2(t), right + 4, py2(t), C.mute, 1);
+            g.fillStyle = C.mute;
+            g.fillText(labels2[i], right + 7, py2(t));
+        });
+        const bw = Math.max(1, Math.min(slot * .38, 14));
+        g.globalAlpha = .5;
+        days.forEach((p, i) => {
+            const mid = px(i) + slot / 2;
+            if (p.i) {
+                g.fillStyle = C.plus;
+                g.fillRect(mid - bw, py2(p.i), bw, Math.max(1, py2(0) - py2(p.i)));
+            }
+            if (p.o) {
+                g.fillStyle = C.minus;
+                g.fillRect(mid, py2(p.o), bw, Math.max(1, py2(0) - py2(p.o)));
+            }
+        });
+        g.globalAlpha = 1;
+    }
     const now = days.findIndex(p => p.today);
     if (now >= 0) {
         const x = px(now) + slot / 2;
@@ -6357,6 +6400,28 @@ function blgDraw(cv, data, W, H, scale, at) {
         g.stroke();
         g.restore();
     });
+    if (hasAsset) { // 자산변동: 잔액과 같은 왼쪽 Y축
+        g.beginPath();
+        days.forEach((p, i) => { const x = px(i) + slot / 2; if (i) g.lineTo(x, py(p.a)); else g.moveTo(x, py(p.a)); });
+        g.strokeStyle = C.asset;
+        g.lineWidth = 2;
+        g.lineJoin = "round";
+        g.stroke();
+        if (data.view !== "year")
+            days.forEach((p, i) => { if (p.a) {
+                g.beginPath();
+                g.arc(px(i) + slot / 2, py(p.a), small ? 2.5 : 3.5, 0, Math.PI * 2);
+                g.fillStyle = C.asset;
+                g.fill();
+            } });
+        if (data.view === "week") {
+            g.font = font(fs, true);
+            g.textAlign = "center";
+            g.fillStyle = C.asset;
+            days.forEach((p, i) => { if (p.a)
+                g.fillText(lgSigned(p.a), px(i) + slot / 2, Math.min(bottom - 7, Math.max(top + 7, py(p.a) + (p.a \u003c 0 ? 12 : -12))), slot - 3); });
+        }
+    }
     const dot = (i, r) => {
         g.beginPath();
         g.arc(px(i) + slot / 2, py(days[i].bal), r, 0, Math.PI * 2);
