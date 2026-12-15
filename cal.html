@@ -5642,6 +5642,114 @@ ymCss.textContent = [
     "#ledger .ym-wrap .mm-body { flex:1; min-height:0; width:auto; overflow:auto; padding:5px 7px; border:0; border-radius:0; background:transparent; font-size:13px; line-height:1.45; }"
 ].join(" ");
 document.head.appendChild(ymCss);
+/* --- 연간 메모 ↔ 월간 메모 크기 조절: 둘이 차지하는 전체 높이는 [일(월간)] 날짜 칸 4개 행과 같고,
+   사이의 구분선을 끌면(또는 ↑↓ 키) 한쪽의 제목+내용 한 줄이 보이는 곳까지 다른 쪽을 키울 수 있어요.
+   구분선 더블클릭·Home 키·[화면 구성]의 [연간·월간 메모 기본 비율]은 기본값(2개 행 + 2개 행)으로 돌아가요 --- */
+var ymFrac = null, ymBase = 0, ymGap = 4; // ymFrac: 연간 메모가 차지하는 비율 (null: 기본 2행+2행)
+const YM_FRAC_KEY = "memo-cal-ym-frac";
+try {
+    const f0 = parseFloat(localStorage.getItem(YM_FRAC_KEY));
+    if (f0 > 0 && f0 \u003c 1)
+        ymFrac = f0;
+}
+catch (_) { }
+const ymSplCss = document.createElement("style");
+ymSplCss.textContent = [
+    "#ledger .ym-wrap > .ym-spl { flex:none; position:relative; z-index:3; height:var(--ym-gap,4px); margin:calc(-1 * var(--ym-gap,4px)) 0; cursor:row-resize; touch-action:none; outline:none; }",
+    "#ledger .ym-wrap > .ym-spl::before { content:''; position:absolute; left:0; right:0; top:-6px; bottom:-6px; }",
+    "#ledger .ym-wrap > .ym-spl::after { content:''; position:absolute; left:50%; top:50%; width:40px; height:3px; margin:-1px 0 0 -20px; border-radius:2px; background:var(--line); }",
+    "#ledger .ym-wrap > .ym-spl:hover::after, #ledger .ym-wrap > .ym-spl.drag::after, #ledger .ym-wrap > .ym-spl:focus-visible::after { background:var(--mute); }",
+    "@media (pointer:coarse) { #ledger .ym-wrap > .ym-spl::before { top:-10px; bottom:-10px; } }",
+    "#ledger #monthMemo .mm-money { flex:none; max-height:none; }"
+].join(" ");
+document.head.appendChild(ymSplCss);
+const ymSpl = document.createElement("div");
+ymSpl.className = "ym-spl";
+ymSpl.setAttribute("role", "separator");
+ymSpl.setAttribute("aria-orientation", "horizontal");
+ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 2행+2행)");
+ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 2행 + 2행)";
+ymSpl.tabIndex = 0;
+ymWrap.appendChild(ymSpl);
+const ymAvail = () => 4 * ymBase + 2 * ymGap; // 두 메모의 높이 합 (구분선 간격은 따로)
+// 한쪽 메모가 줄어들 수 있는 끝: 머리줄(+월간 가계부 줄)+제목+내용 한 줄
+const ymMin = sec => {
+    let h = 36;
+    Array.from(sec.children).forEach(c => { if (!c.classList.contains("mm-body"))
+        h += c.offsetHeight; });
+    return h;
+};
+function ymLayout() {
+    if (calView !== "year" || !ymBase)
+        return;
+    const avail = ymAvail(), a = ymMin(yearMemo), b = ymMin(monthMemo);
+    let yh = ymFrac === null ? avail / 2 : ymFrac * avail;
+    yh = Math.round(Math.max(a, Math.min(avail - b, yh)));
+    yearMemo.style.height = yh + "px";
+    monthMemo.style.height = (avail - yh) + "px";
+}
+function ymKeep() {
+    try {
+        if (ymFrac === null)
+            localStorage.removeItem(YM_FRAC_KEY);
+        else
+            localStorage.setItem(YM_FRAC_KEY, String(ymFrac));
+    }
+    catch (_) { }
+}
+function ymReset() {
+    ymFrac = null;
+    ymKeep();
+    ymLayout();
+}
+let ymDrag = null;
+ymSpl.addEventListener("pointerdown", e => {
+    if (e.button)
+        return;
+    e.preventDefault();
+    ymDrag = { id: e.pointerId, y: e.clientY, h: yearMemo.offsetHeight };
+    try {
+        ymSpl.setPointerCapture(e.pointerId);
+    }
+    catch (_) { }
+    ymSpl.classList.add("drag");
+});
+ymSpl.addEventListener("pointermove", e => {
+    if (!ymDrag || ymDrag.id !== e.pointerId)
+        return;
+    ymFrac = (ymDrag.h + e.clientY - ymDrag.y) / ymAvail();
+    ymLayout();
+    ymFrac = yearMemo.offsetHeight / ymAvail(); // 끝을 넘어 끌어도 되돌릴 때 바로 따라오게
+});
+const ymEnd = e => {
+    if (!ymDrag || ymDrag.id !== e.pointerId)
+        return;
+    try {
+        ymSpl.releasePointerCapture(e.pointerId);
+    }
+    catch (_) { }
+    ymDrag = null;
+    ymSpl.classList.remove("drag");
+    ymKeep();
+};
+ymSpl.addEventListener("pointerup", ymEnd);
+ymSpl.addEventListener("pointercancel", ymEnd);
+ymSpl.addEventListener("dblclick", ymReset);
+ymSpl.addEventListener("keydown", e => {
+    if (e.key === "Home") {
+        e.preventDefault();
+        ymReset();
+        return;
+    }
+    const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+    if (!d)
+        return;
+    e.preventDefault();
+    ymFrac = (yearMemo.offsetHeight + d * Math.max(8, ymAvail() * 0.05)) / ymAvail();
+    ymLayout();
+    ymFrac = yearMemo.offsetHeight / ymAvail();
+    ymKeep();
+});
 function ymSize() {
     if (calView !== "year" || !lgScroll.clientHeight)
         return;
@@ -5650,6 +5758,9 @@ function ymSize() {
     const base = Math.max(min, Math.floor((lgScroll.clientHeight - pad - 5 * gap) / 6)); // 일(월간) 7x6 달력 한 행의 높이
     ymWrap.style.setProperty("--ym-h", (2 * base + gap) + "px"); // 두 행만큼씩
     ymWrap.style.setProperty("--ym-gap", gap + "px");
+    ymBase = base;
+    ymGap = gap;
+    ymLayout();
 }
 function ymPlace() {
     if (calView === "year") {
@@ -5657,8 +5768,10 @@ function ymPlace() {
             ymWrap.appendChild(monthMemo);
         ymSize();
     }
-    else if (monthMemo.parentNode === ymWrap)
+    else if (monthMemo.parentNode === ymWrap) {
+        monthMemo.style.height = ""; // 일(월간)·주 단위에서는 달력 칸 크기를 따라요
         calGrid.insertBefore(monthMemo, deletePanel);
+    }
 }
 function renderYearMemo() {
     if (ymShownYear !== null && ymShownYear !== String(calY)) { // 연도를 옮기기 전에 보이던 연도의 내용을 먼저 저장해요
@@ -6129,6 +6242,16 @@ lgLayRow.className = "vp-row";
 });
 lgLayBox.append(lgLayName, lgLayRow);
 viewPick.insertBefore(lgLayBox, viewPick.lastChild);
+{
+    const rb = document.createElement("button"), rr = document.createElement("div");
+    rb.type = "button";
+    rb.textContent = "연간·월간 메모 기본 비율";
+    rb.title = "연간 메모와 월간 메모를 기본 크기(2개 행 + 2개 행)로 되돌려요";
+    rb.addEventListener("click", ymReset);
+    rr.className = "vp-row";
+    rr.appendChild(rb);
+    lgLayBox.appendChild(rr);
+}
 
 /* --- 화면 구성 창의 [잔액 기준]: [가계수지+자산변동] / [가계수지] / [자산변동] --- */
 const lgBalBox = document.createElement("div"), lgBalBtns = document.createElement("div"), lgBalName = document.createElement("b"), lgBalNote = document.createElement("small");
@@ -6489,6 +6612,8 @@ function mlgRender() {
     mlgA.parentNode.style.display = lgOffF("a") ? "none" : "";
     mlgBal.textContent = lgWon(bal);
     mlgBal.classList.toggle("lg-out", bal \u003c 0);
+    if (calView === "year")
+        ymLayout(); // 월간 가계부 줄 높이가 달라지면 줄일 수 있는 끝도 달라져요
     mlgMh.forEach((h, i) => {
         h.classList.toggle("cur", i === mo);
         h.setAttribute("aria-pressed", String(i === mo));
