@@ -5672,6 +5672,7 @@ ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (
 ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 2행 + 2행)";
 ymSpl.tabIndex = 0;
 ymWrap.appendChild(ymSpl);
+var ymCenterPending = false;
 var ymViewH = 0, ymSumFrac = null, ymSplitMode, ymAway = false, ymLastTop = 0; // ymSumFrac: 연간+월간 메모 높이 합 ÷ 보이는 높이 (null: 기본 4개 행)
 const YM_SUM_KEY = "memo-cal-ym-sum";
 try {
@@ -5703,6 +5704,14 @@ function ymLayout() {
     yh = Math.round(Math.max(a, Math.min(avail - b, yh)));
     yearMemo.style.height = yh + "px";
     monthMemo.style.height = (avail - yh) + "px";
+    if (ymCenterPending) {
+        ymCenterPending = false;
+        // 선택된 날짜 칸이 있으면 스크롤바 가운데쯤, 없으면 표 맨 위부터 ('오늘'이 아니라 선택된 칸 기준)
+        const k = window.lgSelKey ? window.lgSelKey() : "";
+        lgScroll.scrollTop = 0;
+        if (k && lgCells[+k.slice(5, 7) - 1])
+            lgScrollTo(+k.slice(5, 7) - 1, +k.slice(8, 10));
+    }
 }
 function ymKeep() {
     try {
@@ -5806,6 +5815,7 @@ function ymModeUpdate(sum) {
         lgScroll.insertBefore(ymWrap, lgGrid);
     lgScroll.scrollTop = 0;
     ymLastTop = 0;
+    ymCenterPending = split; // 메모 높이가 정해진 뒤(ymLayout 끝)에 선택된 칸을 가운데로
 }
 let ymDrag2 = null;
 const ymMove2 = e => {
@@ -6110,6 +6120,7 @@ calZoom = function (i) {
         lgScroll.scrollLeft = c.offsetLeft - left;
         lgScroll.scrollTop = c.offsetTop - top;
     }
+    window.lgSelKey = () => (shown && calView === "year" ? shown : ""); // [나눔] 전환 때 선택된 날짜 칸을 가운데로 보이게 하려고 밖에서 읽어요
     function commit() {
         const moved = shown !== want;
         if (moved && shown)
