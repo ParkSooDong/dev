@@ -754,6 +754,13 @@ window.NEWMM_AREAS = {
         ".areaGrid label.has b{color:#339af0}",
         ".areaGrid label i{font-style:normal;font-size:11px;color:var(--mute)}",
         ".areaGrid input{margin:0}",
+        "#areaPick .areaGrid{grid-template-columns:repeat(2,minmax(0,1fr))}",
+        ".areaCell{display:flex;align-items:center;gap:4px;min-width:0}",
+        ".areaCell label{flex:1}",
+        ".areaCell select{font:inherit;font-size:12.5px;padding:4px 2px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);cursor:pointer}",
+        ".areaCell select.cut{color:#339af0;font-weight:700}",
+        ".areaCell select:disabled{opacity:.35;cursor:default}",
+        "#areaPick .steps{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}",
         ".areaRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
         ".areaRow button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}",
         ".areaRow button:hover{background:var(--line)}",
@@ -768,7 +775,7 @@ window.NEWMM_AREAS = {
     document.head.appendChild(css);
 
     const ctl = el("span"); ctl.id = "areaCountCtl";
-    const pickBtn = el("button", "fbbtn", ""); pickBtn.type = "button"; pickBtn.id = "areaPickBtn"; pickBtn.title = "메모장에 보일 영역을 체크박스로 고릅니다 (기본: 가·나·다)";
+    const pickBtn = el("button", "fbbtn", ""); pickBtn.type = "button"; pickBtn.id = "areaPickBtn"; pickBtn.title = "보일 영역을 고르고 영역별 화면 비율을 바꿔요 (기본: 가·나·다, 100%)";
     const delBtn = el("button", "fbbtn dng", "영역 삭제"); delBtn.type = "button"; delBtn.id = "areaDelBtn"; delBtn.title = "영역을 골라 그 영역의 메모를 모두 지웁니다 (전체 또는 체크한 영역만)";
     ctl.append(pickBtn, delBtn);
     const hdr = document.querySelector("header"); if (hdr) hdr.append(ctl);
@@ -777,7 +784,7 @@ window.NEWMM_AREAS = {
     const pgrid = el("div", "areaGrid"); const pcb = [];
     for (let i = 0; i < AREA_TOTAL; i++) {
         const lab = el("label"); const cb = document.createElement("input"); cb.type = "checkbox";
-        lab.append(cb, el("b", "", AREA_NAMES[i])); pgrid.append(lab); pcb.push({ lab, cb });
+        lab.append(cb, el("b", "", AREA_NAMES[i])); const cell = el("div", "areaCell"); cell.append(lab); pgrid.append(cell); pcb.push({ lab, cb });
         cb.addEventListener("change", () => {
             const s = new Set(visIdx); if (cb.checked) s.add(i); else s.delete(i);
             if (s.size === 0) { cb.checked = true; areaToast("표시 영역은 최소 1개가 필요해요"); return; }
@@ -790,7 +797,7 @@ window.NEWMM_AREAS = {
     bAll.addEventListener("click", () => { setVisibleList(Array.from({ length: AREA_TOTAL }, (_, i) => i)); persistAreas(); });
     bDef.addEventListener("click", () => { setVisibleList([0, 1, 2]); persistAreas(); });
     prow.append(bAll, bDef, bClose);
-    pick.append(el("b", "", "표시할 영역 선택 (최소 1개)"), pgrid, prow);
+    pick.append(el("b", "", "표시 영역(체크, 최소 1개)과 화면 비율"), pgrid, prow);
     document.body.append(pick);
 
     const del = el("div"); del.id = "areaDel"; del.hidden = true;
@@ -842,24 +849,73 @@ window.NEWMM_AREAS = {
         pick.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 8)) + "px";
         pick.style.top = (r.bottom + 6) + "px";
     }
+    pickBtn.addEventListener("mousedown", e => e.preventDefault()); /* 커서가 있는 영역 유지 */
     pickBtn.addEventListener("click", () => { if (pick.hidden) openPick(); else closePick(); });
     bClose.addEventListener("click", closePick);
     document.addEventListener("mousedown", e => { if (!pick.hidden && !pick.contains(e.target) && e.target !== pickBtn) closePick(); });
     document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!del.hidden) { delClose(); e.stopPropagation(); } else if (!pick.hidden) closePick(); }, true);
     window.__areaUi = () => {
-        pickBtn.textContent = "표시 영역 " + visIdx.length + "/" + AREA_TOTAL + " ▾";
         pcb.forEach((x, i) => { x.cb.checked = visIdx.includes(i); x.lab.classList.toggle("has", EDS[i].value !== ""); });
     };
 })();
 applyVisibleAreaCount(); /* 표시할 영역은 체크박스로 고르고, 고른 영역 목록(vis)을 메모와 함께 DB·이 PC 에 저장 */
 
+/* ===== 영역별 화면 비율: 메모 내용·글자 크기는 그대로 두고 고른 영역들의 보이는 크기만 줄여요 (자동 스크롤바는 그대로) ===== */
+const ZOOM_STEPS = [100, 90, 80, 70, 60, 50];
+const areaZoom = EDS.map(() => 100);
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === "button") e.type = "button"; return e; };
+const zoomSels = Array.from(document.querySelectorAll("#areaPick .areaCell"), (cell, i) => {
+    const sel = mk("select"); sel.setAttribute("aria-label", AREA_NAMES[i] + " 영역 화면 비율");
+    ZOOM_STEPS.forEach(z => { const o = mk("option", "", z + "%"); o.value = String(z); sel.append(o); });
+    cell.append(sel);
+    return sel;
+});
+const syncZoomUi = () => {
+    let i = 0; try { i = Math.max(0, EDS.indexOf(ta)); } catch (e) { }
+    const btn = document.getElementById("areaPickBtn");
+    if (btn) btn.textContent = "영역 " + visIdx.length + "/" + AREA_TOTAL + " · " + AREA_NAMES[i] + " " + areaZoom[i] + "% ▾";
+    zoomSels.forEach((sel, k) => {
+        sel.value = String(areaZoom[k]);
+        sel.disabled = !visIdx.includes(k);
+        sel.classList.toggle("cut", areaZoom[k] !== 100);
+    });
+};
+const setAreaZoom = (i, z) => {
+    z = Math.round(Number(z));
+    areaZoom[i] = ZOOM_STEPS.includes(z) ? z : 100;
+    EDS[i].style.zoom = areaZoom[i] === 100 ? "" : String(areaZoom[i] / 100);
+    syncZoomUi();
+};
+/* 줄인 영역이 하나도 없으면 저장 데이터는 예전과 똑같아요 */
+const zoomState = () => { const o = {}; areaZoom.forEach((z, i) => { if (z !== 100) o[i] = z; }); return Object.keys(o).length ? o : undefined; };
+const loadZoom = o => EDS.forEach((ed, i) => setAreaZoom(i, o && o[i]));
+/* 축소한 영역 안의 표·그림은 화면에서 잰 크기를 이 배율로 나눠야 실제 크기가 돼요 */
+window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); return ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1; };
+window.NEWMM_ZOOM = { get: i => areaZoom[i], set: setAreaZoom, persist: () => persistAreas() };
+(() => {
+    const css = mk("style");
+    css.textContent = ".edwrap.cmpm .rich{zoom:1!important}"; /* 비교 중에는 줄을 맞춰야 해서 100% 로 보여요 */
+    document.head.appendChild(css);
+    const apply = (list, z) => {
+        list.filter(i => !EDS[i].disabled).forEach(i => setAreaZoom(i, z));
+        syncZoomUi();
+        persistAreas();
+    };
+    zoomSels.forEach((sel, i) => sel.addEventListener("change", () => apply([i], sel.value)));
+    const stepRow = mk("div", "areaRow steps"); stepRow.append(mk("b", "", "표시 영역 일괄:"));
+    ZOOM_STEPS.forEach(z => { const b = mk("button", "", z + "%"); b.addEventListener("click", () => apply(visIdx, z)); stepRow.append(b); });
+    const grid = document.querySelector("#areaPick .areaGrid"); if (grid) grid.after(stepRow);
+    const areaUi = window.__areaUi;
+    window.__areaUi = () => { if (areaUi) areaUi(); syncZoomUi(); };
+    syncZoomUi();
+})();
 const memoAll = {
-    get value() { const a=EDS.map(ed=>ed.value); return S14+JSON.stringify({areas:a,count:visIdx.length,vis:visIdx}); },
+    get value() { const a=EDS.map(ed=>ed.value); return S14+JSON.stringify({areas:a,count:visIdx.length,vis:visIdx,zoom:zoomState()}); },
     set value(v) {
         v=String(v||"");
-        if(v.startsWith(S14)){try{const o=JSON.parse(v.slice(S14.length));const a=Array.isArray(o)?o:(o.areas||[]);EDS.forEach((ed,i)=>ed.value=a[i]||"");if(!Array.isArray(o)&&Array.isArray(o.vis))setVisibleList(o.vis);else if(!Array.isArray(o)&&o.count)setVisibleAreaCount(o.count);else setVisibleAreaCount(3);return;}catch(e){}}
-        for(const P of [S3,S2]) if(v.startsWith(P)){try{const a=JSON.parse(v.slice(P.length));EDS.forEach((ed,i)=>ed.value=a[i]||"");setVisibleAreaCount(3);return;}catch(e){}}
-        EDS.forEach((ed,i)=>ed.value=i===0?v:""); setVisibleAreaCount(3);
+        if(v.startsWith(S14)){try{const o=JSON.parse(v.slice(S14.length));const a=Array.isArray(o)?o:(o.areas||[]);EDS.forEach((ed,i)=>ed.value=a[i]||"");loadZoom(o.zoom);if(!Array.isArray(o)&&Array.isArray(o.vis))setVisibleList(o.vis);else if(!Array.isArray(o)&&o.count)setVisibleAreaCount(o.count);else setVisibleAreaCount(3);return;}catch(e){}}
+        for(const P of [S3,S2]) if(v.startsWith(P)){try{const a=JSON.parse(v.slice(P.length));EDS.forEach((ed,i)=>ed.value=a[i]||"");loadZoom();setVisibleAreaCount(3);return;}catch(e){}}
+        EDS.forEach((ed,i)=>ed.value=i===0?v:""); loadZoom(); setVisibleAreaCount(3);
     },
     get disabled() { return EDS.every(ed=>ed.disabled); },
     set disabled(b) { EDS.forEach(ed=>ed.disabled=b); },
@@ -1181,7 +1237,7 @@ window.NEWMM_FINDX = memoFind;
             '[data-att]{display:inline-block;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:999px;cursor:pointer}\\n' +
             'section[data-memo-area]{margin:0 0 24px}body.multi section[data-memo-area]::before{content:attr(data-label) " 영역";display:block;font:700 12px sans-serif;color:#868e96;margin:0 0 6px;padding-bottom:3px;border-bottom:1px solid #d9d5cb}\\n' +
             '\u003c/style>\\n\u003c/head>\\n\u003cbody' + (multi ? ' class="multi"' : '') + '>\\n' +
-            parts.map(i => '\u003csection data-memo-area="' + (i + 1) + '" data-label="' + AREA_NM[i] + '">\\n' + EDS[i].cleanHtml() + "\\n\u003c/section>").join("\\n") + tail,
+            parts.map(i => '\u003csection data-memo-area="' + (i + 1) + '" data-label="' + AREA_NM[i] + '" data-zoom="' + areaZoom[i] + '"' + (areaZoom[i] === 100 ? '' : ' style="zoom:' + areaZoom[i] + '%"') + '>\\n' + EDS[i].cleanHtml() + "\\n\u003c/section>").join("\\n") + tail,
         buildText: parts => {
             const tx = i => EDS[i].innerText.replace(/\\u00a0/g, " ").replace(/\\u200b/g, "");
             return "\\ufeff" + (parts.length > 1 ? parts.map(i => "=====[" + AREA_NM[i] + "]=====\\n" + tx(i).replace(/\\s+$/, "")).join("\\n\\n") + "\\n" : tx(parts[0]));
@@ -1195,7 +1251,7 @@ window.NEWMM_FINDX = memoFind;
             headerPattern: /^=====\\[(가|나|다)\\]=====[ \\t]*\\r?$/m,
             fromHtmlSection: section => {
                 const i = parseInt(section.getAttribute("data-memo-area"), 10) - 1;
-                return i >= 0 && i \u003c 14 ? { i, html: ta.sanitize(section.innerHTML) } : null;
+                return i >= 0 && i \u003c 14 ? { i, html: ta.sanitize(section.innerHTML), zoom: Number(section.getAttribute("data-zoom")) || 0 } : null;
             },
             fromTextSection: (label, body) => ({
                 i: AREA_NM.indexOf(label),
@@ -5657,7 +5713,7 @@ makeRich(lgEd);
 const ALL_EDS = EDS.concat([monthMemoBody, alwaysMemoBody, yearMemoBody], WKP.map(p => p.body), [lgEd]); /* NEWMM_SHARED_CODE:editorHooks */
 window.refreshSplit = () => { };
 window.refreshLabels = () => { };
-window.clearLayoutPrefs = () => { try { localStorage.removeItem("memo-cal-wk-lay"); localStorage.removeItem("memo-cal-view"); localStorage.removeItem("memo-cal-lg-h"); localStorage.removeItem("memo-cal-day-h"); localStorage.removeItem("memo-cal-wk-h"); localStorage.removeItem("memo-cal-lg-area"); localStorage.removeItem("memo-cal-lg-lay"); localStorage.removeItem("memo-cal-tb-hide"); } catch (e) { } };
+window.clearLayoutPrefs = () => { try { localStorage.removeItem("memo-cal-wk-lay"); localStorage.removeItem("memo-cal-view"); localStorage.removeItem("memo-cal-lg-h"); localStorage.removeItem("memo-cal-day-h"); localStorage.removeItem("memo-cal-wk-h"); localStorage.removeItem("memo-cal-lg-area"); localStorage.removeItem("memo-cal-lg-lay"); localStorage.removeItem("memo-cal-tb-hide"); localStorage.removeItem("memo-cal-zoom"); } catch (e) { } };
 renderCal();
 /* ===== 커서가 있는 날짜 칸 넓히기 (일 단위 7x6) =====
    - 커서가 있는 칸의 행을 넓히고, 폭에 여유가 있으면 열도 넓혀요 (좁은 휴대폰 세로 화면은 행만)
@@ -6569,6 +6625,7 @@ const lgEl = document.createElement("div");
 lgEl.id = "ledger";
 lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003cspan class="lg-hctl">\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="number" id="lgHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" inputmode="numeric" aria-label="행 높이 숫자 입력" title="행 높이를 숫자로 직접 입력해요 (Enter 또는 다른 곳을 누르면 적용)">\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="모든 행의 행 높이를 늘리거나 줄여요">\u003c/span>\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
 document.getElementById("edwrap").appendChild(lgEl);
+const lgAreaEl = lgEl.querySelector(".lg-areas"); // [보이는 영역]은 [화면 구성] 창으로 옮겨요
 const lgBar = lgEl.querySelector(".lg-bar"); // 영역·잔액 그래프·행 높이: 아래에서 화면 구성 줄(툴바 위)로 옮겨요
 const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH"), lgNum = lgEl.querySelector("#lgHN");
 const lgCells = []; // lgCells[월 0~11][일 1~31]
@@ -6806,7 +6863,7 @@ var lgFrom = false; // 연간 화면의 ⤢ 로 날짜 확대를 열어 둔 상�
 function lgSetArea(a, keep) {
     lgArea = a === "memo" || a === "money" ? a : "all";
     lgEl.dataset.area = lgBar.dataset.area = lgArea;
-    lgBar.querySelectorAll(".lg-areas button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.area === lgArea)));
+    lgAreaEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.area === lgArea)));
     if (keep)
         try {
             localStorage.setItem(LG_AREA_KEY, lgArea);
@@ -7497,7 +7554,7 @@ ymSpl.addEventListener("pointerdown", e => {
 ymSpl.addEventListener("pointermove", e => {
     if (!ymDrag || ymDrag.id !== e.pointerId)
         return;
-    ymFrac = (ymDrag.h + e.clientY - ymDrag.y) / ymAvail();
+    ymFrac = (ymDrag.h + (e.clientY - ymDrag.y) / (Number(lgEl.style.zoom) || 1)) / ymAvail();
     ymLayout();
     ymFrac = yearMemo.offsetHeight / ymAvail(); // 끝을 넘어 끌어도 되돌릴 때 바로 따라오게
 });
@@ -7572,7 +7629,7 @@ let ymDrag2 = null;
 const ymMove2 = e => {
     if (!ymDrag2 || ymDrag2.id !== e.pointerId)
         return;
-    ymSumFrac = (ymDrag2.s + e.clientY - ymDrag2.y) / ymViewH;
+    ymSumFrac = (ymDrag2.s + (e.clientY - ymDrag2.y) / (Number(lgEl.style.zoom) || 1)) / ymViewH;
     ymLayout();
     ymSumFrac = ymSum() / ymViewH; // 끝을 넘어 끌어도 되돌릴 때 바로 따라오게
 };
@@ -8038,7 +8095,7 @@ calZoom = function (i) {
     document.addEventListener("pointerdown", e => {
         down = true;
         byTouch = e.pointerType !== "mouse";
-        if (e.target.closest && e.target.closest(".lg-bar, #tb, #tbar"))
+        if (e.target.closest && e.target.closest(".lg-bar, #calViewPick, #tb, #tbar"))
             keepAt = Date.now();
     }, true);
     const release = () => {
@@ -9398,6 +9455,84 @@ renderCal = function () {
     return r;
 };
 tbhApply();
+/* ===== [화면 구성] 통합 버튼: 보이는 영역 + 화면 구성 + 화면 비율 (비율은 화면 구성마다 따로 기억, 기본 100%) ===== */
+const CZ_KEY = "memo-cal-zoom", CZ_STEPS = [100, 90, 80, 70, 60, 50];
+let czVal = {};
+try {
+    czVal = JSON.parse(localStorage.getItem(CZ_KEY)) || {};
+}
+catch (_) { }
+const czGet = v => CZ_STEPS.includes(czVal[v]) ? czVal[v] : 100;
+window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); return ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1; };
+const czCss = document.createElement("style");
+czCss.textContent = [
+    "#calViewPick .vp-area { margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--line); }",
+    "#calViewPick .vp-area #calAreaCtl, #calViewPick .vp-area .lg-areas { display:flex; margin:6px 0 0; }",
+    "#calViewPick .vp-area button { flex:1; border-radius:0; font-size:12.5px; padding:4px 6px; }",
+    "#calViewPick .vp-area button + button { border-left:0; }",
+    "#calViewPick .vp-area button:first-child { border-radius:7px 0 0 7px; }",
+    "#calViewPick .vp-area button:last-child { border-radius:0 7px 7px 0; }",
+    "#calViewPick .vp-area .lg-areas, body.yrview #calViewPick .vp-area #calAreaCtl { display:none; }",
+    "body.yrview #calViewPick .vp-area .lg-areas { display:flex; }",
+    "#calViewPick .vp-item { display:flex; align-items:center; gap:6px; margin:6px 0; }",
+    "#calViewPick .vp-item .vp-opt { flex:1; min-width:0; margin:0; }",
+    "#calViewPick .vp-item select { font:inherit; font-size:12.5px; padding:4px 2px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:var(--ink); cursor:pointer; }",
+    "#calViewPick .vp-item select.cut { color:#339af0; font-weight:700; }"
+].join(" ");
+document.head.appendChild(czCss);
+const czAreaBox = document.createElement("div"), czAreaName = document.createElement("b");
+czAreaBox.className = "vp-area";
+czAreaName.textContent = "보이는 영역";
+czAreaBox.append(czAreaName, cmCtl, lgAreaEl);
+viewPick.querySelector("b").textContent = "화면 구성 · 화면 비율";
+viewPick.prepend(czAreaBox);
+const czSels = Array.from(viewPick.querySelectorAll(".vp-opt"), lab => {
+    const item = document.createElement("div"), sel = document.createElement("select"), v = lab.dataset.v;
+    item.className = "vp-item";
+    sel.dataset.zoomView = v;
+    sel.setAttribute("aria-label", lab.querySelector("span").firstChild.textContent + " 화면 비율");
+    CZ_STEPS.forEach(z => { const o = document.createElement("option"); o.value = String(z); o.textContent = z + "%"; sel.append(o); });
+    lab.before(item);
+    item.append(lab, sel);
+    sel.addEventListener("change", () => {
+        czVal[v] = Number(sel.value);
+        try {
+            localStorage.setItem(CZ_KEY, JSON.stringify(czVal));
+        }
+        catch (_) { }
+        czApply();
+        window.dispatchEvent(new Event("resize")); // 칸 크기를 다시 맞춰요
+    });
+    return sel;
+});
+function czLabel() {
+    const view = tbhView(), area = calView === "year" ? lgArea : cmArea;
+    viewBtn.textContent = (view === "week" ? "주" : view === "year" ? "일(연간)" : "일(월간)") + " · " + (area === "money" ? "가계부 영역" : area === "memo" ? "메모 영역" : "모든 영역") + " · " + czGet(view) + "% ▾";
+    czSels.forEach(sel => {
+        const z = czGet(sel.dataset.zoomView);
+        sel.value = String(z);
+        sel.classList.toggle("cut", z !== 100);
+    });
+}
+function czApply() {
+    const css = z => z === 100 ? "" : String(z / 100);
+    calGrid.style.zoom = css(czGet(tbhView())); // 연간 화면에서 연 날짜 확대는 연간 비율을 따라요
+    lgEl.style.zoom = css(czGet("year"));
+    czLabel();
+}
+viewBtn.title = "보이는 영역 · 화면 구성 · 화면 비율을 고릅니다";
+const czBaseViewUi = wkViewUi;
+wkViewUi = function () {
+    czBaseViewUi.apply(this, arguments);
+    czLabel();
+};
+czAreaBox.addEventListener("click", czLabel);
+const czBaseTbh = tbhApply;
+tbhApply = function () {
+    czBaseTbh.apply(this, arguments);
+    czApply();
+};
+czApply();
 /* ===== 일 단위(월간)·주 단위의 행 높이: 모든 행에 적용해요 (주 단위의 주간 메모 칸은 3개 행이라 행 높이의 3배, 화면마다 따로 기억, 0 = 화면에 맞춤) ===== */
 const DAYH_KEY = { day: "memo-cal-day-h", week: "memo-cal-wk-h" };
 const dayhClamp = v => Math.max(LG_H_MIN, Math.min(LG_H_MAX, Math.round(v)));
@@ -11162,7 +11297,7 @@ function openOpenShared(fname, parts, ownLabel, onOwnImport, onOwnDone) {
             s.forEach(p => { if (onOwnImport)
                 onOwnImport(p, rep);
             else
-                put(EDS[p.i], p.html, rep); });
+                { put(EDS[p.i], p.html, rep); if (p.zoom && window.NEWMM_ZOOM) { window.NEWMM_ZOOM.set(p.i, p.zoom); window.NEWMM_ZOOM.persist(); } } });
             if (onOwnDone)
                 onOwnDone(s, rep);
             close();
@@ -11171,7 +11306,9 @@ function openOpenShared(fname, parts, ownLabel, onOwnImport, onOwnDone) {
         else {
             const hd = q("[data-hd]"), withHd = !!(hd && hd.checked);
             const head = p => { if (!withHd || !(p.date || p.title)) return ""; const l = p.label || p.date || ""; return '\u003cdiv style="font-weight:700">' + esc(l + (p.title ? (l ? " · " : "") + p.title : "")) + "\u003c/div>"; };
+            const fresh = rep || tgt.value === "";
             put(tgt, s.map(p => head(p) + p.html).join("\u003cbr>"), rep);
+            if (fresh && s.length === 1 && s[0].zoom && window.NEWMM_ZOOM) { window.NEWMM_ZOOM.set(cur, s[0].zoom); window.NEWMM_ZOOM.persist(); }
             close();
             say("열었어요: " + fname + " → " + (tgt.areaName || AREA_NM[cur]) + " 영역", "ok");
         }
@@ -13922,7 +14059,7 @@ function tbl(op) {
         }
         const second = tab.cloneNode(false);
         { // 분리된 두 표의 크기: 원래 표의 칸 크기를 그대로 나눠 가져요
-            const R0 = allRows.map(r => r.getBoundingClientRect().height), C0 = Array.from(allRows[0].cells).map(c => c.getBoundingClientRect().width);
+            const R0 = allRows.map(r => r.getBoundingClientRect().height / (window.NEWMM_ZF ? window.NEWMM_ZF(tab) : 1)), C0 = Array.from(allRows[0].cells).map(c => c.getBoundingClientRect().width / (window.NEWMM_ZF ? window.NEWMM_ZF(tab) : 1));
             const sum = (a, f, t) => Math.round(a.slice(f, t).reduce((x, y) => x + y, 0));
             if (vertical) {
                 if (tab.style.height) {
@@ -16528,7 +16665,7 @@ onEd("click", e => {
         const rzCols = [];
         for (let j = 0; j \u003c rzN; j++) {
             const cell = repCol(rzG, j);
-            rzCols[j] = cell ? cell.getBoundingClientRect().width : 0;
+            rzCols[j] = cell ? cell.getBoundingClientRect().width / (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1) : 0;
         }
         const rzKnown = rzCols.filter(v => v > 0);
         const rzAvg = rzKnown.length ? rzKnown.reduce((a, b) => a + b, 0) / rzKnown.length : 60;
@@ -16537,7 +16674,7 @@ onEd("click", e => {
                 rzCols[j] = rzAvg;
         for (let j = 0; j \u003c rzN; j++)
             setCol(rzG, j, rzCols[j]);
-        rzDrag = { x: e.clientX, w: rzTab.getBoundingClientRect().width, cols: rzCols, G: rzG, id: e.pointerId };
+        rzDrag = { x: e.clientX, k: (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), w: rzTab.getBoundingClientRect().width / (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), cols: rzCols, G: rzG, id: e.pointerId };
         try {
             RZ.setPointerCapture(e.pointerId);
         }
@@ -16547,7 +16684,7 @@ onEd("click", e => {
     RZ.addEventListener("pointermove", e => {
         if (!rzDrag || e.pointerId !== rzDrag.id || !rzTab)
             return;
-        const nextW = Math.round(Math.min(4000, Math.max(60, rzDrag.w + e.clientX - rzDrag.x)));
+        const nextW = Math.round(Math.min(4000, Math.max(60, rzDrag.w + (e.clientX - rzDrag.x) / rzDrag.k)));
         const factor = nextW / Math.max(1, rzDrag.w);
         // 모든 열의 너비를 원래 비율대로 같이 변경해 열 내부의 긴 글자나
         // 이전에 지정한 개별 열 너비가 표 전체의 축소를 막지 않게 합니다.
@@ -16576,7 +16713,7 @@ onEd("click", e => {
         if (e.button > 0 || !rzTab)
             return;
         e.preventDefault();
-        bzDrag = { y: e.clientY, h: rzTab.getBoundingClientRect().height, id: e.pointerId };
+        bzDrag = { y: e.clientY, k: (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), h: rzTab.getBoundingClientRect().height / (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), id: e.pointerId };
         try {
             BZ.setPointerCapture(e.pointerId);
         }
@@ -16586,7 +16723,7 @@ onEd("click", e => {
     BZ.addEventListener("pointermove", e => {
         if (!bzDrag || e.pointerId !== bzDrag.id || !rzTab)
             return;
-        rzTab.style.height = Math.round(Math.min(4000, Math.max(20, bzDrag.h + e.clientY - bzDrag.y))) + "px";
+        rzTab.style.height = Math.round(Math.min(4000, Math.max(20, bzDrag.h + (e.clientY - bzDrag.y) / bzDrag.k))) + "px";
         rzPlace();
         schedulePaint();
     });
@@ -16653,8 +16790,8 @@ onEd("click", e => {
                 return;
             }
             const D = cdrag, col = D.k === "col", j = D.j, G = D.G, min = col ? 24 : 16, tot = D.v[j] + D.v[j + 1];
-            const d = Math.round(Math.min(D.v[j + 1] - min, Math.max(min - D.v[j], (col ? e.clientX - D.x : e.clientY - D.y))));
-            const set = col ? setCol : setRow, rep = col ? repCol : repRow, size = c => c ? c.getBoundingClientRect()[col ? "width" : "height"] : null;
+            const d = Math.round(Math.min(D.v[j + 1] - min, Math.max(min - D.v[j], (col ? e.clientX - D.x : e.clientY - D.y) / D.z)));
+            const set = col ? setCol : setRow, rep = col ? repCol : repRow, size = c => c ? c.getBoundingClientRect()[col ? "width" : "height"] / D.z : null;
             let a = D.v[j] + d, b = tot - a;
             set(G, j, a);
             set(G, j + 1, b);
@@ -16698,7 +16835,7 @@ onEd("click", e => {
         const n = col ? G.g.reduce((m, r) => Math.max(m, r ? r.length : 0), 0) : G.g.length, v = [];
         for (let j = 0; j \u003c n; j++) {
             const cl = (col ? repCol : repRow)(G, j);
-            v[j] = cl ? cl.getBoundingClientRect()[col ? "width" : "height"] : 0;
+            v[j] = cl ? cl.getBoundingClientRect()[col ? "width" : "height"] / (window.NEWMM_ZF ? window.NEWMM_ZF(cl) : 1) : 0;
         }
         const known = v.filter(x => x > 0), avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : (col ? 60 : 24);
         for (let j = 0; j \u003c n; j++)
@@ -16707,8 +16844,8 @@ onEd("click", e => {
         const tr = tab.getBoundingClientRect();
         for (let j = 0; j \u003c n; j++)
             (col ? setCol : setRow)(G, j, v[j]); // 모든 열(행)의 현재 크기를 먼저 고정하고, 표 전체 크기도 지금 크기로 고정
-        tab.style[col ? "width" : "height"] = Math.round(col ? tr.width : tr.height) + "px";
-        cdrag = { k: h.k, tab, G, j: h.j, v, x: e.clientX, y: e.clientY, ed: h.ed };
+        tab.style[col ? "width" : "height"] = Math.round((col ? tr.width : tr.height) / (window.NEWMM_ZF ? window.NEWMM_ZF(tab) : 1)) + "px";
+        cdrag = { k: h.k, tab, G, j: h.j, v, z: (window.NEWMM_ZF ? window.NEWMM_ZF(tab) : 1), x: e.clientX, y: e.clientY, ed: h.ed };
     }, true);
     function cdEnd() {
         if (!cdrag)
@@ -17474,7 +17611,7 @@ onEd("click", e => {
         const v = [];
         for (let j = 0; j \u003c n; j++) {
             const cl = rep(G, j);
-            v[j] = cl ? cl.getBoundingClientRect()[col ? "width" : "height"] : 0;
+            v[j] = cl ? cl.getBoundingClientRect()[col ? "width" : "height"] / (window.NEWMM_ZF ? window.NEWMM_ZF(cl) : 1) : 0;
         }
         const known = v.filter(x => x > 0), avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : (col ? 60 : 24);
         for (let j = 0; j \u003c n; j++)
@@ -17499,7 +17636,7 @@ onEd("click", e => {
             set(G, j, v[j]);
         const key = col ? "width" : "height";
         s.tab.style[key] = Math.round(v.reduce((a, b) => a + b, 0)) + "px";
-        s.tab.style[key] = Math.round(s.tab.getBoundingClientRect()[key]) + "px"; // 내용 때문에 못 줄어든 만큼 표 크기에 반영
+        s.tab.style[key] = Math.round(s.tab.getBoundingClientRect()[key] / (window.NEWMM_ZF ? window.NEWMM_ZF(s.tab) : 1)) + "px"; // 내용 때문에 못 줄어든 만큼 표 크기에 반영
         ed.dispatchEvent(new Event("input", { bubbles: true })); // 통합 실행 취소 기록에 크기 변경을 저장
         rzPlace();
         schedulePaint();
