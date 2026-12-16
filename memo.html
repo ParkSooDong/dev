@@ -748,6 +748,13 @@ window.NEWMM_AREAS = {
         ".areaGrid label.has b{color:#339af0}",
         ".areaGrid label i{font-style:normal;font-size:11px;color:var(--mute)}",
         ".areaGrid input{margin:0}",
+        "#areaPick .areaGrid{grid-template-columns:repeat(2,minmax(0,1fr))}",
+        ".areaCell{display:flex;align-items:center;gap:4px;min-width:0}",
+        ".areaCell label{flex:1}",
+        ".areaCell select{font:inherit;font-size:12.5px;padding:4px 2px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);cursor:pointer}",
+        ".areaCell select.cut{color:#339af0;font-weight:700}",
+        ".areaCell select:disabled{opacity:.35;cursor:default}",
+        "#areaPick .steps{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}",
         ".areaRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
         ".areaRow button{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}",
         ".areaRow button:hover{background:var(--line)}",
@@ -762,7 +769,7 @@ window.NEWMM_AREAS = {
     document.head.appendChild(css);
 
     const ctl = el("span"); ctl.id = "areaCountCtl";
-    const pickBtn = el("button", "fbbtn", ""); pickBtn.type = "button"; pickBtn.id = "areaPickBtn"; pickBtn.title = "메모장에 보일 영역을 체크박스로 고릅니다 (기본: 가·나·다)";
+    const pickBtn = el("button", "fbbtn", ""); pickBtn.type = "button"; pickBtn.id = "areaPickBtn"; pickBtn.title = "보일 영역을 고르고 영역별 화면 비율을 바꿔요 (기본: 가·나·다, 100%)";
     const delBtn = el("button", "fbbtn dng", "영역 삭제"); delBtn.type = "button"; delBtn.id = "areaDelBtn"; delBtn.title = "영역을 골라 그 영역의 메모를 모두 지웁니다 (전체 또는 체크한 영역만)";
     ctl.append(pickBtn, delBtn);
     const hdr = document.querySelector("header"); if (hdr) hdr.append(ctl);
@@ -771,7 +778,7 @@ window.NEWMM_AREAS = {
     const pgrid = el("div", "areaGrid"); const pcb = [];
     for (let i = 0; i < AREA_TOTAL; i++) {
         const lab = el("label"); const cb = document.createElement("input"); cb.type = "checkbox";
-        lab.append(cb, el("b", "", AREA_NAMES[i])); pgrid.append(lab); pcb.push({ lab, cb });
+        lab.append(cb, el("b", "", AREA_NAMES[i])); const cell = el("div", "areaCell"); cell.append(lab); pgrid.append(cell); pcb.push({ lab, cb });
         cb.addEventListener("change", () => {
             const s = new Set(visIdx); if (cb.checked) s.add(i); else s.delete(i);
             if (s.size === 0) { cb.checked = true; areaToast("표시 영역은 최소 1개가 필요해요"); return; }
@@ -784,7 +791,7 @@ window.NEWMM_AREAS = {
     bAll.addEventListener("click", () => { setVisibleList(Array.from({ length: AREA_TOTAL }, (_, i) => i)); persistAreas(); });
     bDef.addEventListener("click", () => { setVisibleList([0, 1, 2]); persistAreas(); });
     prow.append(bAll, bDef, bClose);
-    pick.append(el("b", "", "표시할 영역 선택 (최소 1개)"), pgrid, prow);
+    pick.append(el("b", "", "표시 영역(체크, 최소 1개)과 화면 비율"), pgrid, prow);
     document.body.append(pick);
 
     const del = el("div"); del.id = "areaDel"; del.hidden = true;
@@ -836,12 +843,12 @@ window.NEWMM_AREAS = {
         pick.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 8)) + "px";
         pick.style.top = (r.bottom + 6) + "px";
     }
+    pickBtn.addEventListener("mousedown", e => e.preventDefault()); /* 커서가 있는 영역 유지 */
     pickBtn.addEventListener("click", () => { if (pick.hidden) openPick(); else closePick(); });
     bClose.addEventListener("click", closePick);
     document.addEventListener("mousedown", e => { if (!pick.hidden && !pick.contains(e.target) && e.target !== pickBtn) closePick(); });
     document.addEventListener("keydown", e => { if (e.key !== "Escape") return; if (!del.hidden) { delClose(); e.stopPropagation(); } else if (!pick.hidden) closePick(); }, true);
     window.__areaUi = () => {
-        pickBtn.textContent = "표시 영역 " + visIdx.length + "/" + AREA_TOTAL + " ▾";
         pcb.forEach((x, i) => { x.cb.checked = visIdx.includes(i); x.lab.classList.toggle("has", EDS[i].value !== ""); });
     };
 })();
@@ -851,30 +858,21 @@ applyVisibleAreaCount(); /* 표시할 영역은 체크박스로 고르고, 고�
 const ZOOM_STEPS = [100, 90, 80, 70, 60, 50];
 const areaZoom = EDS.map(() => 100);
 const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === "button") e.type = "button"; return e; };
-const zoomBtn = mk("button", "fbbtn"); zoomBtn.id = "areaZoomBtn";
-zoomBtn.title = "영역을 여러 개 골라 화면 비율을 한 번에 바꿔요";
-const zoomPick = mk("div"); zoomPick.id = "zoomPick"; zoomPick.hidden = true;
-zoomPick.setAttribute("role", "dialog"); zoomPick.setAttribute("aria-label", "영역 화면 비율");
-const zoomGrid = mk("div", "areaGrid");
-const zoomBoxes = EDS.map((ed, i) => {
-    const lab = mk("label"), cb = mk("input"), pct = mk("i"); cb.type = "checkbox"; cb.value = String(i);
-    lab.append(cb, mk("b", "", AREA_NAMES[i]), pct); zoomGrid.append(lab);
-    return { lab, cb, pct };
+const zoomSels = Array.from(document.querySelectorAll("#areaPick .areaCell"), (cell, i) => {
+    const sel = mk("select"); sel.setAttribute("aria-label", AREA_NAMES[i] + " 영역 화면 비율");
+    ZOOM_STEPS.forEach(z => { const o = mk("option", "", z + "%"); o.value = String(z); sel.append(o); });
+    cell.append(sel);
+    return sel;
 });
-const zoomSum = mk("span", "sum");
-const zoomSteps = ZOOM_STEPS.map(z => { const b = mk("button", "", z + "%"); b.dataset.zoom = String(z); return b; });
-const zoomChosen = () => visIdx.filter(i => zoomBoxes[i].cb.checked);
 const syncZoomUi = () => {
     let i = 0; try { i = Math.max(0, EDS.indexOf(ta)); } catch (e) { }
-    zoomBtn.textContent = "화면 비율 (" + AREA_NAMES[i] + " " + areaZoom[i] + "%) ▾";
-    zoomBoxes.forEach((x, k) => {
-        x.lab.style.display = visIdx.includes(k) ? "" : "none";
-        x.pct.textContent = areaZoom[k] + "%";
-        x.lab.classList.toggle("has", areaZoom[k] !== 100);
+    const btn = document.getElementById("areaPickBtn");
+    if (btn) btn.textContent = "영역 " + visIdx.length + "/" + AREA_TOTAL + " · " + AREA_NAMES[i] + " " + areaZoom[i] + "% ▾";
+    zoomSels.forEach((sel, k) => {
+        sel.value = String(areaZoom[k]);
+        sel.disabled = !visIdx.includes(k);
+        sel.classList.toggle("cut", areaZoom[k] !== 100);
     });
-    const n = zoomChosen().length;
-    zoomSum.textContent = n ? n + "개 영역 선택" : "선택 없음";
-    zoomSteps.forEach(b => { b.disabled = !n; });
 };
 const setAreaZoom = (i, z) => {
     z = Math.round(Number(z));
@@ -890,44 +888,17 @@ window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); re
 window.NEWMM_ZOOM = { get: i => areaZoom[i], set: setAreaZoom, persist: () => persistAreas() };
 (() => {
     const css = mk("style");
-    css.textContent = [
-        "#zoomPick{position:fixed;z-index:160;width:min(340px,92vw);max-height:80vh;overflow:auto;padding:10px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.3);font-size:13px}",
-        "#zoomPick[hidden]{display:none}",
-        "#zoomPick .steps{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}",
-        ".edwrap.cmpm .rich{zoom:1!important}" /* 비교 중에는 줄을 맞춰야 해서 100% 로 보여요 */
-    ].join(" ");
+    css.textContent = ".edwrap.cmpm .rich{zoom:1!important}"; /* 비교 중에는 줄을 맞춰야 해서 100% 로 보여요 */
     document.head.appendChild(css);
-    const ctl = document.getElementById("areaCountCtl"); if (ctl) ctl.prepend(zoomBtn);
-    const bAll = mk("button", "", "전체 선택"), bNone = mk("button", "", "전체 해제"), bSmall = mk("button", "", "줄인 영역만"), bClose = mk("button", "", "닫기");
-    const pickRow = mk("div", "areaRow"); pickRow.append(bAll, bNone, bSmall, zoomSum);
-    const stepRow = mk("div", "areaRow steps"); stepRow.append(mk("b", "", "선택한 영역에 적용:"), ...zoomSteps, bClose);
-    zoomPick.append(mk("b", "", "비율을 바꿀 영역 체크"), zoomGrid, pickRow, stepRow);
-    document.body.append(zoomPick);
-    const choose = test => { zoomBoxes.forEach((x, i) => { x.cb.checked = visIdx.includes(i) && test(i); }); syncZoomUi(); };
-    const close = () => { zoomPick.hidden = true; zoomBtn.setAttribute("aria-expanded", "false"); };
-    const open = () => {
-        let cur = 0; try { cur = Math.max(0, EDS.indexOf(ta)); } catch (e) { }
-        choose(i => i === cur); /* 열 때는 커서가 있는 영역만 체크 */
-        zoomPick.hidden = false; zoomBtn.setAttribute("aria-expanded", "true");
-        const r = zoomBtn.getBoundingClientRect(), w = zoomPick.offsetWidth || 340;
-        zoomPick.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 8)) + "px";
-        zoomPick.style.top = (r.bottom + 6) + "px";
-    };
-    zoomBtn.addEventListener("mousedown", e => e.preventDefault());
-    zoomBtn.addEventListener("click", () => { if (zoomPick.hidden) open(); else close(); });
-    zoomBoxes.forEach(x => x.cb.addEventListener("change", syncZoomUi));
-    bAll.addEventListener("click", () => choose(() => true));
-    bNone.addEventListener("click", () => choose(() => false));
-    bSmall.addEventListener("click", () => choose(i => areaZoom[i] !== 100));
-    bClose.addEventListener("click", close);
-    zoomSteps.forEach(b => b.addEventListener("click", () => {
-        const list = zoomChosen().filter(i => !EDS[i].disabled);
-        if (!list.length) return;
-        list.forEach(i => setAreaZoom(i, b.dataset.zoom));
+    const apply = (list, z) => {
+        list.filter(i => !EDS[i].disabled).forEach(i => setAreaZoom(i, z));
+        syncZoomUi();
         persistAreas();
-    }));
-    document.addEventListener("mousedown", e => { if (!zoomPick.hidden && !zoomPick.contains(e.target) && e.target !== zoomBtn) close(); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && !zoomPick.hidden) close(); }, true);
+    };
+    zoomSels.forEach((sel, i) => sel.addEventListener("change", () => apply([i], sel.value)));
+    const stepRow = mk("div", "areaRow steps"); stepRow.append(mk("b", "", "표시 영역 일괄:"));
+    ZOOM_STEPS.forEach(z => { const b = mk("button", "", z + "%"); b.addEventListener("click", () => apply(visIdx, z)); stepRow.append(b); });
+    const grid = document.querySelector("#areaPick .areaGrid"); if (grid) grid.after(stepRow);
     const areaUi = window.__areaUi;
     window.__areaUi = () => { if (areaUi) areaUi(); syncZoomUi(); };
     syncZoomUi();
