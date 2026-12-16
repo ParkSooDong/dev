@@ -6567,7 +6567,7 @@ document.head.appendChild(lgStyle);
 /* --- 12개월 x 31일 표 --- */
 const lgEl = document.createElement("div");
 lgEl.id = "ledger";
-lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003cspan class="lg-hctl">\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="number" id="lgHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" inputmode="numeric" aria-label="행 높이 숫자 입력" title="행 높이를 숫자로 직접 입력해요 (Enter 또는 다른 곳을 누르면 적용)">\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="날짜 칸의 행 높이를 늘리거나 줄여요">\u003c/span>\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
+lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003cspan class="lg-hctl">\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="number" id="lgHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" inputmode="numeric" aria-label="행 높이 숫자 입력" title="행 높이를 숫자로 직접 입력해요 (Enter 또는 다른 곳을 누르면 적용)">\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="모든 행의 행 높이를 늘리거나 줄여요">\u003c/span>\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
 document.getElementById("edwrap").appendChild(lgEl);
 const lgBar = lgEl.querySelector(".lg-bar"); // 영역·잔액 그래프·행 높이: 아래에서 화면 구성 줄(툴바 위)로 옮겨요
 const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH"), lgNum = lgEl.querySelector("#lgHN");
@@ -7390,10 +7390,10 @@ ymCss.textContent = [
     "#ledger .ym-wrap .mm-body { flex:1; min-height:0; width:auto; overflow:auto; padding:5px 7px; border:0; border-radius:0; background:transparent; font-size:13px; line-height:1.45; }"
 ].join(" ");
 document.head.appendChild(ymCss);
-/* --- 연간 메모 ↔ 월간 메모 크기 조절: 둘이 차지하는 전체 높이는 [일(월간)] 날짜 칸 4개 행과 같고,
+/* --- 연간 메모 ↔ 월간 메모 크기 조절: 둘이 차지하는 전체 높이는 [일(연간)] 날짜 칸 8개 행(각각 4개 행)과 같고 행 높이 슬라이더를 따라가며,
    사이의 구분선을 끌면(또는 ↑↓ 키) 한쪽의 제목+내용 한 줄이 보이는 곳까지 다른 쪽을 키울 수 있어요.
-   구분선 더블클릭·Home 키·[화면 구성]의 [연간·월간 메모 기본 비율]은 기본값(2개 행 + 2개 행)으로 돌아가요 --- */
-var ymFrac = null, ymBase = 0, ymGap = 4; // ymFrac: 연간 메모가 차지하는 비율 (null: 기본 2행+2행)
+   구분선 더블클릭·Home 키·[화면 구성]의 [연간·월간 메모 기본 비율]은 기본값(4개 행 + 4개 행)으로 돌아가요 --- */
+var ymFrac = null, ymBase = 0, ymGap = 4; // ymFrac: 연간 메모가 차지하는 비율 (null: 기본 4행+4행)
 const YM_FRAC_KEY = "memo-cal-ym-frac";
 try {
     const f0 = parseFloat(localStorage.getItem(YM_FRAC_KEY));
@@ -7415,12 +7415,12 @@ const ymSpl = document.createElement("div");
 ymSpl.className = "ym-spl";
 ymSpl.setAttribute("role", "separator");
 ymSpl.setAttribute("aria-orientation", "horizontal");
-ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 2행+2행)");
-ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 2행 + 2행)";
+ymSpl.setAttribute("aria-label", "연간 메모와 월간 메모 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 4행+4행)");
+ymSpl.title = "드래그해서 크기 조절 (더블클릭: 기본 4행 + 4행)";
 ymSpl.tabIndex = 0;
 ymWrap.appendChild(ymSpl);
 var ymCenterPending = false; var ymHoldUntil = 0, ymHoldTop = 0;
-var ymViewH = 0, ymSumFrac = null, ymSplitMode, ymAway = false, ymLastTop = 0; // ymSumFrac: 연간+월간 메모 높이 합 ÷ 보이는 높이 (null: 기본 4개 행)
+var ymViewH = 0, ymSumFrac = null, ymSplitMode, ymAway = false, ymLastTop = 0; // ymSumFrac: 연간+월간 메모 높이 합 ÷ 보이는 높이 (null: 기본 8개 행)
 const YM_SUM_KEY = "memo-cal-ym-sum";
 try {
     const s0 = parseFloat(localStorage.getItem(YM_SUM_KEY));
@@ -7431,7 +7431,7 @@ catch (_) { }
 // 연간+월간 메모의 높이 합 (사이 구분선 간격은 따로): 각자 줄어들 수 있는 끝 ~ 보이는 높이에서 표 한 줄 정도를 남긴 곳
 function ymSum() {
     const mn = ymMin(yearMemo) + ymMin(monthMemo), mx = Math.max(mn, ymViewH - ymGap - 8 - 60);
-    const s = ymSumFrac === null ? 4 * ymBase + 2 * ymGap : Math.round(ymSumFrac * ymViewH);
+    const s = ymSumFrac === null ? 8 * ymBase : Math.round(ymSumFrac * ymViewH);
     return Math.max(mn, Math.min(mx, s));
 }
 const ymAvail = ymSum;
@@ -7532,7 +7532,7 @@ ymSpl.addEventListener("keydown", e => {
 /* --- 연간·월간 메모 ↔ 날짜별 메모(1~12월 표)의 스크롤 ---
    - 연간+월간 메모의 높이 합이 보이는 높이의 50% 이상이면 [나눔]: 메모는 위에 두고, 날짜별 메모(표)만 따로 스크롤바로 움직여요
    - 월간 메모 아래 구분선을 끌어 50% 아래로 줄이면 즉시 [하나]: 연간·월간·날짜별 메모가 하나의 스크롤바로 움직여요
-   - [하나]에서 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기(2행+2행)로 되돌리고 [나눔]으로 바꿔요 */
+   - [하나]에서 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기(4행+4행)로 되돌리고 [나눔]으로 바꿔요 */
 const ymSpl2Css = document.createElement("style");
 ymSpl2Css.textContent = [
     "#ledger .ym-wrap { z-index:4; }",
@@ -7547,8 +7547,8 @@ const ymSpl2 = document.createElement("div");
 ymSpl2.className = "ym-spl2";
 ymSpl2.setAttribute("role", "separator");
 ymSpl2.setAttribute("aria-orientation", "horizontal");
-ymSpl2.setAttribute("aria-label", "연간·월간 메모 영역 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 2행+2행)");
-ymSpl2.title = "드래그해서 메모 영역 크기 조절 (더블클릭: 기본 2행 + 2행) · 보이는 높이의 50% 아래로 줄이면 날짜별 메모와 하나의 스크롤바로 움직여요";
+ymSpl2.setAttribute("aria-label", "연간·월간 메모 영역 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 4행+4행)");
+ymSpl2.title = "드래그해서 메모 영역 크기 조절 (더블클릭: 기본 4행 + 4행) · 보이는 높이의 50% 아래로 줄이면 날짜별 메모와 하나의 스크롤바로 움직여요";
 ymSpl2.tabIndex = 0;
 ymWrap.appendChild(ymSpl2);
 function ymModeUpdate(sum) {
@@ -7639,10 +7639,9 @@ function ymSize() {
     if (calView !== "year" || !lgEl.clientHeight)
         return;
     const cs = getComputedStyle(calGrid), gap = parseFloat(cs.rowGap) || 4, pad = parseFloat(cs.paddingBottom) || 0;
-    const min = window.matchMedia("(max-width:720px) and (orientation:portrait)").matches ? 76 : 90;
     ymViewH = lgEl.clientHeight;
-    const base = Math.max(min, Math.floor((ymViewH - pad - 5 * gap) / 6)); // 일(월간) 7x6 달력 한 행의 높이
-    ymWrap.style.setProperty("--ym-h", (2 * base + gap) + "px"); // 두 행만큼씩
+    const base = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || LG_H_DEF; // 날짜 칸 한 행의 높이 (행 높이 슬라이더 값)
+    ymWrap.style.setProperty("--ym-h", (4 * base) + "px"); // 연간 메모·월간 메모는 각각 4개 행만큼씩
     ymWrap.style.setProperty("--ym-gap", gap + "px");
     ymBase = base;
     ymGap = gap;
@@ -7659,6 +7658,25 @@ function ymPlace() {
         calGrid.insertBefore(monthMemo, deletePanel);
     }
 }
+// 행 높이 슬라이더(숫자 입력 포함)를 움직이면 연간 메모·월간 메모도 각각 행 높이의 4배로 따라가요.
+// 그 합(행 높이의 8배)이 보이는 높이의 절반 이상이면 날짜별 메모에만 스크롤바, 절반 아래면 세 영역이 하나의 스크롤바로 움직여요 (ymModeUpdate)
+const ymBaseHeight = lgSetHeight;
+lgSetHeight = function (h, keep) {
+    const old = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || 0, top0 = lgScroll.scrollTop, off0 = lgGrid.offsetTop;
+    ymBaseHeight(h, keep);
+    if (keep) { // 사용자가 행 높이를 바꾼 때는 구분선으로 조절해 둔 크기 대신 행 높이 기준 기본값(4행+4행)을 따라요
+        ymFrac = null;
+        ymSumFrac = null;
+        ymKeep();
+    }
+    if (calView !== "year")
+        return;
+    ymSize();
+    // 메모 높이가 달라져 표의 위치가 밀렸어도 맨 위에 보이던 날짜를 그대로 (전환 직후 가운데 맞춤 중이면 그대로 둬요)
+    const nw = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || 0;
+    if (old && nw && top0 > off0 && !(ymSplitMode && Date.now() < ymHoldUntil))
+        lgScroll.scrollTop = lgGrid.offsetTop + (top0 - off0) / old * nw;
+};
 function renderYearMemo() {
     if (ymShownYear !== null && ymShownYear !== String(calY)) { // 연도를 옮기기 전에 보이던 연도의 내용을 먼저 저장해요
         const yt = yearMemoTitle.value.trim(), yb = yearMemoBody.value;
@@ -8136,7 +8154,7 @@ viewPick.insertBefore(lgLayBox, viewPick.lastChild);
     const rb = document.createElement("button"), rr = document.createElement("div");
     rb.type = "button";
     rb.textContent = "연간·월간 메모 기본 비율";
-    rb.title = "연간 메모와 월간 메모를 기본 크기(2개 행 + 2개 행)로 되돌려요";
+    rb.title = "연간 메모와 월간 메모를 기본 크기(4개 행 + 4개 행)로 되돌려요";
     rb.addEventListener("click", ymReset);
     rr.className = "vp-row";
     rr.appendChild(rb);
@@ -9378,7 +9396,7 @@ renderCal = function () {
     return r;
 };
 tbhApply();
-/* ===== 일 단위(월간)·주 단위의 행 높이: 날짜 칸이 있는 행에만 적용해요 (화면마다 따로 기억, 0 = 화면에 맞춤) ===== */
+/* ===== 일 단위(월간)·주 단위의 행 높이: 모든 행에 적용해요 (주 단위의 주간 메모 칸은 3개 행이라 행 높이의 3배, 화면마다 따로 기억, 0 = 화면에 맞춤) ===== */
 const DAYH_KEY = { day: "memo-cal-day-h", week: "memo-cal-wk-h" };
 const dayhClamp = v => Math.max(LG_H_MIN, Math.min(LG_H_MAX, Math.round(v)));
 const dayhVal = { day: 0, week: 0 };
@@ -9402,7 +9420,7 @@ document.head.appendChild(dayhCss);
 const dayhCtl = document.createElement("span");
 dayhCtl.id = "calHCtl";
 dayhCtl.className = "lg-hctl";
-dayhCtl.innerHTML = '<label for="calH">행 높이</label><input type="number" id="calHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" inputmode="numeric" aria-label="행 높이 숫자 입력" title="날짜 칸의 행 높이를 숫자로 입력해요 (비우고 Enter 를 누르면 화면에 맞춤)"><input type="range" id="calH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" title="날짜 칸의 행 높이를 늘리거나 줄여요 (두 번 누르면 화면에 맞춤)">';
+dayhCtl.innerHTML = '<label for="calH">행 높이</label><input type="number" id="calHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" inputmode="numeric" aria-label="행 높이 숫자 입력" title="모든 행의 행 높이를 숫자로 입력해요 (비우고 Enter 를 누르면 화면에 맞춤)"><input type="range" id="calH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" title="모든 행의 행 높이를 늘리거나 줄여요 (두 번 누르면 화면에 맞춤)">';
 viewCtl.appendChild(dayhCtl);
 const dayhRange = dayhCtl.querySelector("#calH"), dayhNum = dayhCtl.querySelector("#calHN");
 function dayhApply() {
@@ -9420,11 +9438,11 @@ function dayhApply() {
             }
             catch (_) { }
         }
-        // 날짜 칸이 없는 행(주간 메모·월간 메모·DB)은 행 높이를 조절하기 전과 같은 크기를 지켜요
+        // 날짜 칸이 없는 행(월간 메모·삭제 칸·DB 등)을 포함해 모든 행이 같은 높이(H)예요.
+        // 주 단위의 주간 메모 칸은 1~3행을 합친 칸이라, 세 행이 행 사이 간격까지 합쳐 H 의 3배가 되게 맞춰요 (H 가 115 면 345)
         const gs = getComputedStyle(calGrid), gy = parseFloat(gs.rowGap) || 0, pad = parseFloat(gs.paddingBottom) || 0;
-        const min = !week && window.matchMedia("(max-width:720px) and (orientation:portrait)").matches ? 76 : 90;
-        const base = Math.max(min, Math.floor((calGrid.clientHeight - pad - (n - 1) * gy) / n));
-        const rows = Array.from({ length: n }, (_, r) => (week ? r === 3 : EDS.slice(r * 7, r * 7 + 7).some(e => e.dataset.date)) ? H : base);
+        const wkr = Math.round((3 * H - 2 * gy) / 3 * 100) / 100;
+        const rows = Array.from({ length: n }, (_, r) => week && r < 3 ? wkr : H);
         // 커서가 있는 칸은 일(연간)처럼 더 넓게 보여요
         const f = calGrid.classList.contains("cfit") ? CELLS.findIndex(c => c.classList.contains("cfocus")) : -1;
         const row = f < 0 ? -1 : week ? 3 : Math.floor(f / 7);
