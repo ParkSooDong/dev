@@ -847,20 +847,34 @@ window.NEWMM_AREAS = {
 })();
 applyVisibleAreaCount(); /* 표시할 영역은 체크박스로 고르고, 고른 영역 목록(vis)을 메모와 함께 DB·이 PC 에 저장 */
 
-/* ===== 영역별 화면 비율: 메모 내용·글자 크기는 그대로 두고 그 영역의 보이는 크기만 줄여요 (자동 스크롤바는 그대로) ===== */
+/* ===== 영역별 화면 비율: 메모 내용·글자 크기는 그대로 두고 고른 영역들의 보이는 크기만 줄여요 (자동 스크롤바는 그대로) ===== */
 const ZOOM_STEPS = [100, 90, 80, 70, 60, 50];
 const areaZoom = EDS.map(() => 100);
-const zoomSel = document.createElement("select");
-zoomSel.id = "areaZoomSel"; zoomSel.className = "fbbtn";
-zoomSel.title = "커서가 있는 메모 영역의 화면 비율 (이 영역만 축소돼요)";
-zoomSel.setAttribute("aria-label", "메모 영역 화면 비율");
-zoomSel.style.cssText = "width:auto;font:inherit;font-size:12px;padding:2px 6px;background:var(--card);color:var(--ink)";
-ZOOM_STEPS.forEach(z => { const o = document.createElement("option"); o.value = String(z); zoomSel.append(o); });
-const zoomTarget = () => { try { return Math.max(0, EDS.indexOf(ta)); } catch (e) { return 0; } };
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === "button") e.type = "button"; return e; };
+const zoomBtn = mk("button", "fbbtn"); zoomBtn.id = "areaZoomBtn";
+zoomBtn.title = "영역을 여러 개 골라 화면 비율을 한 번에 바꿔요";
+const zoomPick = mk("div"); zoomPick.id = "zoomPick"; zoomPick.hidden = true;
+zoomPick.setAttribute("role", "dialog"); zoomPick.setAttribute("aria-label", "영역 화면 비율");
+const zoomGrid = mk("div", "areaGrid");
+const zoomBoxes = EDS.map((ed, i) => {
+    const lab = mk("label"), cb = mk("input"), pct = mk("i"); cb.type = "checkbox"; cb.value = String(i);
+    lab.append(cb, mk("b", "", AREA_NAMES[i]), pct); zoomGrid.append(lab);
+    return { lab, cb, pct };
+});
+const zoomSum = mk("span", "sum");
+const zoomSteps = ZOOM_STEPS.map(z => { const b = mk("button", "", z + "%"); b.dataset.zoom = String(z); return b; });
+const zoomChosen = () => visIdx.filter(i => zoomBoxes[i].cb.checked);
 const syncZoomUi = () => {
-    const i = zoomTarget();
-    Array.from(zoomSel.options).forEach(o => { o.textContent = AREA_NAMES[i] + " 화면 " + o.value + "%"; });
-    zoomSel.value = String(areaZoom[i]);
+    let i = 0; try { i = Math.max(0, EDS.indexOf(ta)); } catch (e) { }
+    zoomBtn.textContent = "화면 비율 (" + AREA_NAMES[i] + " " + areaZoom[i] + "%) ▾";
+    zoomBoxes.forEach((x, k) => {
+        x.lab.style.display = visIdx.includes(k) ? "" : "none";
+        x.pct.textContent = areaZoom[k] + "%";
+        x.lab.classList.toggle("has", areaZoom[k] !== 100);
+    });
+    const n = zoomChosen().length;
+    zoomSum.textContent = n ? n + "개 영역 선택" : "선택 없음";
+    zoomSteps.forEach(b => { b.disabled = !n; });
 };
 const setAreaZoom = (i, z) => {
     z = Math.round(Number(z));
@@ -875,15 +889,45 @@ const loadZoom = o => EDS.forEach((ed, i) => setAreaZoom(i, o && o[i]));
 window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); return ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1; };
 window.NEWMM_ZOOM = { get: i => areaZoom[i], set: setAreaZoom, persist: () => persistAreas() };
 (() => {
-    const ctl = document.getElementById("areaCountCtl"); if (ctl) ctl.prepend(zoomSel);
-    const css = document.createElement("style");
-    css.textContent = ".edwrap.cmpm .rich{zoom:1!important}"; /* 비교 중에는 줄을 맞춰야 해서 100% 로 보여요 */
+    const css = mk("style");
+    css.textContent = [
+        "#zoomPick{position:fixed;z-index:160;width:min(340px,92vw);max-height:80vh;overflow:auto;padding:10px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.3);font-size:13px}",
+        "#zoomPick[hidden]{display:none}",
+        "#zoomPick .steps{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}",
+        ".edwrap.cmpm .rich{zoom:1!important}" /* 비교 중에는 줄을 맞춰야 해서 100% 로 보여요 */
+    ].join(" ");
     document.head.appendChild(css);
-    zoomSel.addEventListener("change", () => {
-        const i = zoomTarget();
-        if (EDS[i].disabled) { syncZoomUi(); return; }
-        setAreaZoom(i, zoomSel.value); persistAreas();
-    });
+    const ctl = document.getElementById("areaCountCtl"); if (ctl) ctl.prepend(zoomBtn);
+    const bAll = mk("button", "", "전체 선택"), bNone = mk("button", "", "전체 해제"), bSmall = mk("button", "", "줄인 영역만"), bClose = mk("button", "", "닫기");
+    const pickRow = mk("div", "areaRow"); pickRow.append(bAll, bNone, bSmall, zoomSum);
+    const stepRow = mk("div", "areaRow steps"); stepRow.append(mk("b", "", "선택한 영역에 적용:"), ...zoomSteps, bClose);
+    zoomPick.append(mk("b", "", "비율을 바꿀 영역 체크"), zoomGrid, pickRow, stepRow);
+    document.body.append(zoomPick);
+    const choose = test => { zoomBoxes.forEach((x, i) => { x.cb.checked = visIdx.includes(i) && test(i); }); syncZoomUi(); };
+    const close = () => { zoomPick.hidden = true; zoomBtn.setAttribute("aria-expanded", "false"); };
+    const open = () => {
+        let cur = 0; try { cur = Math.max(0, EDS.indexOf(ta)); } catch (e) { }
+        choose(i => i === cur); /* 열 때는 커서가 있는 영역만 체크 */
+        zoomPick.hidden = false; zoomBtn.setAttribute("aria-expanded", "true");
+        const r = zoomBtn.getBoundingClientRect(), w = zoomPick.offsetWidth || 340;
+        zoomPick.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 8)) + "px";
+        zoomPick.style.top = (r.bottom + 6) + "px";
+    };
+    zoomBtn.addEventListener("mousedown", e => e.preventDefault());
+    zoomBtn.addEventListener("click", () => { if (zoomPick.hidden) open(); else close(); });
+    zoomBoxes.forEach(x => x.cb.addEventListener("change", syncZoomUi));
+    bAll.addEventListener("click", () => choose(() => true));
+    bNone.addEventListener("click", () => choose(() => false));
+    bSmall.addEventListener("click", () => choose(i => areaZoom[i] !== 100));
+    bClose.addEventListener("click", close);
+    zoomSteps.forEach(b => b.addEventListener("click", () => {
+        const list = zoomChosen().filter(i => !EDS[i].disabled);
+        if (!list.length) return;
+        list.forEach(i => setAreaZoom(i, b.dataset.zoom));
+        persistAreas();
+    }));
+    document.addEventListener("mousedown", e => { if (!zoomPick.hidden && !zoomPick.contains(e.target) && e.target !== zoomBtn) close(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !zoomPick.hidden) close(); }, true);
     const areaUi = window.__areaUi;
     window.__areaUi = () => { if (areaUi) areaUi(); syncZoomUi(); };
     syncZoomUi();
