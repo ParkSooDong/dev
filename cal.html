@@ -71,7 +71,6 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - DBn 을 쓰는 중이면 DB_DOWNLOAD_URLS 의 같은 순번 (DB 비밀번호를 통과해 연결된 뒤에만)
    - DB_DOWNLOAD_URLS 는 위 DB_URL_INPUTS 와 줄 순서가 1:1 이에요. 빈 문자열이면 눌러도 아무 일도 없어요.
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
-   - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_cal.txt";
 const DB_DOWNLOAD_URLS = [
     "", // DB1
@@ -7786,6 +7785,49 @@ tbhApply = function () {
     czApply();
 };
 czApply();
+/* 팝업을 실제로 보이는 화면 안에 맞춰요: 넘치면 위로 올리고 안에서 스크롤, [닫기] 줄은 아래에 고정 */
+{
+    const pcss = document.createElement("style");
+    pcss.textContent = [
+        "#calViewPick { overscroll-behavior:contain; -webkit-overflow-scrolling:touch; touch-action:pan-y; }",
+        "#calViewPick > .vp-row:last-child { position:sticky; bottom:-10px; margin-bottom:-10px; padding:8px 0 10px; background:var(--card); border-top:1px solid var(--line); }",
+        "#calViewPick::-webkit-scrollbar { width:8px; }",
+        "#calViewPick::-webkit-scrollbar-thumb { background:var(--mute); border-radius:4px; }"
+    ].join(" ");
+    document.head.appendChild(pcss);
+}
+const fitViewPick = () => {
+    const pop = viewPick, btn = viewBtn;
+    if (!pop || !btn || pop.hidden)
+        return;
+    let top0 = 0, bottom = window.innerHeight;
+    try {
+        const fr = window.frameElement, vv = fr ? window.parent.visualViewport : window.visualViewport;
+        if (vv) {
+            const off = fr ? fr.getBoundingClientRect().top : 0;
+            top0 = Math.max(0, vv.offsetTop - off);
+            bottom = Math.min(bottom, vv.offsetTop + vv.height - off);
+        }
+    }
+    catch (_) { }
+    pop.style.maxHeight = Math.max(160, bottom - top0 - 16) + "px";
+    const h = pop.offsetHeight, below = btn.getBoundingClientRect().bottom + 6;
+    pop.style.top = Math.max(top0 + 8, Math.min(below, bottom - 8 - h)) + "px";
+};
+window.addEventListener("resize", fitViewPick);
+try {
+    const vv = (window.frameElement ? window.parent : window).visualViewport;
+    vv.addEventListener("resize", fitViewPick);
+    vv.addEventListener("scroll", fitViewPick);
+}
+catch (_) { }
+const fitBaseOpen = openViewPick;
+openViewPick = function () {
+    const r = fitBaseOpen.apply(this, arguments);
+    fitViewPick();
+    return r;
+};
+viewPick.addEventListener("change", fitViewPick);
 /* ===== 일 단위(월간)·주 단위의 행 높이: 모든 행에 적용해요 (주 단위의 주간 메모 칸은 3개 행이라 행 높이의 3배, 화면마다 따로 기억, 0 = 화면에 맞춤) ===== */
 const DAYH_KEY = { day: "memo-cal-day-h", week: "memo-cal-wk-h" };
 const dayhClamp = v => Math.max(LG_H_MIN, Math.min(LG_H_MAX, Math.round(v)));
