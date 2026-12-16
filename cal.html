@@ -5739,8 +5739,9 @@ catch (_) { }
 // 연간+월간 메모의 높이 합 (사이 구분선 간격은 따로): 각자 줄어들 수 있는 끝 ~ 보이는 높이에서 표 한 줄 정도를 남긴 곳
 function ymSum() {
     const mn = ymMin(yearMemo) + ymMin(monthMemo), mx = Math.max(mn, ymViewH - ymGap - 8 - 60);
-    const s = ymSumFrac === null ? 8 * ymBase : Math.round(ymSumFrac * ymViewH);
-    return Math.max(mn, Math.min(mx, s));
+    if (ymSumFrac === null)
+        return Math.max(mn, 8 * ymBase); // 기본값(행 높이의 8배)은 화면보다 커도 줄이지 않아요 (넘치면 [하나]로 함께 스크롤)
+    return Math.max(mn, Math.min(mx, Math.round(ymSumFrac * ymViewH)));
 }
 const ymAvail = ymSum;
 // 한쪽 메모가 줄어들 수 있는 끝: 머리줄(+월간 가계부 줄)+제목+내용 한 줄
@@ -5838,8 +5839,8 @@ ymSpl.addEventListener("keydown", e => {
     ymKeep();
 });
 /* --- 연간·월간 메모 ↔ 날짜별 메모(1~12월 표)의 스크롤 ---
-   - 연간+월간 메모의 높이 합이 보이는 높이의 50% 이상이면 [나눔]: 메모는 위에 두고, 날짜별 메모(표)만 따로 스크롤바로 움직여요
-   - 월간 메모 아래 구분선을 끌어 50% 아래로 줄이면 즉시 [하나]: 연간·월간·날짜별 메모가 하나의 스크롤바로 움직여요
+   - 메모 아래에 날짜 행 1개가 온전히 보이면 [나눔]: 메모는 위에 두고, 날짜별 메모(표)만 따로 스크롤바로 움직여요
+   - 날짜 행 1개가 온전히 보일 자리가 없으면 [하나]: 연간·월간·날짜별 메모가 하나의 스크롤바로 움직여요
    - [하나]에서 내렸다가 다시 올려 메모가 절반 이상 보이면 기본 크기(4행+4행)로 되돌리고 [나눔]으로 바꿔요 */
 const ymSpl2Css = document.createElement("style");
 ymSpl2Css.textContent = [
@@ -5856,11 +5857,12 @@ ymSpl2.className = "ym-spl2";
 ymSpl2.setAttribute("role", "separator");
 ymSpl2.setAttribute("aria-orientation", "horizontal");
 ymSpl2.setAttribute("aria-label", "연간·월간 메모 영역 크기 조절 (드래그, 위·아래 방향키, 더블클릭: 기본 4행+4행)");
-ymSpl2.title = "드래그해서 메모 영역 크기 조절 (더블클릭: 기본 4행 + 4행) · 보이는 높이의 50% 아래로 줄이면 날짜별 메모와 하나의 스크롤바로 움직여요";
+ymSpl2.title = "드래그해서 메모 영역 크기 조절 (더블클릭: 기본 4행 + 4행) · 아래에 날짜 행 1개가 온전히 보이지 않으면 날짜별 메모와 하나의 스크롤바로 움직여요";
 ymSpl2.tabIndex = 0;
 ymWrap.appendChild(ymSpl2);
 function ymModeUpdate(sum) {
-    const split = sum + ymGap + 8 >= ymViewH * 0.5;
+    // 메모 영역 아래에 날짜 행 1개(월 이름 줄 22px + 행 높이)가 온전히 보이면 [나눔], 그렇지 않으면 [하나]
+    const split = ymViewH - (sum + ymGap + 8 + 1) >= 22 + ymBase;
     if (split === ymSplitMode)
         return;
     ymSplitMode = split;
@@ -5967,7 +5969,7 @@ function ymPlace() {
     }
 }
 // 행 높이 슬라이더(숫자 입력 포함)를 움직이면 연간 메모·월간 메모도 각각 행 높이의 4배로 따라가요.
-// 그 합(행 높이의 8배)이 보이는 높이의 절반 이상이면 날짜별 메모에만 스크롤바, 절반 아래면 세 영역이 하나의 스크롤바로 움직여요 (ymModeUpdate)
+// 메모 영역 아래에 날짜 행 1개가 온전히 보이면 날짜별 메모에만 스크롤바, 행 1개가 안 들어가면 세 영역이 하나의 스크롤바로 움직여요 (ymModeUpdate)
 const ymBaseHeight = lgSetHeight;
 lgSetHeight = function (h, keep) {
     const old = parseFloat(lgGrid.style.getPropertyValue("--lgh")) || 0, top0 = lgScroll.scrollTop, off0 = lgGrid.offsetTop;
