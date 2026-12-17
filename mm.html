@@ -927,7 +927,7 @@ const setAreaZoom = (i, z) => {
 const zoomState = () => { const o = {}; areaZoom.forEach((z, i) => { if (z !== 100) o[i] = z; }); return Object.keys(o).length ? o : undefined; };
 const loadZoom = o => EDS.forEach((ed, i) => setAreaZoom(i, o && o[i]));
 /* 축소한 영역 안의 표·그림은 화면에서 잰 크기를 이 배율로 나눠야 실제 크기가 돼요 */
-window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); return ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1; };
+window.NEWMM_ZF = el => { const tb = el && el.closest && el.closest("table"), tz = (tb && Number(tb.style.zoom)) || 1; const ed = el && el.closest && el.closest(".rich"); return (ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1) * tz; };
 window.NEWMM_ZOOM = { get: i => areaZoom[i], set: setAreaZoom, persist: () => persistAreas() };
 (() => {
     const css = mk("style");
@@ -9500,7 +9500,7 @@ try {
 }
 catch (_) { }
 const czGet = v => CZ_STEPS.includes(czVal[v]) ? czVal[v] : 100;
-window.NEWMM_ZF = el => { const ed = el && el.closest && el.closest(".rich"); return ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1; };
+window.NEWMM_ZF = el => { const tb = el && el.closest && el.closest("table"), tz = (tb && Number(tb.style.zoom)) || 1; const ed = el && el.closest && el.closest(".rich"); return (ed && ed.offsetWidth ? Math.round(ed.getBoundingClientRect().width / ed.offsetWidth * 100) / 100 || 1 : 1) * tz; };
 const czCss = document.createElement("style");
 czCss.textContent = [
     "#calViewPick .vp-area { margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--line); }",
@@ -16738,6 +16738,17 @@ onEd("click", e => {
     onEd("input", rzSched);
     onEd("mouseup", rzSched);
     onEd("keyup", rzSched);
+    const rzApply = W => {
+        const D = rzDrag, f = W / Math.max(1, D.nat), small = f < 0.999;
+        for (const [cl, i] of D.G.info) {
+            if (!small && f > 1.001 && i.cs === 1 && D.cols[i.c] > 0)
+                cfSet(cl, "width", Math.round(D.cols[i.c] * f));
+            else
+                cl.style.removeProperty("width");
+        }
+        rzTab.style.zoom = small ? String(Math.max(0.2, Math.round(f * 1000) / 1000)) : "";
+        rzTab.style.width = !small && f > 1.001 ? Math.round(W) + "px" : "";
+    };
     /* 표 전체 너비 (오른쪽 손잡이) */
     RZ.addEventListener("pointerdown", e => {
         if (e.button > 0 || !rzTab)
@@ -16745,25 +16756,25 @@ onEd("click", e => {
         e.preventDefault();
         // 표 너비를 줄일 때 셀 내용의 최소 콘텐츠 너비가 표 전체 너비를 막지 않도록 고정 레이아웃을 사용합니다.
         // 일반 셀은 자연스럽게 줄바꿈되고, 셀맞춤 셀은 새 셀 너비에 맞춰 글자 크기를 다시 계산합니다.
-        rzTab.dataset.cfRzFixed = "1";
-        // 표 전체 너비를 줄이거나 늘릴 때 열 너비도 같은 비율로 함께 조정합니다.
-        // 개별 열 경계 드래그로 저장된 셀별 width가 표 전체 축소를 막지 않도록
-        // 드래그 시작 시 실제 열 너비를 기록하고, 매 이동마다 그 비율을 적용합니다.
         const rzG = gridOf(rzTab);
-        const rzN = rzG.g.reduce((m, row) => Math.max(m, row ? row.length : 0), 0);
-        const rzCols = [];
-        for (let j = 0; j \u003c rzN; j++) {
-            const cell = repCol(rzG, j);
-            rzCols[j] = cell ? cell.getBoundingClientRect().width / (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1) : 0;
+        const rzK = (window.NEWMM_ZF ? window.NEWMM_ZF(edOf(rzTab)) : 1) || 1;
+        const rzW0 = rzTab.getBoundingClientRect().width / rzK;
+        // 모든 셀을 한 줄로 되돌려 원래 크기를 잰 뒤, 그보다 좁히면 글자까지 함께 축소해요.
+        delete rzTab.dataset.cfRzFixed;
+        rzTab.style.zoom = "";
+        rzTab.style.width = "";
+        for (const [cl] of rzG.info) {
+            cl.style.removeProperty("width");
+            if (cl.getAttribute("data-cf-fit") !== "1")
+                cl.style.whiteSpace = "nowrap";
         }
-        const rzKnown = rzCols.filter(v => v > 0);
-        const rzAvg = rzKnown.length ? rzKnown.reduce((a, b) => a + b, 0) / rzKnown.length : 60;
-        for (let j = 0; j \u003c rzN; j++)
-            if (!(rzCols[j] > 0))
-                rzCols[j] = rzAvg;
-        for (let j = 0; j \u003c rzN; j++)
-            setCol(rzG, j, rzCols[j]);
-        rzDrag = { x: e.clientX, k: (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), w: rzTab.getBoundingClientRect().width / (window.NEWMM_ZF ? window.NEWMM_ZF(rzTab) : 1), cols: rzCols, G: rzG, id: e.pointerId };
+        const rzNat = rzTab.getBoundingClientRect().width / rzK;
+        const rzCols = [];
+        for (const [cl, i] of rzG.info)
+            if (i.cs === 1)
+                rzCols[i.c] = cl.getBoundingClientRect().width / rzK;
+        rzDrag = { x: e.clientX, k: rzK, w: rzW0, nat: rzNat, cols: rzCols, G: rzG, id: e.pointerId };
+        rzApply(rzW0);
         try {
             RZ.setPointerCapture(e.pointerId);
         }
@@ -16774,12 +16785,7 @@ onEd("click", e => {
         if (!rzDrag || e.pointerId !== rzDrag.id || !rzTab)
             return;
         const nextW = Math.round(Math.min(4000, Math.max(60, rzDrag.w + (e.clientX - rzDrag.x) / rzDrag.k)));
-        const factor = nextW / Math.max(1, rzDrag.w);
-        // 모든 열의 너비를 원래 비율대로 같이 변경해 열 내부의 긴 글자나
-        // 이전에 지정한 개별 열 너비가 표 전체의 축소를 막지 않게 합니다.
-        for (let j = 0; j \u003c rzDrag.cols.length; j++)
-            setCol(rzDrag.G, j, Math.max(1, rzDrag.cols[j] * factor));
-        rzTab.style.width = nextW + "px";
+        rzApply(nextW);
         rzPlace();
         schedulePaint();
     });
@@ -16791,8 +16797,10 @@ onEd("click", e => {
         e.preventDefault();
         if (!rzTab)
             return;
-        const ed = edOf(rzTab);
-        rzTab.style.width = ((ed && ed.blankSize ? ed.blankSize().W : 0) || 400) + "px";
+        // 두 번 누르면 원래 크기로
+        rzTab.style.zoom = "";
+        rzTab.style.width = "";
+        rzTab.querySelectorAll("td,th").forEach(c => c.style.removeProperty("width"));
         rzSave();
         rzPlace();
         schedulePaint();
@@ -21066,7 +21074,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
         }
         // 표·셀의 인라인 너비와 높이를 기존 허용 범위 안에서 보존합니다.
         function copyTableDimensions(source, target) {
-            const add = [];
+            const add = []; const z = source.tagName === "TABLE" ? Number(source.style.zoom) : 0; if (z >= 0.2 && z < 1) add.push("zoom:" + z);
             for (const p of ["width", "height"]) {
                 const v = boundedPixelDimension(source.style && source.style[p], 8, 4000, false);
                 if (v != null)
