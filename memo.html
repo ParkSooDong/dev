@@ -68,7 +68,7 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_memo.txt";
 const DB_DOWNLOAD_URLS = [
-    "guide/new_clover.jpg", // DB1
+    "", // DB1
     "", // DB2
     "", // DB3
     "", // DB4
@@ -9805,7 +9805,10 @@ onEd("click", e => {
     }
     /* ---- 표 → 이미지 (화면에 보이는 모양 그대로 PNG 로 그려서 메모에 넣어요) ---- */
     function renderTable(tab) {
-        const G = gridOf(tab), tr = tab.getBoundingClientRect();
+        const ZK = (() => { const zed = tab.closest(".rich"); const zr = zed && zed.offsetWidth ? zed.getBoundingClientRect().width / zed.offsetWidth : 1; return zr > 0.05 && isFinite(zr) ? zr : 1; })(); // 화면비율(CSS zoom): 위치·크기는 줄어든 값, 글자·선 두께는 원래 값이라 위치·크기를 ZK로 나눠 맞춰요
+        const zsr = r => ({ left: r.left / ZK, right: r.right / ZK, top: r.top / ZK, bottom: r.bottom / ZK, width: r.width / ZK, height: r.height / ZK });
+        const zgb = el => zsr(el.getBoundingClientRect());
+        const G = gridOf(tab), tr = zgb(tab);
         if (!G.info.size || tr.width \u003c 1 || tr.height \u003c 1) {
             toast("변환할 표가 비어 있어요");
             return;
@@ -9849,7 +9852,7 @@ onEd("click", e => {
         }
         ctx.fillStyle = bg;
         ctx.fillRect(0, 0, W, H);
-        const rc = c => { const r = c.getBoundingClientRect(); return { l: r.left - tr.left + pad, t: r.top - tr.top + pad, r: r.right - tr.left + pad, b: r.bottom - tr.top + pad }; };
+        const rc = c => { const r = zgb(c); return { l: r.left - tr.left + pad, t: r.top - tr.top + pad, r: r.right - tr.left + pad, b: r.bottom - tr.top + pad }; };
         for (const cell of cells) { // 1) 칸 배경
             const cs = getComputedStyle(cell), r = rc(cell);
             if (!/^rgba\\(.*,\\s*0\\)$|^transparent$/.test(cs.backgroundColor)) {
@@ -9873,7 +9876,7 @@ onEd("click", e => {
                     const len = tx.codePointAt(i) > 0xffff ? 2 : 1;
                     rg.setStart(n, i);
                     rg.setEnd(n, i + len);
-                    const q = rg.getClientRects()[0];
+                    const q0 = rg.getClientRects()[0], q = q0 && zsr(q0);
                     if (q && q.width > 0) {
                         if (ln && Math.abs(q.top - ln.top) \u003c 2 && q.left >= ln.right - 1) {
                             ln.s += tx.substr(i, len);
@@ -9898,7 +9901,7 @@ onEd("click", e => {
                     }
                     ctx.fillStyle = cs.color;
                     if (cell.dataset.cfFit === "1") {
-                        const cr = cell.getBoundingClientRect();
+                        const cr = zgb(cell);
                         ctx.save();
                         ctx.beginPath();
                         ctx.rect(cr.left - tr.left + pad, cr.top - tr.top + pad, cr.width, cr.height);
@@ -9916,7 +9919,7 @@ onEd("click", e => {
                 }
             }
             cell.querySelectorAll("img").forEach(im => { if (im.complete && im.naturalWidth) {
-                const q = im.getBoundingClientRect();
+                const q = zgb(im);
                 try {
                     ctx.drawImage(im, q.left - tr.left + pad, q.top - tr.top + pad, q.width, q.height);
                 }
