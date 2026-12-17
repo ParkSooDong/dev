@@ -19758,6 +19758,12 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             let content = "";
             if (/<table[\s>]/i.test(html) || (!imgs.length && html))
                 content = await fromHtml(html);
+                /* 엑셀에서 복사한 표는 셀 안에서 자동 줄바꿈이 생기지 않게 해요 (셀 안의 Alt+Enter 줄바꿈은 유지) */
+                if (/urn:schemas-microsoft-com:office:excel|Excel\.Sheet/i.test(html)) {
+                    const x = new DOMParser().parseFromString(content, "text/html");
+                    x.querySelectorAll("td,th").forEach(c => { c.style.whiteSpace = "nowrap"; });
+                    content = x.body.innerHTML;
+                }
             else {
                 for (const file of imgs) {
                     try {
