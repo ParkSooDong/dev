@@ -7794,7 +7794,7 @@ onEd("click", e => {
     const repRow = (G, j) => { for (const [cl, i] of G.info)
         if (i.r === j && i.rs === 1)
             return cl; return null; };
-    const setCol = (G, j, v) => { v = Math.round(v); for (const [cl, i] of G.info)
+    const setCol = (G, j, v) => { v = Math.round(v); for (const [cl] of G.info) if (cl.style.whiteSpace === "nowrap" && cl.getAttribute("data-cf-fit") !== "1") cl.style.whiteSpace = ""; for (const [cl, i] of G.info)
         if (i.cs === 1 && i.c === j)
             cfSet(cl, "width", v); };
     const setRow = (G, j, v) => { v = Math.round(v); for (const [cl, i] of G.info)
