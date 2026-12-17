@@ -1017,94 +1017,120 @@ const memoAll = {
     };
     const hideEl = el => { el.hidden = true; el.style.display = "none"; el.style.removeProperty("--gp"); el.removeAttribute("data-gp"); };
     const showEl = (el, track) => { el.hidden = false; el.style.display = ""; el.style.setProperty("--gp", String(track)); el.setAttribute("data-gp", String(track)); };
-    /* 바둑판 분할: 영역을 격자로 놓아요. 마지막 줄에 남는 자리는 마지막 영역이 채워요.
-       칸 사이 구분선을 끌면 열 너비·행 높이가 바뀌고, 두 번 누르면 같은 크기로 돌아가요 */
+    /* 격자 분할: 그냥 끌면 같은 선에 맞춰진 칸이 함께 움직이고, Shift+끌기는 그 칸의 경계만 움직여요.
+       다른 선에 가까워지면 딱 붙고, 붙은 뒤에는 다시 함께 움직여요. 손잡이를 두 번 누르면 처음 배치로 돌아가요 */
     const gridBars = [];
-    const gridSizes = () => {
+    const GAP = 10, SNAP = 12, EPS = 0.002;
+    const gridCells = () => {
         const n = visIdx.length, C = Math.ceil(Math.sqrt(n)), R = Math.ceil(n / C), s = stOf();
         s.G = s.G || {};
         const g = s.G[SIG()] || (s.G[SIG()] = {});
-        if (!Array.isArray(g.c) || g.c.length !== C) g.c = Array(C).fill(1);
-        if (!Array.isArray(g.r) || g.r.length !== R) g.r = Array(R).fill(1);
-        return { n, C, R, g };
-    };
-    const gridTpl = () => {
-        const { g } = gridSizes();
-        wrap.style.gridTemplateColumns = g.c.map(x => "30px minmax(0," + x + "fr)").join(" ");
-        wrap.style.gridTemplateRows = g.r.map(x => "minmax(0," + x + "fr)").join(" ");
+        if (!g.rect || !visIdx.every(i => g.rect[i])) {
+            g.rect = {};
+            visIdx.forEach((i, k) => {
+                const c = k % C, r = Math.floor(k / C);
+                g.rect[i] = { x0: c / C, x1: k === n - 1 ? 1 : (c + 1) / C, y0: r / R, y1: (r + 1) / R };
+            });
+        }
+        return g.rect;
     };
     const gridPlace = () => {
-        const { n, C, R } = gridSizes();
+        const rect = gridCells(), W = wrap.clientWidth + GAP, H = wrap.clientHeight + GAP;
         let used = 0;
-        const put = (axis, i, style) => {
-            const bar = gridBars[used] || (gridBars[used] = gridBar());
-            used++;
-            bar.dataset.axis = axis;
-            bar.dataset.i = i;
-            Object.assign(bar.style, { display: "block", cursor: axis === "c" ? "col-resize" : "row-resize" }, style);
-        };
-        for (let c = 1; c < C; c++) {
-            let last = 0;
-            for (let r = 0; r < R; r++) if (r * C + c < n) last = r * C + c;
-            const a = LB[visIdx[c]], b = LB[visIdx[last]];
-            put("c", c, { left: (a.offsetLeft - 10) + "px", top: a.offsetTop + "px", width: "10px", height: (b.offsetTop + b.offsetHeight - a.offsetTop) + "px" });
-        }
-        for (let r = 1; r < R; r++) {
-            const a = LB[visIdx[r * C]], end = ED[visIdx[n - 1]];
-            put("r", r, { left: a.offsetLeft + "px", top: (a.offsetTop - 10) + "px", width: (end.offsetLeft + end.offsetWidth - a.offsetLeft) + "px", height: "10px" });
+        const put = (el, left, top, width, height) => Object.assign(el.style, { position: "absolute", boxSizing: "border-box", margin: "0", minWidth: "0", minHeight: "0", left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
+        for (const i of visIdx) {
+            const q = rect[i];
+            const x = Math.round(q.x0 * W), y = Math.round(q.y0 * H), w = Math.round(q.x1 * W) - x - GAP, h = Math.round(q.y1 * H) - y - GAP;
+            put(LB[i], x, y, 30, h);
+            put(ED[i], x + 36, y, w - 36, h);
+            const R = q.x1 < 1 - EPS, B = q.y1 < 1 - EPS;
+            for (const [edge, show, l, t, bw, bh, cur] of [["x", R, x + w, y, GAP, h, "col-resize"], ["y", B, x, y + h, w, GAP, "row-resize"], ["xy", R && B, x + w, y + h, GAP, GAP, "nwse-resize"]]) {
+                if (!show) continue;
+                const bar = gridBars[used] || (gridBars[used] = gridBar());
+                used++;
+                bar.dataset.edge = edge;
+                bar.dataset.i = i;
+                put(bar, l, t, bw, bh);
+                bar.style.display = "block";
+                bar.style.cursor = cur;
+            }
         }
         gridBars.slice(used).forEach(b => b.style.display = "none");
+    };
+    /* 끌기 시작할 때: 움직일 경계와 붙을 수 있는 선을 정해요 */
+    const gridPlan = (i, a, solo) => {
+        const rect = gridCells(), lo = a + "0", hi = a + "1", o = a === "x" ? "y" : "x";
+        const me = rect[i], line = me[hi], moves = [];
+        const span = q => Math.min(q[o + "1"], me[o + "1"]) - Math.max(q[o + "0"], me[o + "0"]) > EPS;
+        for (const j of visIdx) {
+            const q = rect[j];
+            if (Math.abs(q[hi] - line) < EPS && (!solo || j === i)) moves.push({ q, p: hi, from: q[hi] });
+            if (Math.abs(q[lo] - line) < EPS && (!solo || span(q))) {
+                const inside = q[o + "0"] >= me[o + "0"] - EPS && q[o + "1"] <= me[o + "1"] + EPS;
+                moves.push({ q, p: lo, from: q[lo], push: solo && !inside });
+            }
+        }
+        const snaps = [1];
+        for (const j of visIdx) for (const p of [lo, hi])
+            if (!moves.some(m => m.q === rect[j] && m.p === p)) snaps.push(rect[j][p]);
+        return { a, line, moves, snaps };
+    };
+    const gridMove = (plan, delta, size, min) => {
+        let low = 0, high = 1, v = plan.line + delta / size;
+        for (const m of plan.moves) {
+            if (m.p.endsWith("1")) low = Math.max(low, m.q[plan.a + "0"] + min / size);
+            else high = Math.min(high, m.q[plan.a + "1"] - min / size);
+        }
+        let best = SNAP / size;
+        for (const t of plan.snaps) {
+            const gap = Math.abs(t - (plan.line + delta / size));
+            if (gap < best) { best = gap; v = t; }
+        }
+        v = Math.max(low, Math.min(high, v));
+        for (const m of plan.moves) m.q[m.p] = m.push ? Math.max(m.from, v) : v;
     };
     const gridBar = () => {
         const bar = document.createElement("div");
         let d = null;
-        bar.title = "끌어서 크기 조절 · 두 번 누르면 같은 크기";
-        Object.assign(bar.style, { position: "absolute", zIndex: "5", touchAction: "none", borderRadius: "5px" });
-        const paint = on => bar.style.background = on ? "rgba(128,128,128,.35)" : "";
+        bar.title = "끌기: 같은 선의 칸이 함께 · Shift+끌기: 이 칸만 · 두 번 누르기: 처음 배치";
+        bar.style.zIndex = "5";
+        bar.style.touchAction = "none";
+        bar.style.borderRadius = "5px";
+        const paint = on => bar.style.background = on ? "rgba(128,128,128,.4)" : "";
         bar.addEventListener("pointerenter", () => paint(true));
         bar.addEventListener("pointerleave", () => { if (!d) paint(false); });
         bar.addEventListener("pointerdown", e => {
             if (e.button > 0) return;
             e.preventDefault();
-            const { C, g } = gridSizes(), col = bar.dataset.axis === "c";
-            const px = (col ? g.c : g.r).map((x, k) => col ? ED[visIdx[k]].offsetWidth : LB[visIdx[k * C]].offsetHeight);
-            d = { id: e.pointerId, col, i: Number(bar.dataset.i), start: col ? e.clientX : e.clientY, px };
+            const i = Number(bar.dataset.i), edge = bar.dataset.edge;
+            d = { id: e.pointerId, x: e.clientX, y: e.clientY, plans: [...edge].map(a => gridPlan(i, a, e.shiftKey)) };
             try { bar.setPointerCapture(e.pointerId); } catch (x) { }
         });
         bar.addEventListener("pointermove", e => {
             if (!d || d.id !== e.pointerId) return;
-            const i = d.i, sum = d.px[i - 1] + d.px[i], min = Math.min(40, sum / 2);
-            const first = Math.max(min, Math.min(sum - min, d.px[i - 1] + (d.col ? e.clientX : e.clientY) - d.start));
-            const next = d.px.slice();
-            next[i - 1] = first;
-            next[i] = sum - first;
-            const total = next.reduce((s, x) => s + x, 0);
-            gridSizes().g[d.col ? "c" : "r"] = next.map(x => +(x * next.length / total).toFixed(4));
-            gridTpl();
+            for (const p of d.plans) {
+                const col = p.a === "x";
+                gridMove(p, col ? e.clientX - d.x : e.clientY - d.y, (col ? wrap.clientWidth : wrap.clientHeight) + GAP, col ? 100 : 50);
+            }
             gridPlace();
         });
         const end = e => { if (!d || d.id !== e.pointerId) return; d = null; paint(false); keep(); };
         bar.addEventListener("pointerup", end);
         bar.addEventListener("pointercancel", end);
-        bar.addEventListener("dblclick", () => { const g = gridSizes().g, k = bar.dataset.axis; g[k] = g[k].map(() => 1); gridTpl(); gridPlace(); keep(); });
+        bar.addEventListener("dblclick", () => { delete stOf().G[SIG()]; gridPlace(); keep(); });
         wrap.appendChild(bar);
         return bar;
     };
-    if (window.ResizeObserver) new ResizeObserver(() => { if (wrap.style.display === "grid") requestAnimationFrame(gridPlace); }).observe(wrap);
+    if (window.ResizeObserver) new ResizeObserver(() => { if (wrap.dataset.grid) requestAnimationFrame(() => { if (wrap.dataset.grid) gridPlace(); }); }).observe(wrap);
     const gridLay = on => {
-        const n = visIdx.length, C = Math.ceil(Math.sqrt(n));
-        Object.assign(wrap.style, on ? { display: "grid", position: "relative", gap: "10px" }
-            : { display: "", position: "", gap: "", gridTemplateColumns: "", gridTemplateRows: "" });
+        if (on) wrap.dataset.grid = "1";
+        else delete wrap.dataset.grid;
+        Object.assign(wrap.style, on ? { display: "block", position: "relative", overflow: "auto" } : { display: "", position: "", overflow: "" });
         box.style.display = gut.style.display = on ? "contents" : "";
-        ED.forEach((ed, i) => {
-            const k = visIdx.indexOf(i), show = on && k >= 0, c = k % C, row = show ? String(Math.floor(k / C) + 1) : "";
-            LB[i].style.gridRow = ed.style.gridRow = row;
-            LB[i].style.gridColumn = show ? String(2 * c + 1) : "";
-            ed.style.gridColumn = show ? (2 * c + 2) + " / " + (k === n - 1 ? -1 : 2 * c + 3) : "";
-            ed.style.minWidth = ed.style.minHeight = show ? "0" : "";
-        });
-        if (on) { gridTpl(); gridPlace(); }
-        else gridBars.forEach(b => b.style.display = "none");
+        if (on) { gridPlace(); return; }
+        for (const el of [...LB, ...ED])
+            for (const p of ["position", "box-sizing", "margin", "min-width", "min-height", "left", "top", "width", "height"]) el.style.removeProperty(p);
+        gridBars.forEach(b => b.style.display = "none");
     };
     const apply = () => {
         const vis = visIdx, m = vis.length, cmp = compare();
@@ -1214,7 +1240,7 @@ const memoAll = {
             stOf().m = m;
             keep();
             if (compare())
-                toast("비교 중에는 가로로 나란히 보여요. 비교를 끝내면 " + (m === "h" ? "가로" : m === "g" ? "바둑판" : "세로") + " 분할로 바뀌어요");
+                toast("비교 중에는 가로로 나란히 보여요. 비교를 끝내면 " + (m === "h" ? "가로" : m === "g" ? "격자" : "세로") + " 분할로 바뀌어요");
             apply();
         });
     }
@@ -11142,7 +11168,7 @@ window.NEWMM_SHARED_HTML = { "editorChrome": `\u003cdiv class="slot"\u003e\u003c
 \u003cdiv class="pwb" id="pwBox" hidden\u003e\u003cform id="pwForm" autocomplete="off"\u003e\u003cb id="pwT"\u003e\u003c/b\u003e\u003cp id="pwD"\u003e\u003c/p\u003e\u003cinput type="password" id="pw1" placeholder="비밀번호" aria-label="비밀번호"\u003e\u003cinput type="password" id="pw2" placeholder="비밀번호 확인" aria-label="비밀번호 확인" hidden\u003e\u003cdiv class="pwe" id="pwE" role="alert"\u003e\u003c/div\u003e\u003cdiv class="pwr"\u003e\u003cbutton type="button" id="pwCancel"\u003e취소\u003c/button\u003e\u003cbutton type="submit"\u003e확인\u003c/button\u003e\u003c/div\u003e\u003c/form\u003e\u003c/div\u003e
 \u003cdiv class="fbar" id="fbar" hidden role="search"\u003e\u003cinput id="fq" type="search" placeholder="메모에서 찾기" aria-label="찾기"\u003e\u003cspan id="fcnt" aria-live="polite"\u003e\u003c/span\u003e\u003cbutton type="button" id="fprev" title="이전 (Shift+Enter)" aria-label="이전"\u003e↑\u003c/button\u003e\u003cbutton type="button" id="fnext" title="다음 (Enter)" aria-label="다음"\u003e↓\u003c/button\u003e\u003cbutton type="button" id="fclose" title="닫기 (Esc)" aria-label="닫기"\u003e✕\u003c/button\u003e\u003c/div\u003e` };
 window.NEWMM_APP_SLOTS = { "memo": { "toolbarExtra": `  \u003cbutton type="button" id="cmpBtn" title="비교: 표시된 영역 중 2개를 골라 내용을 나란히 비교해요 (먼저 고른 영역이 원본, 나중에 고른 영역이 변경본)" aria-label="비교"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="7" height="14" rx="1.5"/\u003e\u003crect x="13.5" y="5" width="7" height="14" rx="1.5"/\u003e\u003c/svg\u003e\u003cspan\u003e비교\u003c/span\u003e\u003c/button\u003e
-  \u003cdiv class="menu" id="layMenu"\u003e\u003cbutton type="button" data-pal id="layBtn" title="분할: 가로 또는 세로로 표시 중인 영역을 나눠 보여요 (마우스를 올리면 미리 보이고, 클릭하면 적용됩니다)" aria-label="분할" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e분할\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" hidden\u003e\u003cbutton type="button" id="layH" title="가로 분할: 표시 중인 영역을 왼쪽부터 같은 폭으로 나란히 보여요" aria-label="가로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M9.5 5v14M15.5 5v14"/\u003e\u003c/svg\u003e\u003cspan\u003e가로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layV" title="세로 분할: 표시 중인 영역을 위에서부터 같은 높이로 쌓아 보여요" aria-label="세로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M3.5 10h17M3.5 14.5h17"/\u003e\u003c/svg\u003e\u003cspan\u003e세로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layG" title="바둑판 분할: 표시 중인 영역을 격자 모양으로 나눠 보여요" aria-label="바둑판 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e바둑판 분할\u003c/span\u003e\u003c/button\u003e\u003c/div\u003e\u003c/div\u003e
+  \u003cdiv class="menu" id="layMenu"\u003e\u003cbutton type="button" data-pal id="layBtn" title="분할: 가로 또는 세로로 표시 중인 영역을 나눠 보여요 (마우스를 올리면 미리 보이고, 클릭하면 적용됩니다)" aria-label="분할" aria-haspopup="true" aria-expanded="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e분할\u003c/span\u003e\u003c/button\u003e\u003cdiv class="pop" hidden\u003e\u003cbutton type="button" id="layH" title="가로 분할: 표시 중인 영역을 왼쪽부터 같은 폭으로 나란히 보여요" aria-label="가로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M9.5 5v14M15.5 5v14"/\u003e\u003c/svg\u003e\u003cspan\u003e가로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layV" title="세로 분할: 표시 중인 영역을 위에서부터 같은 높이로 쌓아 보여요" aria-label="세로 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M3.5 10h17M3.5 14.5h17"/\u003e\u003c/svg\u003e\u003cspan\u003e세로 분할\u003c/span\u003e\u003c/button\u003e\u003cbutton type="button" id="layG" title="격자 분할: 표시 중인 영역을 격자 모양으로 나눠 보여요" aria-label="격자 분할" aria-pressed="false"\u003e\u003csvg viewBox="0 0 24 24"\u003e\u003crect x="3.5" y="5" width="17" height="14" rx="1.5"/\u003e\u003cpath d="M12 5v14M3.5 12h17"/\u003e\u003c/svg\u003e\u003cspan\u003e격자 분할\u003c/span\u003e\u003c/button\u003e\u003c/div\u003e\u003c/div\u003e
 ` }, "cal": {} };
 /* 두 화면 공통 JavaScript 조각. 화면 코드의 NEWMM_SHARED_CODE:이름 표식 자리에 그대로 끼워 넣어서(composeApp),
    각 화면 스크립트 안의 변수(ta, say, EDS …)를 예전과 똑같이 쓰게 합니다. 화면 코드가 먼저 정의해 줘야 하는 것: ALL_EDS, ta, say, st, memoAll, KEY … */
@@ -14462,7 +14488,7 @@ function imPalGrid() {
 function imCloudD(x, y, w, h) { return window.parent.NEWMM_SHARED_DOM.imageShapeCloudPath(x, y, w, h); }
 function imShapeD(shape, x, y, w, h) { return window.parent.NEWMM_SHARED_DOM.imageShapeSvgPath(shape, x, y, w, h); }
 function imShapePath(shape, w, h) { return window.parent.NEWMM_SHARED_DOM.imageShapePath2D(shape, w, h); }
-/* 단일 색상의 이미지: w×h 도형을 color 로 칠하고(없으면 투명) '좌우반전 → 시계 방향 회전' 한 그림. k 는 배율, chk 면 색이 없을 때 바둑판+테두리(미리 보기용) */
+/* 단일 색상의 이미지: w×h 도형을 color 로 칠하고(없으면 투명) '좌우반전 → 시계 방향 회전' 한 그림. k 는 배율, chk 면 색이 없을 때 격자+테두리(미리 보기용) */
 function imBlank(w, h, color, shape, rot, flip, k, chk, rest) { return window.parent.NEWMM_SHARED_DOM.createImageShapeCanvas(w, h, color, shape, rot, flip, k, chk, rest, document, imExt, imRot); }
 let bgBack = null;
 const bgW = document.getElementById("bgW"), bgH = document.getElementById("bgH");
