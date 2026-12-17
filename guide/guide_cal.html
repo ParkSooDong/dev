@@ -1,75 +1,228 @@
-<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>달력 메모 사용 안내서</title>
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>달력 메모 사용설명서</title>
 <style>
-@page { size:A4; margin:0; }
-* { box-sizing:border-box; }
-html,body { margin:0; padding:0; color:#20242b; background:#e9edf2; font-family:"Malgun Gothic","맑은 고딕",sans-serif; }
-.page { width:210mm; height:297mm; padding:17mm 18mm 17mm 18mm; margin:8mm auto; background:#fff; position:relative; overflow:hidden; page-break-after:always; break-after:page; }
-.page:last-child { page-break-after:auto; break-after:auto; }
-header { display:flex; justify-content:space-between; border-bottom:1px solid #aeb8c4; padding-bottom:4mm; margin-bottom:9mm; color:#5b6675; font-size:9pt; letter-spacing:.08em; }
-h1 { font-size:22pt; line-height:1.35; margin:0 0 3mm; color:#172b45; }
-h2 { font-size:12pt; font-weight:600; color:#3d6b91; margin:0 0 8mm; padding-bottom:4mm; border-bottom:2px solid #dce6ef; }
-p { font-size:10.3pt; line-height:1.72; margin:0 0 5mm; text-align:justify; word-break:keep-all; }
-footer { position:absolute; bottom:9mm; left:18mm; right:18mm; border-top:1px solid #d8dee6; padding-top:3mm; text-align:right; color:#7a8491; font-size:8.5pt; }
-@media print { html,body { background:#fff; } .page { margin:0; box-shadow:none; } }
-@media screen { .page { box-shadow:0 2mm 7mm #0002; } }
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1c1e21;--mute:#667085;--line:#dfe3e8;--pri:#339af0;--pri2:#e7f3ff;--ok:#2b8a3e;--warn:#d9480f;--red:#e03131}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--card:#1f2226;--ink:#eceef1;--mute:#9aa3ad;--line:#343a40;--pri2:#16293b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Malgun Gothic",system-ui,sans-serif}
+header.hero{background:linear-gradient(135deg,#339af0,#5f3dc4);color:#fff;padding:44px 20px 36px;text-align:center}
+.hero h1{margin:0 0 8px;font-size:30px}.hero p{margin:0;opacity:.92}
+nav{position:sticky;top:0;z-index:9;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px 10px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--line)}nav a:hover{background:var(--pri2);border-color:var(--pri)}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 18px;margin:18px 0;scroll-margin-top:56px}
+h2{margin:0 0 4px;font-size:22px}h2 .n{display:inline-block;background:var(--pri);color:#fff;border-radius:8px;padding:0 9px;margin-right:8px;font-size:17px}
+h3{margin:22px 0 6px;font-size:17px;border-left:4px solid var(--pri);padding-left:9px}
+.lead{color:var(--mute);margin:0 0 12px}
+.btn{display:inline-block;border:1.5px solid var(--line);background:var(--card);border-radius:8px;padding:1px 9px;font-size:13px;margin:1px 2px;white-space:nowrap;color:var(--ink)}
+.btn.on{background:var(--ink);color:var(--bg)}.btn.blue{background:#339af0;color:#fff;border-color:#339af0}
+.mock{border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);margin:10px 0;overflow-x:auto}
+.mock .cap{font-size:12px;color:var(--mute);margin-top:6px}
+.num{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--warn);color:#fff;font-size:12px;font-weight:700;margin-right:5px;flex:none}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--pri2)}
+.tip,.warn,.note{border-radius:10px;padding:9px 12px;margin:10px 0;font-size:14px}
+.tip{background:#ebfbee;border:1px solid #8ce99a;color:#1b5e20}.warn{background:#fff4e6;border:1px solid #ffc078;color:#7c3a00}.note{background:var(--pri2);border:1px solid var(--pri)}
+@media(prefers-color-scheme:dark){.tip{background:#12301a;color:#a9e9b6}.warn{background:#3a2610;color:#ffd8a8}}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{border:1.5px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}.card b{display:block;margin-bottom:3px}.ico{font-size:26px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:11px;min-width:330px}.cal div{background:var(--card);border:1px solid var(--line);min-height:34px;padding:1px 3px;border-radius:4px}
+.cal .h{min-height:0;text-align:center;font-weight:700;background:var(--pri2)}.cal .s{color:var(--red)}.cal .t{border:2px solid var(--pri);background:var(--pri2)}.cal i{font-style:normal;display:block;font-size:9px;color:var(--ok)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}.flow .st{background:var(--pri2);border:1.5px solid var(--pri);border-radius:10px;padding:6px 10px;font-size:13px;text-align:center}.flow .ar{color:var(--mute)}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:11px;color:#fff;margin:4px 0}.bar span{display:flex;align-items:center;justify-content:center}
+.ledg{min-width:460px;width:100%;font-size:12.5px}.ledg td,.ledg th{padding:3px 7px}.pos{color:var(--ok)}.neg{color:var(--red)}
+code,kbd{background:var(--pri2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:13px}
+ul{padding-left:20px;margin:6px 0}li{margin:3px 0}
+.pv{display:flex;flex-wrap:wrap;gap:6px}.pv span{border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px;background:var(--bg)}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:20px}
 </style></head><body>
+<header class="hero"><h1>📅 달력 메모 사용설명서</h1><p>메모 · 가계부 · 타이머 · 날짜 계산기 · 날씨 효과를 한 화면에서 — 그림으로 보는 상세 안내</p></header>
+<nav><a href="#s1">전체 구조</a><a href="#s2">상단 도구줄</a><a href="#s3">날짜 이동</a><a href="#s4">화면 구성</a><a href="#s5">메모 종류</a><a href="#s6">확대·크기</a><a href="#s7">서식 툴바</a><a href="#s8">표</a><a href="#s9">이미지</a><a href="#s10">가계부</a><a href="#s11">잔액 그래프</a><a href="#s12">타이머·계산기</a><a href="#s13">날씨 효과</a><a href="#s14">삭제·초기화</a><a href="#s15">Q&amp;A</a></nav>
+<main>
 
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">01 / 08</div></header>
-  <h1>달력 메모의 화면과 날짜 이동</h1>
-  <h2>월간 달력·날짜 선택</h2>
-  <p>1. 달력 메모의 화면과 날짜 이동 달력 메모는 월간 달력을 중심으로 날짜별 기록을 작성하고 관리하는 화면입니다. 달력은 요일별 열과 주별 행으로 구성되며, 한 달의 날짜가 7열×6행 구조 안에 표시됩니다. 각 날짜 칸에는 해당 날짜의 메모를 입력할 수 있습니다. 날짜를 기준으로 일정을 기록하거나, 특정 날짜에 있었던 일과 해야 할 일을 정리할 때 사용합니다. 화면에는 날짜 선택 기능이 포함되어 있습니다. 날짜 선택 창은 연도 선택, 연간 달력과 1월부터 12월까지의 월 선택, 월간 달력으로 이어지는 구조입니다. 먼저 연도를 선택하고 원하는 월을 선택한 뒤 날짜를 지정하면 해당 월의 달력으로 이동할 수 있습니다. 현재 표시 중인 달력과 다른 달을 확인해야 할 때 날짜 선택 창을 이용하면 월을 하나씩 넘기는 것보다 빠르게 이동할 수 있습니다. 달력의 각 날짜 칸에는 날짜와 메모 본문이 표시됩니다. 날짜 칸을 선택하면 해당 날짜의 내용을 입력하거나 수정할 수 있습니다. 날짜 칸을 확대하면 선택한 칸이 달력 영역 전체를 덮도록 표시되어 긴 내용을 편집하기 쉽습니다. 확대는 표시 방식만 바꾸며 입력 중인 내용과 커서, 저장 상태를 유지하도록 설계되어 있습니다. 확대 상태를 끝내면 일반 달력 배치로 돌아와 다른 날짜를 확인할 수 있습니다. 일간 메모 외에도 월간 메모와 상시 메모를 사용할 수 있습니다. 월간 메모는 특정 월 전체에 공통으로 적용할 내용을 기록하는 데 적합합니다. 매일 반복해서 확인할 안내나 지속적으로 참고할 사항은 상시 메모에 적을 수 있습니다. 날짜별 메모와 월간·상시 메모는 목적이 다르므로, 특정 날짜에만 해당하는 정보인지 한 달 전체 또는 계속 참고할 정보인지 구분해 기록하십시오.</p><p>연도와 월을 먼저 확인한 뒤 날짜를 선택하고 입력 위치가 선택한 날짜와 일치하는지 확인합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 1쪽</footer>
+<section id="s1"><h2><span class="n">1</span>한눈에 보기</h2><p class="lead">달력 메모는 날짜에 메모를 적고, 같은 날짜에 가계수지·자산변동(투자손익)까지 기록하는 올인원 웹 달력입니다.</p>
+<div class="grid">
+<div class="card"><div class="ico">📝</div><b>5가지 메모</b>일간 · 주간 · 월간 · 연간 · 상시 [메모]. 글꼴·색·표·이미지를 넣을 수 있어요.</div>
+<div class="card"><div class="ico">🗓️</div><b>3가지 화면</b>월간 7x6 · 주 단위 · 연간 가계부. 버튼 하나로 전환해요.</div>
+<div class="card"><div class="ico">💰</div><b>가계부</b>분류·내용·가계수지·자산변동을 적으면 잔액이 다음 날로 이월돼요.</div>
+<div class="card"><div class="ico">⏱️</div><b>타이머·계산기</b>목표 시각까지 남은 시간, 기준일 ± 기간 계산.</div>
+<div class="card"><div class="ico">🇰🇷</div><b>음력·공휴일</b>설날·추석·대체공휴일까지 자동 표시(빨간 날).</div>
+<div class="card"><div class="ico">❄️</div><b>날씨 효과</b>눈·비·벚꽃·폭죽 등 화면 효과와 미리보기.</div></div>
+<h3>사용 흐름</h3>
+<div class="flow"><div class="st">① 화면 구성 고르기</div><span class="ar">➜</span><div class="st">② 날짜 칸 선택</div><span class="ar">➜</span><div class="st">③ 메모 / 가계부 입력</div><span class="ar">➜</span><div class="st">④ 자동 저장</div><span class="ar">➜</span><div class="st">⑤ 요약·그래프로 확인</div></div>
+<div class="note">입력 내용은 <b>저장 버튼을 누르지 않아도</b> 실시간으로 저장됩니다(저장 위치는 2장 참고).</div></section>
+
+<section id="s2"><h2><span class="n">2</span>상단 도구줄</h2><p class="lead">화면 맨 위 한 줄에 모든 핵심 기능이 모여 있어요. 번호를 표와 함께 보세요.</p>
+<div class="mock"><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">
+<b style="font-size:16px"><span class="btn blue" style="padding:0 6px">&nbsp;</span> 달력 메모</b>
+<span class="btn on">PC</span><span class="btn">저장 일시정지</span><span style="font-size:12px;color:var(--mute)">상태 · 글자 수</span>
+<span class="btn">예전 메모 가져오기</span><span class="btn">📅</span><span class="btn">오늘</span><span class="btn">«</span><span class="btn">◀</span><span class="btn" style="min-width:90px;text-align:center">2026.12</span><span class="btn">▶</span><span class="btn">»</span><span class="btn">메모만</span>
+<span class="btn" style="background:#ffe3ec">타이머 18:00 · 남은 시간 --:--:--</span><span class="btn">🧮 날짜 계산기</span><span class="btn">기본값으로 초기화</span></div>
+<div class="cap">※ 실제 화면의 구성을 단순화한 그림입니다. 화면 폭이 좁으면 여러 줄로 나뉘어요.</div></div>
+<table><tr><th style="width:170px">버튼</th><th>하는 일</th></tr>
+<tr><td><span class="btn blue">▌</span> 제목 앞 파란 버튼</td><td>사용자 가이드(설명서)를 열거나 내려받는 버튼입니다.</td></tr>
+<tr><td><span class="btn on">PC</span> / DB 버튼</td><td>메모 저장 위치 선택. <b>PC</b>는 이 PC의 브라우저에만 저장, DB 버튼은 Firebase 실시간 DB와 동기화합니다(설정된 경우).</td></tr>
+<tr><td>저장 일시정지</td><td>실시간 저장을 잠시 멈춥니다. 대량으로 고치기 전 실수 방지용. 다시 누르면 저장이 재개돼요.</td></tr>
+<tr><td>상태 · 글자 수</td><td>저장 진행 상태 문구와 DB에 저장된 글자 수. 문구가 길면 마우스를 올려 전체를 읽어요.</td></tr>
+<tr><td>예전 메모 가져오기</td><td>예전 가·나·다 메모가 있을 때만 나타나요. 커서가 있는 날짜 칸으로 옮겨 줍니다.</td></tr>
+<tr><td>📅 날짜 선택</td><td>연도 → 월 → 날짜 순으로 골라 이동하는 달력형 선택창.</td></tr>
+<tr><td>오늘</td><td>오늘이 있는 달(주·연)로 이동.</td></tr>
+<tr><td>« ◀ ▶ »</td><td>« 전년 동월 · ◀ 이전 · ▶ 다음 · » 다음해 동월. 이동 단위는 화면 구성(월/주/연)에 따라 달라요.</td></tr>
+<tr><td>연·월 입력칸</td><td>직접 입력 후 Enter(3장).</td></tr>
+<tr><td>메모만</td><td>켜면 ◀ ▶ 가 <b>메모가 있는 가장 가까운 날</b>(7x6 화면에서는 달)로 건너뜁니다.</td></tr>
+<tr><td>타이머 · 날짜 계산기 · 기본값으로 초기화</td><td>각각 12장, 14장 참고.</td></tr></table></section>
+
+<section id="s3"><h2><span class="n">3</span>날짜 이동 3가지 방법</h2>
+<div class="grid"><div class="card"><b>① 버튼</b>« ◀ ▶ » 오늘 로 한 칸씩.</div><div class="card"><b>② 제목 입력</b>가운데 입력칸에 쓰고 <kbd>Enter</kbd>.</div><div class="card"><b>③ 📅 선택창</b>연도→월→날짜를 눌러 이동.</div></div>
+<table><tr><th>화면</th><th>입력 예</th></tr>
+<tr><td>월간(7x6)</td><td><code>2026.11</code> · <code>2026-11</code> · <code>2026년 11월</code></td></tr>
+<tr><td>주 단위</td><td><code>2026년 50주차</code> · <code>2026.50</code> · <code>2026-W50</code> · <code>50</code> · 날짜(<code>2026.12.8</code>)를 쓰면 그 날이 든 주</td></tr>
+<tr><td>연간</td><td><code>2027</code></td></tr></table>
+<div class="tip">💡 📅 선택창의 날짜 칸은 메모가 있는 날만 활성화되는 곳도 있고, 달 머리글의 ◀ ▶ 는 <b>메모가 있는 이전·다음 달</b>로 점프해요.</div></section>
+
+<section id="s4"><h2><span class="n">4</span>화면 구성 — 월간 · 주 · 연간</h2><p class="lead"><span class="btn">화면 구성: 일 ▾</span> 버튼에서 보이는 영역 · 화면 구성 · 화면 비율을 한꺼번에 고릅니다. 화면 비율은 화면 구성마다 따로 기억돼요(기본 100%).</p>
+<h3>A. 일 단위(월간) — 7x6 달력</h3>
+<div class="mock"><div class="cal"><div class="h s">일</div><div class="h">월</div><div class="h">화</div><div class="h">수</div><div class="h">목</div><div class="h">금</div><div class="h">토</div>
+<div class="s">29</div><div>30</div><div>1<i>● 회의</i></div><div>2</div><div>3</div><div>4</div><div class="s">5</div>
+<div class="s">6</div><div>7</div><div>8</div><div class="t">9<i>● 오늘</i></div><div>10</div><div>11</div><div class="s">12</div>
+<div class="s">13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div class="s">19</div></div><div class="cap">한 달을 7열×6행으로 표시. 공휴일은 빨간색, 모바일 작은 칸은 음력·공휴일 이름을 숨기고 확대하면 보여요.</div></div>
+<ul><li>날짜 칸에 바로 메모를 쓰거나, 칸을 확대(⤢ 또는 메모 더블클릭)해 편집합니다.</li><li>◀ ▶ 는 한 달씩 이동.</li><li>칸 위에 마우스를 올리면 날짜·요일·공휴일 이름과 가계부 요약(전일이월·내역·차일이월)이 툴팁으로 나와요.</li></ul>
+<h3>B. 주 단위</h3>
+<div class="mock"><div style="display:grid;gap:3px;font-size:12px;text-align:center"><div class="card" style="padding:4px">1행 · 직전 주간 메모</div><div class="card" style="padding:4px;border-color:var(--pri)">2행 · 현재 주간 메모</div><div class="card" style="padding:4px">3행 · 직후 주간 메모</div><div class="card" style="padding:4px;background:var(--pri2)">4행 · 선택한 주의 7일 (일~토)</div><div class="card" style="padding:4px">5행 · [메모] + 월간 메모</div><div class="card" style="padding:4px">6행 · DB (DB 칸이 없으면 5행으로 줄어요)</div></div></div>
+<ul><li>주간 메모 배치: <span class="btn">세로(위→아래)</span><span class="btn">가로(왼쪽→오른쪽)</span><span class="btn">기본 비율</span></li><li>메모 사이 경계선을 <b>드래그</b>하면 크기 조절, <b>더블클릭</b>하면 기본 비율, 방향키로도 조절돼요.</li><li>◀ ▶ 는 한 주씩 이동.</li></ul>
+<h3>C. 일 단위(연간) — 1년 가계부</h3>
+<p>1년을 12개월 표로 보며 날짜 칸에 가계수지·자산변동을 기록합니다(10장). 연간 메모·월간 메모는 위쪽 영역에 4행+4행 기본 크기로 나란히 있고, 경계를 드래그해 크기를 바꿀 수 있어요(더블클릭: 기본). ◀ ▶ 는 한 해씩 이동.</p>
+<table><tr><th>연간 표 배치</th><th>설명</th></tr><tr><td>일~토 반복(기본)</td><td>각 달 1일이 그 요일 행에서 시작</td></tr><tr><td>1~31일</td><td>행 = 날짜</td></tr></table>
+<h3>보이는 영역</h3><p>가계부 화면에서는 <span class="btn">가계부 영역</span><span class="btn">메모 영역</span><span class="btn">모든 영역</span> 중에서 고릅니다. 월간·주·연간의 선택은 각각 따로 기억돼요. <b>행 높이</b>는 숫자 입력 또는 슬라이더로 모든 행을 한꺼번에 조절합니다(비우고 Enter, 슬라이더 더블클릭: 화면에 맞춤).</p></section>
+
+<section id="s5"><h2><span class="n">5</span>메모의 종류</h2>
+<div class="bar"><span style="background:#339af0;flex:1">일간</span><span style="background:#5f3dc4;flex:1">주간</span><span style="background:#e8590c;flex:1">월간</span><span style="background:#2b8a3e;flex:1">연간</span><span style="background:#868e96;flex:1">상시 [메모]</span></div>
+<table><tr><th style="width:110px">종류</th><th>어디에 쓰나</th><th>제목 글자 수</th></tr>
+<tr><td>일간 메모</td><td>날짜 칸(또는 날짜 창)의 제목·본문</td><td>-</td></tr>
+<tr><td>주간 메모</td><td>주 단위 화면의 직전·현재·직후 주</td><td>한글 34자 기준</td></tr>
+<tr><td>월간 메모</td><td>그 달 전체 메모</td><td>한글 34자 기준</td></tr>
+<tr><td>연간 메모</td><td>연간 화면 위쪽</td><td>한글 34자 기준</td></tr>
+<tr><td>상시 [메모]</td><td>날짜와 무관하게 늘 보이는 메모(삭제 패널 안)</td><td>한글 30자 기준</td></tr></table>
+<ul><li>모든 메모는 <b>제목 입력칸 + 본문</b>으로 이루어지며, 본문에는 서식·표·이미지를 넣을 수 있어요.</li><li>서식·그림이 있는 본문은 날짜 칸에서 바로 고치거나 ⤢ 확대해서 고치라는 안내가 뜨는 곳이 있어요.</li><li>메모에 내용이 있는 날은 달력에서 표시되고 <span class="btn">메모만</span> 모드의 이동 대상이 됩니다.</li></ul>
+<h3>일간 메모 창 (가계부 + 메모)</h3>
+<p>날짜를 열면 위쪽 <b>가계부</b>(전일이월·내역·차일이월)와 아래쪽 <b>일간 메모</b>(제목·본문)가 함께 나옵니다. 창 위의 ◀ ▶ 로 전날·다음날 이동, <b>닫기</b>로 종료합니다.</p></section>
+
+<section id="s6"><h2><span class="n">6</span>확대 · 크기 조절 · 요약</h2>
+<div class="grid">
+<div class="card"><b>⤢ 확대</b>메모를 달력 전체 크기로 키워요. 메모를 <b>더블클릭</b>해도 같아요. 다시 누르거나 <kbd>Esc</kbd>로 축소.</div>
+<div class="card"><b>경계선 드래그</b>연간↔월간, 주간 메모 사이, 영역 사이 크기를 조절. 더블클릭하면 기본값.</div>
+<div class="card"><b>화면 비율</b>화면 구성 창에서 화면 구성별 비율 선택.</div></div>
+<h3>요약 창 (툴바 <span class="btn">≡ 요약</span>)</h3>
+<p><span class="btn">년</span><span class="btn">월</span><span class="btn">주</span><span class="btn">일</span> 단위를 고르고 ◀ ▶ <span class="btn">오늘</span> 로 이동하면, <b>제목과 본문 첫 줄</b>을 모아 보여 줍니다. 맨 위에 <b>메모가 있는 날 N일 / 전체 일수 · 글자 수 · 표·그림·첨부 개수 · 주간 메모 개수</b>가 요약돼요. 년 단위에서는 월별 줄(일수·제목·월간 메모·주간 메모)로 묶여 나오고, 줄을 누르면 그 날짜(월)로 이동합니다. <span class="btn">복사</span>로 목록을 복사할 수 있어요.</p>
+<h3>비교 창 (툴바 <span class="btn">⬚ 비교</span>)</h3>
+<p>달력에서 <b>날짜 2개</b>를 골라 메모 내용을 나란히 비교합니다.</p>
+<ol><li><span class="btn">⬚ 비교</span>를 누르면 7x6 달력 모양의 선택창이 열려요(◀ ▶ 로 메모가 있는 다른 달도 고를 수 있어요, 주 단위 화면에서는 주간 메모를 고릅니다).</li><li><b>먼저 고른 날짜가 원본, 나중에 고른 날짜가 변경본</b>입니다. 2개를 고르고 <span class="btn on">비교</span>를 누르세요.</li><li>결과 창에 <b>같은 줄 · 바뀐 줄 · 지워진 줄 · 새로 생긴 줄</b>의 개수가 표시되고, 원본·변경본이 좌우로 나란히 나옵니다. 바뀐 줄은 달라진 글자 부분이 강조되고, 지워진 줄·새로 생긴 줄은 반대편이 빈칸으로 처리돼요.</li><li><span class="btn">다시 고르기</span>로 다른 날짜를 비교하거나 <span class="btn">닫기</span>.</li></ol>
+<div class="note">두 날짜 모두 글자가 없으면 “비교할 글자가 없어요”, 내용이 같으면 “두 날짜의 내용이 같아요”라고 알려 줍니다. 비교는 내용을 바꾸지 않아요.</div>
 </section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">02 / 08</div></header>
-  <h1>날짜별 메모 작성</h1>
-  <h2>일정·업무·처리 결과 기록</h2>
-  <p>달력의 남는 칸은 월간 메모나 추가 데이터 편집 영역 등 보조 기능에 사용될 수 있습니다. 달력의 모든 칸이 날짜를 나타내는 것은 아니므로, 날짜가 없는 칸에 표시되는 도구나 편집 영역을 실제 날짜 메모로 오인하지 않도록 주의하십시오. 날짜별 메모를 작성할 때는 날짜 칸을 선택한 뒤 해당 날짜에 맞는 내용을 입력했는지 확인합니다. 월을 이동한 직후에는 화면에 표시된 연도와 월을 먼저 살펴보고, 비슷한 날짜가 있는 다른 달과 혼동하지 않도록 합니다. 날짜 선택 창에서 연도와 월을 선택하는 방식은 먼 시점으로 이동할 때 특히 유용합니다. 원하는 날짜를 선택한 후에는 달력의 날짜 숫자와 입력 위치가 일치하는지 확인하십시오. 일정이 여러 날짜에 걸쳐 이어지는 경우에는 시작일과 종료일에 각각 필요한 정보를 기록하고, 중간 날짜에는 진행 상황을 간단히 남길 수 있습니다. 모든 날짜에 같은 문장을 반복하기보다는 각 날짜에 실제로 필요한 조치나 변동 사항을 기록하면 나중에 흐름을 파악하기 쉽습니다. 월간 메모는 날짜별 메모를 대체하는 공간이 아니라 한 달 전체를 관통하는 내용을 기록하는 공간입니다. 월간 목표, 반복 점검 항목, 월말 정리 기준, 한 달 동안 공통으로 적용되는 안내 등을 기록하면 매일의 날짜 칸을 간결하게 유지할 수 있습니다. 상시 메모에는 특정 월이 지나도 계속 유효한 참고 사항을 둡니다. 예를 들어 장기적으로 지켜야 할 규칙이나 반복해서 확인할 안내는 상시 메모에 두고, 이번 달에만 적용되는 일정은 월간 메모에 두는 방식이 적절합니다.</p><p>날짜별 기록은 핵심 일정, 시간·장소, 준비 사항, 처리 결과 순으로 정리하면 다시 찾기 쉽습니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 2쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">03 / 08</div></header>
-  <h1>월간 메모와 상시 메모</h1>
-  <h2>기간별 정보와 지속 정보 구분</h2>
-  <p>월간 메모와 상시 메모를 편집할 때도 현재 선택된 영역을 확인하십시오. 확대 기능을 사용하면 내용을 크게 볼 수 있지만, 일반 달력으로 돌아왔을 때는 선택한 달과 날짜가 여전히 맞는지 확인하는 것이 좋습니다. 2. 날짜별 기록·공휴일·저장 날짜별 메모에는 해당 날짜에 해야 할 일, 약속, 업무 진행 상황, 확인 사항 등을 기록할 수 있습니다. 한 날짜에 여러 항목이 있다면 줄을 나누거나 표를 사용해 구분하십시오. 날짜가 지난 뒤에도 기록을 참고할 수 있으므로, ‘완료’ 여부나 처리 결과를 함께 적으면 기록의 활용도가 높아집니다. 월간 메모에는 그 달의 공통 목표나 반복 일정, 월말에 확인할 사항을 정리하고, 상시 메모에는 기간과 관계없이 계속 참고할 내용을 둡니다. 공휴일은 자동 계산되어 달력에 표시되는 구조입니다. 다만 자동 계산으로 판단할 수 없는 임시공휴일이나 선거일 등은 별도 설정이 필요할 수 있습니다. 원본에는 날짜를 ‘YYYY-MM-DD’ 형식으로 지정하고 이름을 연결하는 방식과, 자동 공휴일에서 제외할 때 이름을 빈 문자열로 지정하는 설정 규칙이 포함되어 있습니다. 따라서 특정 날짜가 공휴일로 표시되지 않거나 잘못 표시된 경우에는 자동 계산 범위와 별도 지정 여부를 확인해야 합니다. 메모 내용은 이 PC의 로컬 저장 기능을 사용할 수 있고, 설정이 준비된 경우 Firebase 기반 DB에 저장할 수도 있습니다. 상단의 DB 버튼은 설정된 주소에 따라 표시되며, 주소가 비어 있거나 기본 예시 주소인 경우 버튼이 없거나 비활성 상태로 나타날 수 있습니다. 이는 실제 원격 저장소에 연결된 상태가 아니라는 뜻일 수 있으므로, DB 버튼의 상태와 저장 결과를 확인하십시오.</p><p>한 달에만 적용되는 계획은 월간 메모에, 기간이 지나도 유효한 기준은 상시 메모에 둡니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 3쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">04 / 08</div></header>
-  <h1>공휴일과 날짜 설정</h1>
-  <h2>자동 표시·별도 날짜 지정</h2>
-  <p>자동 저장이 적용되더라도 중요한 일정이나 기록을 입력한 직후에는 저장 상태를 확인하는 것이 좋습니다. 다른 화면이나 다른 탭에서 동일한 PC 저장 데이터를 수정할 수 있는 구조이므로, 현재 입력 중인 내용이 다른 화면의 저장 내용으로 덮이지 않도록 포커스 이동과 저장 상태를 주의해서 확인하십시오. 편집 중인 칸에서 벗어날 때 대기 중인 저장 내용을 먼저 반영하도록 설계되어 있지만, 장시간 편집 후에는 저장 상태를 확인하는 습관이 안전합니다. 월간 메모나 상시 메모를 크게 표시할 수도 있습니다. 확대 상태는 화면의 달력 공간을 넓게 사용하기 위한 표시 기능입니다. 확대된 상태에서 글자를 입력하거나 서식을 바꾸어도 메모의 내용 자체가 확대 기능 때문에 삭제되지는 않습니다. 다만 화면을 축소하거나 다른 날짜로 이동하기 전에 편집 중인 내용이 저장되었는지 확인하십시오. 달력 메모는 날짜별 내용을 찾고 관리하는 것이 핵심입니다. 일정 제목이나 주요 키워드를 문장 앞부분에 두면 나중에 찾기 쉽습니다. 동일한 일정이 여러 날짜에 걸쳐 이어지는 경우에는 각 날짜에 진행 상황을 남기거나 월간 메모에 전체 흐름을 요약해 두면 날짜별 기록과 월간 계획을 함께 활용할 수 있습니다.</p><p>자동 계산과 별도 지정 날짜를 구분하고 YYYY-MM-DD 형식 및 제외 설정을 점검합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 4쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">05 / 08</div></header>
-  <h1>달력 편집과 표 활용</h1>
-  <h2>날짜 칸 확대·목록·표</h2>
-  <p>공휴일 표시는 일정 계획에 참고할 수 있지만, 모든 임시 휴일이나 특별한 지정일이 자동으로 판별되는 것은 아닙니다. 자동 계산 결과와 실제 적용해야 하는 휴무 일정이 다르면 별도 날짜 설정이 필요한지 확인하십시오. 날짜 설정은 연도·월·일 순서의 YYYY-MM-DD 형식을 따르므로 월이나 일을 한 자리로 적어 형식이 달라지지 않도록 주의합니다. 자동 공휴일에서 제외해야 하는 날짜를 지정하는 방식도 있으므로, 날짜가 중복 표시되거나 표시되지 않는 경우 설정 내용을 확인해야 합니다. 공휴일이 표시되는 색상은 달력에서 날짜를 빠르게 구분하는 데 도움이 됩니다. 다만 색상만으로 업무 휴무 여부를 확정하지 말고, 실제 일정과 조직의 운영 기준을 함께 확인하십시오. 달력 메모에서 표를 활용하면 한 주 또는 한 달의 반복 업무를 구조적으로 정리할 수 있습니다. 예를 들어 점검 항목, 담당 구분, 처리 상태를 열로 두고 항목을 행으로 나누면 진행 상황을 확인하기 쉽습니다. 표를 날짜 칸에 넣을 때는 해당 칸의 공간이 충분한지 살펴보고, 내용이 많으면 날짜 칸을 확대해 편집하십시오. 표의 행과 열을 추가하거나 병합할 때는 데이터가 다른 셀로 이동하지 않았는지 확인해야 합니다. 날짜별 메모에는 글머리표나 번호를 사용해 여러 일정의 우선순위를 구분할 수 있습니다. 완료한 일과 남은 일을 서로 다른 표시로 정리하면 같은 날짜의 기록을 다시 열었을 때 현재 상태를 빠르게 이해할 수 있습니다.</p><p>일정이 여러 개라면 시간 순서대로 정리하고 표를 사용할 때는 날짜 칸의 공간과 셀 구조를 확인합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 5쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">06 / 08</div></header>
-  <h1>검색과 기록 검토</h1>
-  <h2>기간 범위·미완료 항목</h2>
-  <p>3. 검색·비교·표 편집·주의사항 찾기 기능은 메모가 저장된 범위에 따라 전체, 달력 전체, 현재 월, 현재 일 또는 현재 편집 영역 등을 대상으로 사용할 수 있습니다. 검색을 시작하기 전에 검색 범위가 의도한 범위인지 확인하십시오. 특정 날짜의 메모만 찾으려면 현재 일 범위를 활용하고, 한 달 안에서 관련 기록을 찾으려면 현재 월 범위를 선택하는 것이 효율적입니다. 여러 달에 걸친 기록을 찾을 때는 전체 범위를 사용합니다. 비교 기능은 두 메모 영역을 선택하여 내용을 대조하는 기능입니다. 날짜별 기록의 수정 전·후 내용을 비교하거나, 서로 다른 영역에 작성한 초안을 검토할 때 활용할 수 있습니다. 비교할 두 영역 중 먼저 선택한 것이 원본이고 나중에 선택한 것이 변경본입니다. 비교 결과는 색상으로 표시되며, 변경된 줄과 한쪽에만 존재하는 줄을 구분합니다. 비교는 차이를 보여주는 기능이므로, 어느 내용을 최종본으로 사용할지는 사용자가 판단해야 합니다. 표 편집 기능은 날짜별 업무 목록이나 월간 계획을 정리할 때 유용합니다. 예를 들어 시간, 일정, 담당자, 상태를 열로 구성하면 같은 달의 항목을 한눈에 비교할 수 있습니다. 셀을 선택하고 내용을 입력한 다음 필요에 따라 행·열을 조정합니다. 셀 병합이나 해제, 범위 선택, 정렬 및 통계 도구를 사용할 수 있습니다. 표를 외부 프로그램에서 붙여넣은 경우에는 열 너비와 셀 안의 줄바꿈이 달라질 수 있으므로 화면에서 결과를 확인하십시오. 서식 도구를 사용하면 글꼴, 크기, 정렬 등을 조정할 수 있습니다. 날짜별 메모의 제목과 본문을 구분하고, 중요한 주의사항은 굵게 표시하는 등 일관된 서식 규칙을 정해두면 달력 전체를 읽기 쉬워집니다. 이미지도 메모에 삽입하고 크기나 방향을 조정할 수 있습니다. 이미지가 날짜 칸의 다른 내용을 가리지 않는지 확인하고, 필요한 경우 확대 화면에서 편집하십시오.</p><p>검색 범위가 현재 일·현재 월·전체 중 어디인지 확인하고 결과의 날짜와 문맥을 대조합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 6쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">07 / 08</div></header>
-  <h1>저장·DB 상태와 화면 조작</h1>
-  <h2>로컬 저장·원격 연결·확대</h2>
-  <p>달력의 월간 메모와 상시 메모는 일간 메모와 별도로 관리해야 합니다. 월간 메모를 삭제하거나 수정할 때 특정 날짜의 기록까지 함께 없어지는 것으로 생각하지 말고, 각 기능의 삭제 범위를 확인하십시오. 로컬 데이터 삭제와 원격 DB 데이터 삭제도 구분해야 합니다. ‘이 PC에 저장된 데이터 삭제’ 기능은 로컬 저장분을 대상으로 하며, 원격 서버의 데이터는 별도로 취급됩니다. 한 달의 기록을 검토할 때는 먼저 월간 메모에서 그 달의 목표와 공통 계획을 확인하고, 날짜별 메모를 순서대로 살펴보십시오. 계획한 일정이 실제로 처리되었는지, 미완료 항목이 다음 달로 넘어가는지, 새롭게 발견한 반복 업무가 있는지 정리합니다. 이 과정에서 상시 메모에 추가할 내용이 생기면 해당 내용을 별도로 옮겨 적어 장기 참고 정보로 관리할 수 있습니다. 검색 기능을 사용할 때는 현재 일·현재 월·달력 전체 등 검색 범위를 의도에 맞게 선택합니다. 결과가 나오지 않으면 검색어의 띄어쓰기나 표현을 바꾸고, 범위가 너무 좁게 지정되어 있지 않은지 확인하십시오. 날짜를 정확히 알고 있다면 먼저 해당 월로 이동한 다음 그 날짜의 메모를 직접 확인하는 방법도 유용합니다. 달력 화면의 크기나 기기 방향이 바뀌면 날짜 칸의 높이와 보이는 영역이 조정될 수 있습니다. 모바일에서는 화면 위쪽 주소 표시줄이나 키보드가 나타나면서 실제 사용 가능한 높이가 달라질 수 있으므로, 입력 중인 칸이 가려지면 스크롤하거나 확대 기능을 사용하십시오. 터치 화면에서는 누른 뒤에도 마우스 올림 상태와 비슷한 표시가 남을 수 있으므로, 실제 선택 상태와 단순 강조 표시를 구분해 보십시오.</p><p>저장 상태와 DB 연결을 별도로 확인하고 화면 확대나 모바일 재배치가 내용 변경은 아님을 이해합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 7쪽</footer>
-</section>
-<section class="page">
-  <header><div class="eyebrow">CAL USER GUIDE</div><div class="page-no">08 / 08</div></header>
-  <h1>월말 정리와 문제 해결</h1>
-  <h2>다음 달 이월·상시 정보 갱신</h2>
-  <p>날짜별 기록을 안정적으로 유지하려면 한 번에 많은 달을 오가며 입력하기보다 한 달씩 작업을 마무리하는 방식이 좋습니다. 입력을 끝낸 날짜를 다시 확인하고, 다음 달로 이동하기 전에 저장 상태가 갱신되었는지 살펴보십시오. 날짜 칸에 입력할 내용은 일정의 제목, 시간이나 장소, 필요한 준비, 처리 결과 순서로 정리하면 나중에 다시 확인하기 쉽습니다. 모든 항목을 길게 작성하기보다 핵심을 먼저 적고, 상세한 내용은 줄을 바꾸어 추가하십시오. 하루에 일정이 여러 개라면 시간 순서대로 배열하고 완료 여부를 일관된 표현으로 표시하십시오. 달력을 검토할 때는 월간 메모에서 공통 목표를 먼저 확인하고 날짜별 기록을 순서대로 살펴보십시오. 미완료 항목이나 다음 달로 이어지는 업무는 다음 달의 적절한 날짜에 다시 배치하고, 장기간 유지할 참고 사항은 상시 메모에 정리합니다. 이렇게 하면 월간 계획과 실제 처리 기록을 서로 연결해 관리할 수 있습니다.</p><p>미완료 일정은 다음 달로 옮기고 반복적으로 유효한 정보는 상시 메모로 정리합니다. 이 페이지에서는 해당 기능을 실제 업무 흐름에 맞게 이해하고, 입력 전에 확인할 조건과 작업 후 검수할 항목을 구분합니다. 기능을 사용할 때에는 먼저 현재 화면의 제목과 선택 상태를 확인하고, 조작 대상이 되는 영역을 분명히 한 다음 한 단계씩 진행하십시오. 화면에 보이는 강조나 미리보기는 실제 데이터 변경과 다를 수 있으므로, 조작 결과가 본문이나 코드 값에 반영되었는지 별도로 확인해야 합니다.</p><p>작업을 시작하기 전에는 기준이 되는 정보가 무엇인지 정리합니다. 날짜·번호·담당자·구분값처럼 결과에 영향을 주는 항목은 임의로 줄이거나 표기 방식을 바꾸지 말고 기존 업무 규칙을 따릅니다. 여러 항목을 연속해서 처리할 때는 첫 항목에서 입력 방법을 확인한 뒤 동일한 규칙을 나머지 항목에 적용합니다. 다만 공통 설정이나 일괄 적용 기능을 사용한 경우에는 예외 항목이 함께 변경되지 않았는지 전체 범위를 다시 확인해야 합니다.</p><p>작업 중에는 입력과 검수를 분리하는 것이 좋습니다. 입력 단계에서는 필요한 내용을 빠짐없이 반영하고, 검수 단계에서는 원본 기준과 화면 결과를 대조합니다. 값이 맞더라도 표시가 잘리거나 구분이 어려우면 실제 사용자가 읽기 힘들 수 있습니다. 반대로 화면이 정상적으로 보이더라도 입력값에 오타가 있으면 결과가 잘못될 수 있으므로, 데이터 정확성과 화면 가독성을 각각 확인하십시오.</p><p>문제가 발생하면 여러 설정을 한꺼번에 변경하지 말고 가장 가능성이 높은 항목부터 확인합니다. 현재 선택된 영역, 입력값의 형식, 적용 범위, 화면 확대 상태, 저장 또는 연결 상태를 차례로 점검하면 원인을 좁힐 수 있습니다. 변경 전 상태를 기억하기 어려운 경우에는 다음 작업부터 변경 사유와 확인 결과를 메모에 남겨 같은 문제를 반복하지 않도록 합니다.</p>
-  <footer>사용 안내서 · 8쪽</footer>
-</section>
+
+<section id="s7"><h2><span class="n">7</span>서식 툴바</h2><p class="lead">메모 본문을 선택하면 쓸 수 있는 편집 도구입니다. (녹음·파일 관련 버튼은 이 설명서에서 제외했습니다.)</p>
+<div class="mock"><div style="display:flex;flex-wrap:wrap;gap:3px;align-items:center"><span class="btn">↶</span><span class="btn">↷</span><span class="btn"><b>B</b></span><span class="btn"><i>I</i></span><span class="btn"><u>U</u></span><span class="btn"><s>S</s></span><span class="btn">맑은 고딕 ▼</span><span class="btn">가가 ▼ 15 ◀ ━━ ▶</span><span class="btn"><b style="border-bottom:3px solid #2b8a3e">A</b></span><span class="btn"><b style="background:#f6cbed;padding:0 3px">A</b></span><span class="btn">☰</span><span class="btn">⌫</span><span class="btn">• 글 목록</span><span class="btn">⋯</span><span class="btn">🔗</span><span class="btn">▦ 표</span><span class="btn">🖼 이미지</span><span class="btn">🔍</span><span class="btn">⬚ 비교</span><span class="btn">≡ 요약</span><span class="btn">⤢ 확대</span></div></div>
+<table><tr><th style="width:150px">도구</th><th>사용법</th></tr>
+<tr><td>실행 취소 / 다시 실행</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td></tr>
+<tr><td>굵게·기울임·밑줄·취소선</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>I</kbd> / <kbd>U</kbd>, 취소선은 버튼</td></tr>
+<tr><td>글꼴</td><td>목록에서 마우스를 올리면 선택한 글자에 <b>미리 적용</b>, 클릭하면 확정, 그냥 나가면 원래대로. 기본 맑은 고딕. 이미지의 '글자 넣기'에도 쓰여요.</td></tr>
+<tr><td>글자 크기</td><td>목록(8·10·12·15·18·21·34·55·89·144·238) / 숫자 입력(5~300, Enter) / ◀ ▶ 로 1씩 / 슬라이더(놓으면 적용). 기본 15.</td></tr>
+<tr><td>글자색 <b style="color:#2b8a3e">A</b></td><td>진한 색 견본을 누르면 바로 적용. <b>색상 팔레트</b>, <code>#rrggbb</code> 직접 입력, <b>투명도</b> 슬라이더(0~90%), <b>기본 글자색으로</b>(녹색 복귀) 지원.</td></tr>
+<tr><td>배경색(형광펜)</td><td>연한 색 견본·팔레트·색상값·투명도. <b>배경색 없음</b>으로 해제.</td></tr>
+<tr><td>정렬</td><td>왼쪽 / 가운데 / 오른쪽</td></tr>
+<tr><td>서식 지우기</td><td>선택한 글자의 서식 제거</td></tr>
+<tr><td>글 목록</td><td>글머리 기호 · 번호 매기기 · 체크리스트(☐ 를 클릭하면 체크)</td></tr>
+<tr><td>⋯ 더보기</td><td>들여쓰기 · 내어쓰기 · 구분선 · 인용 · 코드 블록 · <b>전체 서식 초기화</b>(글자·이미지·표는 유지, 글자 서식만 기본값)</td></tr>
+<tr><td>링크 🔗</td><td>링크 삽입. <kbd>Ctrl</kbd>+클릭으로 열기.</td></tr>
+<tr><td>찾기 🔍</td><td>메모에서 찾기 막대가 열려요. <kbd>Enter</kbd> 다음, <kbd>Shift</kbd>+<kbd>Enter</kbd> 이전, <kbd>Esc</kbd> 닫기, 건수 표시. <b>찾을 범위</b>(달력 전체·현재 월·현재 주·현재 일·현재 영역 등)를 고르면 결과 목록이 나오고, 줄을 누르면 그 날짜로 이동해 찾은 글자를 표시합니다. 가계부(분류·내용·금액)도 화면의 보이는 영역에 따라 함께 찾아요.</td></tr><tr><td>비교 · 요약</td><td>툴바의 <b>⬚ 비교</b>(날짜 2개 비교), <b>≡ 요약</b>(년·월·주·일 요약). 6장 참고.</td></tr>
+<tr><td>⤢ 확대</td><td>편집창 확대/축소 (<kbd>Esc</kbd>)</td></tr></table></section>
+
+<section id="s8"><h2><span class="n">8</span>표 만들기와 편집</h2>
+<p><span class="btn">▦ 표</span> 메뉴: <b>표 삽입</b>(행·열 수 지정), <b>본문→표</b>(영역을 선택하면 탭=열, Enter=행으로 변환), <b>표→본문</b>(선택 칸을 탭·줄바꿈 본문으로).</p>
+<p>표 안을 클릭하면 <b>표 편집 막대</b>가 나타납니다.</p>
+<div class="grid">
+<div class="card"><b>행/열 추가·삭제</b>커서 행·열의 위/아래/좌/우에 추가(▲▼◀▶), 행·열·표 삭제.</div>
+<div class="card"><b>표 결합·분리</b>인접한 표를 위·아래·좌·우로 합치거나, 커서 칸 기준으로 둘로 나눠요.</div>
+<div class="card"><b>선택 도구</b>행 전부 / 열 전부, <b>행 일부·열 일부</b>(떨어진 행·열 여러 개 골라 확정), Shift+클릭·드래그 범위.</div>
+<div class="card"><b>잘라내기·복사·붙여넣기·삽입</b>칸 범위를 옮기거나 <b>복사한 셀 삽입</b>(기존 칸이 밀려요). 엑셀과도 Ctrl+C/V 호환.</div>
+<div class="card"><b>숫자 일련번호</b>선택한 한 행/열의 빈 칸에 시작 숫자부터 1씩 증가.</div>
+<div class="card"><b>값 지우기 · 빈 행/열 일괄 삭제</b>값만 지우거나 내용이 전혀 없는 행·열을 한 번에 삭제.</div>
+<div class="card"><b>⤢ 표 맞춤</b>표를 메모창 가로·세로 안으로 줄여요.</div>
+<div class="card"><b>↕ 표 정렬</b>선택 범위의 행을 여러 열 기준으로 정렬.</div>
+<div class="card"><b>Σ 표 통계</b>행 2개 이상을 고르면 열마다 값·개수(많은 순, 전체)를 새 표로 만들어 아래에 붙여요.</div>
+<div class="card"><b>셀 서식</b>셀맞춤(열 너비에 맞춰 글자 축소, 글자 크기 하한선 설정)·채우기·테두리.</div>
+<div class="card"><b>칸 병합 · 병합 해제 · 열 너비 · 행 높이</b>px 단위로 같은 너비/높이를 맞춰요.</div>
+<div class="card"><b>이미지로 변환 ▾</b>표를 이미지로 복사·저장하거나, 표를 이미지로 바꾸기/표 아래에 이미지 추가.</div></div>
+<div class="note">표 복사: <b>표 복사</b> 버튼은 표 전체를 칸 그대로 복사해 엑셀이나 다른 메모에 붙여넣을 수 있습니다. 편집 막대가 글꼴 도구를 가리면 <b>－ 최소화</b>를 누르세요.</div></section>
+
+<section id="s9"><h2><span class="n">9</span>이미지 넣기</h2>
+<p><span class="btn">🖼 이미지</span> 메뉴에서 4가지를 쓸 수 있습니다.</p>
+<table><tr><th style="width:230px">메뉴</th><th>설명</th></tr>
+<tr><td>사진</td><td>저장장치에서 사진을 골라 메모에 넣어요(여러 장 가능).</td></tr>
+<tr><td>카메라</td><td>카메라로 바로 촬영해서 넣어요(모바일에서 편해요).</td></tr>
+<tr><td>이미지 형태 변경 및 메모 삽입</td><td>이미지를 <kbd>Ctrl</kbd>+<kbd>V</kbd>로 붙여넣거나(캡처 포함) 파일을 열어 가공한 뒤 <b>메모에 붙여넣기 / 이미지 복사 / PNG 저장</b>.</td></tr>
+<tr><td>단일 색상의 이미지 / 투명 사각형 이미지</td><td>손글씨·도형 그리기용 바탕. 크기(px)·도형·각도·색을 정하고 <b>미리 보기 확인 후 [확인]</b>(색을 눌러도 바로 안 들어가요).</td></tr></table>
+<h3>이미지 형태 변경 창의 기능</h3>
+<ul><li><b>범위</b>: 원본에서 잘라낼 박스의 위치(X, Y)와 붙여넣을 크기(가로×세로 px).</li><li><b>도형</b>: 사각형·원·삼각형·구름·오각형·하트·별·폭발·클로버 — 도형 밖은 투명.</li><li><b>각도</b>: 시계 방향 0~359°, 계속 순환. <b>좌우 반전</b>.</li><li><b>저장 크기 비율</b>(1~100%): 저장 공간이 부족하다는 안내가 나오면 비율을 낮춰 보세요.</li><li><b>원본 크기로</b> · <b>전체를 줄여서 넣기</b>(가로 기본 폭 이하로 축소) · <b>형태 변경 재시작</b> · <b>작업종료</b>.</li></ul>
+<div class="warn">⚠️ 이미지는 메모 저장 용량을 차지합니다. 큰 사진을 많이 넣으면 저장 공간 부족 안내가 나올 수 있어요 — 크기 비율을 낮춰 넣으세요.</div></section>
+
+<section id="s10"><h2><span class="n">10</span>가계부 — 가계수지 · 자산변동 · 잔액</h2>
+<p class="lead">날짜마다 건수 제한 없이 내역을 적을 수 있고, <b>잔액은 저장하지 않고 항상 계산</b>해서 보여줍니다.</p>
+<div class="flow"><div class="st">전일이월<br><small>어제의 잔액</small></div><span class="ar">＋</span><div class="st">가계수지<br><small>수입(+) / 지출(−)</small></div><span class="ar">＋</span><div class="st">자산변동<br><small>투자손익 ±</small></div><span class="ar">＝</span><div class="st">차일이월<br><small>내일로 이월</small></div></div>
+<div class="mock"><table class="ledg"><tr><th>분류</th><th>내용</th><th>가계수지</th><th>자산변동</th><th>잔액</th><th></th></tr>
+<tr><td colspan="6" style="color:var(--mute)">전일이월 1,000,000</td></tr>
+<tr><td>식비</td><td>점심</td><td class="neg">-9,000</td><td></td><td>991,000</td><td>✕</td></tr>
+<tr><td>급여</td><td>월급</td><td class="pos">+2,500,000</td><td></td><td>3,491,000</td><td>✕</td></tr>
+<tr><td>투자</td><td>주식 평가</td><td></td><td class="pos">+120,000</td><td>3,611,000</td><td>✕</td></tr>
+<tr><td colspan="6"><span class="btn">+ 내역 추가</span> 가계수지 +2,491,000 · 자산변동 +120,000 · 차일이월 3,611,000</td></tr></table><div class="cap">예시 화면(금액은 예시입니다).</div></div>
+<h3>입력 방법</h3>
+<ol><li>연간 화면의 날짜 칸, 월간·주 화면의 가계부 영역, 또는 일간 창을 눌러 입력창을 엽니다.</li><li><span class="btn">+ 내역 추가</span>를 누르고 <b>분류 · 내용 · 가계수지 · 자산변동</b>을 적습니다.</li><li>분류칸은 지금까지 쓴 분류가 <b>자동완성 목록</b>으로 떠요.</li><li>금액은 <b>양수·음수 모두</b> 가능. 가계수지는 +이면 수입, −이면 지출로 저장됩니다.</li><li>금액칸에는 <b>수식</b>도 적을 수 있어요(수식은 함께 보관돼 다시 열어도 유지).</li><li>왼쪽의 <b>순서 번호</b>를 바꾸고 Enter를 누르면 그 순서로 내역이 이동합니다. <b>✕</b>는 그 내역 삭제.</li></ol>
+<h3>잔액 기준 (월간·주·연간·그래프가 함께 따라가요)</h3>
+<table><tr><th>기준</th><th>잔액 계산</th></tr><tr><td>전체(기본)</td><td>가계수지 + 자산변동</td></tr><tr><td>[가계수지]</td><td>가계수지만. 자산변동은 어디에도 안 보이고 입력도 막혀요(저장값은 유지)</td></tr><tr><td>[자산변동]</td><td>자산변동만. 가계수지는 숨김·입력 차단(저장값은 유지)</td></tr></table>
+<h3>화면별 가계부</h3>
+<ul><li><b>월간(7x6)</b>: 날짜 칸에 그날 잔액·요약이 나오고, 칸에 마우스를 올리면 내역 툴팁.</li><li><b>주 단위</b>: 전주이월·가계수지·자산변동·차주이월.</li><li><b>월간 가계부</b>: 전월이월·가계수지·자산변동·차월이월.</li><li><b>연간</b>: 12개월 표에서 일별 입력, 월 머리글을 누르면 그 달 월간 메모를 볼 수 있어요.</li></ul></section>
+
+<section id="s11"><h2><span class="n">11</span>잔액 그래프</h2><p class="lead"><span class="btn">잔액 그래프</span> 버튼으로 날짜별 잔액을 선 그래프로 봅니다.</p>
+<div class="mock"><svg viewBox="0 0 420 130" width="100%" style="max-width:520px"><rect x="30" y="8" width="380" height="100" fill="none" stroke="#adb5bd"/><polyline fill="none" stroke="#339af0" stroke-width="3" points="30,90 80,80 130,84 180,60 230,66 280,40 330,48 380,24 410,30"/><g fill="#339af0"><circle cx="180" cy="60" r="4"/><circle cx="280" cy="40" r="4"/><circle cx="380" cy="24" r="4"/></g><text x="34" y="124" font-size="10" fill="#868e96">12.01</text><text x="360" y="124" font-size="10" fill="#868e96">12.31</text><text x="2" y="20" font-size="10" fill="#868e96">잔액</text></svg><div class="cap">마우스/터치로 가리킨 날짜의 잔액이 말풍선으로, ◀ ▶ 방향키로 날짜별 값을 확인합니다.</div></div>
+<table><tr><th>조작</th><th>설명</th></tr>
+<tr><td>－ 축소 / ＋ 확대</td><td>보이는 기간을 2배로 / 절반으로</td></tr>
+<tr><td>아래 스크롤 막대</td><td>가운데를 끌면 이동, 양 끝 진한 부분을 끌면 기간 확대·축소, 빈 곳을 누르면 1개월씩 이동, ◀ ▶ 는 1주일씩</td></tr>
+<tr><td>Y축 좌우 바꾸기</td><td>왼쪽·오른쪽 Y축 위치를 서로 바꿔요</td></tr>
+<tr><td>이미지 복사 / 이미지 저장</td><td>그래프를 이미지로 복사(붙여넣을 곳에서 Ctrl+V)하거나 PNG로 저장</td></tr></table></section>
+
+<section id="s12"><h2><span class="n">12</span>타이머 · 날짜 계산기</h2>
+<h3>⏱️ 타이머</h3>
+<div class="mock"><span class="btn" style="background:#ffe3ec">타이머</span> <span class="btn">18:00</span> 남은 시간 <b>02:31:45</b></div>
+<ul><li><b>타이머</b> 버튼을 누르면 목표 시각·남은 시간 영역을 펼치거나 숨깁니다.</li><li>목표 시각을 <code>HH:MM</code>(24시간제, 예 <code>18:00</code>)으로 입력하면 <b>남은 시간(시:분:초)</b>이 실시간으로 줄어듭니다. 기본값은 18:00 (퇴근 시각용).</li></ul>
+<h3>🧮 날짜 계산기</h3>
+<div class="grid"><div class="card"><b>모드 1 · 기준일 ± 기간</b>기준일에서 <code>3년, 6개월, 4주, 1일, 1시간, 30분, 50초</code> 같은 기간을 더하거나 빼요.</div><div class="card"><b>모드 2 · 기준일 ~ 목표일</b>두 날짜 사이의 기간을 구해요. 과거(<span style="color:var(--warn)">주황</span>)/미래(<span style="color:var(--ok)">초록</span>)로 표시돼요.</div></div>
+<ul><li>기준일·목표일은 <b>년·월·일 + 시(0~23)·분·초</b>로 입력하며, <span class="btn">현재 시각</span>을 누르면 지금 시각으로 돌아옵니다.</li><li>음력으로 입력하는 옵션과 <b>윤달</b> 체크가 제공됩니다.</li><li>계산하려면 <span class="btn on">계산</span>. 결과는 <b>최근 조회</b>에 쌓이고, 표시 개수(1·3·5·10)를 고르거나 <b>계산 이력 삭제</b>로 비울 수 있어요.</li></ul></section>
+
+<section id="s13"><h2><span class="n">13</span>날씨 효과 · 음력 · 공휴일</h2>
+<h3>🌦 날씨 효과</h3>
+<p>헤더의 <b>날씨 버튼</b>을 누르면 설정창이 열립니다.</p>
+<ol><li><b>날씨 효과 사용</b>을 체크합니다.</li><li><b>지역 주소</b>(예: <code>경기도 구리시</code>)를 입력하고 <span class="btn">좌표 변환</span> — 위도·경도가 채워지고 확인된 주소가 표시돼요. 위도(−90~90)·경도(−180~180)는 직접 고쳐도 됩니다.</li><li>현재 날씨에 맞는 효과가 화면에 나타납니다.</li></ol>
+<h3>미리보기 (실제 날씨 아님, 여러 개 선택 가능)</h3>
+<div class="pv"><span>눈</span><span>비</span><span>번개</span><span>안개</span><span>흐린 날</span><span>황사·미세먼지</span><span>봄 벚꽃잎</span><span>가을 낙엽</span><span>여름 밤 반딧불</span><span>맑은 날 햇살·구름 그림자</span></div>
+<p style="margin-top:8px"><b>이벤트·감성 효과</b> (실제 날씨에는 안 나옴)</p><div class="pv"><span>폭죽</span><span>색종이(축하)</span><span>별똥별</span><span>오로라</span><span>무지개</span><span>비눗방울</span><span>반짝이는 별</span></div>
+<ul><li>체크하면 바로 적용, 해제하면 바로 꺼져요. <span class="btn">미리보기 전체해제</span>로 모두 끕니다.</li><li>눈↔비, 벚꽃·낙엽·반딧불, 안개↔흐린 날은 <b>둘 중 하나만</b> 선택돼요.</li><li>미리보기 중에는 화면에 “미리보기 중 · 실제 날씨 아님 · 눌러서 끝내기” 막대가 떠요. 누르면 종료.</li></ul>
+<h3>🇰🇷 음력 · 공휴일</h3>
+<p>날짜 칸에 음력과 공휴일 이름이 표시되고 공휴일은 <span style="color:var(--red);font-weight:700">빨간색</span>입니다. 고정일, 음력 기준일(설날·부처님오신날·추석), <b>대체공휴일</b>이 자동 계산돼요. 임시공휴일·선거일은 코드 상단 설정에 직접 추가해야 합니다.</p></section>
+
+<section id="s14"><h2><span class="n">14</span>삭제와 초기화</h2>
+<h3>메모 삭제</h3>
+<p><span class="btn">메모 삭제</span> 창에서 <b>삭제할 메모 종류(기본·월간·주간·일간)</b>를 체크하고 <b>삭제</b>를 누릅니다. 체크한 종류가 <b>모든 달·주·날짜에 걸쳐 전부</b> 지워지며(제목·본문·표·이미지 포함), 전체 선택하면 전체 삭제예요. 삭제 패널 안의 <b>일간 / 월간</b> 버튼으로 해당 메모를 지우는 빠른 삭제도 있습니다.</p>
+<div class="warn">⚠️ 삭제는 되돌릴 수 없습니다. 지우기 전에 반드시 내용을 확인하세요.</div>
+<h3>기본값으로 초기화</h3><p><span class="btn">기본값으로 초기화</span>는 Firebase 사용 여부, 타이머 시각, 메모를 기본값으로 되돌립니다. 필요한 내용은 미리 백업하세요.</p></section>
+
+<section id="s15"><h2><span class="n">15</span>자주 묻는 질문 · 팁</h2>
+<table><tr><th style="width:36%">질문</th><th>답</th></tr>
+<tr><td>저장 버튼이 없어요.</td><td>실시간 자동 저장입니다. 저장 위치는 <b>PC</b>(이 브라우저)이므로 브라우저 데이터를 지우면 메모도 사라질 수 있어요. DB 버튼이 있으면 DB에도 동기화됩니다.</td></tr>
+<tr><td>대량 수정 중 실수가 걱정돼요.</td><td><b>저장 일시정지</b>를 켠 채 작업하고, 확인 후 해제하세요.</td></tr>
+<tr><td>메모가 있는 날만 돌아보고 싶어요.</td><td><b>메모만</b>을 켠 뒤 ◀ ▶ 로 이동하세요.</td></tr>
+<tr><td>잔액이 0이거나 일부만 보여요.</td><td>잔액 기준이 [가계수지] 또는 [자산변동]으로 설정됐는지 확인하세요(10장).</td></tr>
+<tr><td>메모창이 너무 작아요.</td><td>⤢ 확대, 메모 더블클릭, 경계선 드래그, 화면 비율 조정을 쓰세요.</td></tr>
+<tr><td>툴바 일부가 가려져요.</td><td>표 편집 막대의 <b>－ 최소화</b>를 누르거나 화면 비율을 줄이세요.</td></tr>
+<tr><td>이미지가 안 들어가요.</td><td>저장 공간 부족일 수 있어요. 이미지 형태 변경 창에서 <b>저장 크기 비율</b>을 낮추세요.</td></tr></table>
+<div class="tip">💡 자주 쓰는 키: <kbd>Ctrl</kbd>+<kbd>Z</kbd> 취소 · <kbd>Ctrl</kbd>+<kbd>Y</kbd> 다시 · <kbd>Ctrl</kbd>+<kbd>B/I/U</kbd> 서식 · <kbd>Esc</kbd> 확대 해제/창 닫기 · <kbd>Enter</kbd> 날짜·숫자 입력 확정</div></section>
+</main><footer>달력 메모 사용설명서 · 녹음·파일(첨부·열기·저장) 관련 기능은 설명에서 제외되어 있습니다.</footer>
 </body></html>
