@@ -68,7 +68,7 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_memo.txt";
 const DB_DOWNLOAD_URLS = [
-    "", // DB1
+    "guide/new_clover.jpg", // DB1
     "", // DB2
     "", // DB3
     "", // DB4
@@ -2767,7 +2767,10 @@ function makeRich(el) {
         let h = "";
         for (const it of items) {
             try {
-                h += it.file ? await imgHtml(it.file) : window.parent.NEWMM_SHARED_DOM.buildImageTag(it.url, it.W, it.H, el, window.parent.NEWMM_SHARED_DOM.calculateImageMaxHeight(el, window), document, it.maxWidthRatio);
+                let tg = it.file ? await imgHtml(it.file) : window.parent.NEWMM_SHARED_DOM.buildImageTag(it.url, it.W, it.H, el, window.parent.NEWMM_SHARED_DOM.calculateImageMaxHeight(el, window), document, it.maxWidthRatio);
+                if (it.tbl)
+                    tg = window.parent.NEWMM_SHARED_DOM.addTableAttr(tg, it.tbl);
+                h += tg;
             }
             catch (e) { }
         }
@@ -5574,7 +5577,7 @@ async function insertChosenPhotos(input) {
             const url = await shared.imageFileToDataURL(file, f => shared.loadImageFromFile(f, Image), document);
             const dims = await shared.readImageDimensions(url);
             if (url && dims[0] > 0 && dims[1] > 0) {
-                items.push({ url, W: dims[0], H: dims[1], maxWidthRatio: 0.8 });
+                items.push({ url, W: dims[0], H: dims[1], maxWidthRatio: 0.8, tbl: await shared.readPngTable(file) });
             }
         } catch (_) {}
     }
@@ -10010,6 +10013,38 @@ onEd("click", e => {
     }
     window.cfTableToImage = tableToImage;
     /* 표 편집 막대 [이미지로 변환] 메뉴의 [표를 이미지로 복사] / [표를 이미지로 저장]: 표는 그대로 두고 PNG 만 클립보드로 복사하거나 파일로 저장해요 */
+    /* PNG 파일 맨 앞(IHDR 바로 뒤)에 원본 표 정보를 tEXt 조각('NEWMM-TBL')으로 끼워 넣어요. 그림은 그대로이고, 이 메모에 다시 넣으면 [표로 되돌리기]가 살아나요 */
+    const PNG_CRC = (() => { const t = new Uint32Array(256); for (let k = 0; k !== 256; k++) { let c = k; for (let j = 0; j !== 8; j++)
+        c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[k] = c >>> 0; } return t; })();
+    const pngCrc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i !== u.length; i++)
+        c = PNG_CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    async function pngWithTable(blob, html) {
+        try {
+            const buf = new Uint8Array(await blob.arrayBuffer()), sig = [137, 80, 78, 71, 13, 10, 26, 10];
+            for (let i = 0; i !== 8; i++)
+                if (buf[i] !== sig[i])
+                    return blob;
+            const enc = new TextEncoder().encode(html);
+            let bin = "";
+            for (let i = 0; i < enc.length; i += 8192)
+                bin += String.fromCharCode.apply(null, enc.subarray(i, i + 8192));
+            const text = "NEWMM-TBL" + String.fromCharCode(0) + btoa(bin), body = new Uint8Array(4 + text.length);
+            body.set([116, 69, 88, 116], 0); // "tEXt"
+            for (let i = 0; i < text.length; i++)
+                body[4 + i] = text.charCodeAt(i);
+            const crc = pngCrc32(body), dl = text.length, at = 33; // 서명 8 + IHDR 조각 25
+            const out = new Uint8Array(buf.length + 12 + dl);
+            out.set(buf.subarray(0, at), 0);
+            out.set([(dl >>> 24) & 255, (dl >>> 16) & 255, (dl >>> 8) & 255, dl & 255], at);
+            out.set(body, at + 4);
+            out.set([(crc >>> 24) & 255, (crc >>> 16) & 255, (crc >>> 8) & 255, crc & 255], at + 4 + body.length);
+            out.set(buf.subarray(at), at + 12 + dl);
+            return new Blob([out], { type: "image/png" });
+        }
+        catch (e) {
+            return blob;
+        }
+    }
     window.cfTableImgOut = async function (tab, copy) {
         const R = renderTable(tab);
         if (!R)
@@ -10021,6 +10056,18 @@ onEd("click", e => {
         catch (e) {
             toast("이미지로 만들지 못했어요");
             return;
+        }
+        let embedded = false;
+        if (!copy) {
+            try {
+                const ed0 = edOf(tab), h0 = ed0 && ed0.sanitize ? ed0.sanitize(tab.outerHTML) : tab.outerHTML;
+                if (h0 && 1500000 > h0.length) {
+                    const b2 = await pngWithTable(blob, h0);
+                    embedded = b2 !== blob;
+                    blob = b2;
+                }
+            }
+            catch (e) { }
         }
         if (copy) {
             try {
@@ -10043,7 +10090,7 @@ onEd("click", e => {
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(url), 2000);
-            toast("표를 이미지로 PC에 저장했어요: " + name);
+            toast("표를 이미지로 PC에 저장했어요: " + name + (embedded ? " (표 정보 포함 · 이 메모에 다시 넣으면 [표로 되돌리기] 가능)" : ""));
         }
     };
     /* ===== 본문 ↔ 표 변환 / 선택 범위 다중 기준 정렬 ===== */
@@ -12228,12 +12275,56 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
                 image.src = src;
             });
         }
+        // PNG 파일 안에 숨겨 둔 원본 표 정보(tEXt 'NEWMM-TBL', 표 HTML 을 UTF-8 → base64)를 읽어요. 없으면 "" 를 돌려줘요.
+        async function readPngTable(file) {
+            try {
+                if (!file || !file.slice || (file.type && file.type !== "image/png"))
+                    return "";
+                const buf = new Uint8Array(await file.slice(0, 3000000).arrayBuffer());
+                const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+                for (let i = 0; i < 8; i++)
+                    if (buf[i] !== sig[i])
+                        return "";
+                let p = 8;
+                while (p + 12 <= buf.length) {
+                    const len = ((buf[p] << 24) | (buf[p + 1] << 16) | (buf[p + 2] << 8) | buf[p + 3]) >>> 0;
+                    const type = String.fromCharCode(buf[p + 4], buf[p + 5], buf[p + 6], buf[p + 7]);
+                    if (type === "IDAT" || type === "IEND")
+                        return "";
+                    if (type === "tEXt" && p + 8 + len <= buf.length) {
+                        let q = p + 8, kw = "";
+                        const end = q + len;
+                        while (q < end && buf[q] !== 0)
+                            kw += String.fromCharCode(buf[q++]);
+                        if (kw === "NEWMM-TBL") {
+                            let b64 = "";
+                            for (q++; q < end; q++)
+                                b64 += String.fromCharCode(buf[q]);
+                            const bin = atob(b64), u = new Uint8Array(bin.length);
+                            for (let i = 0; i < bin.length; i++)
+                                u[i] = bin.charCodeAt(i);
+                            return new TextDecoder("utf-8").decode(u);
+                        }
+                    }
+                    p += 12 + len;
+                }
+            }
+            catch (e) { }
+            return "";
+        }
+        // 이미지 태그 문자열에 원본 표(data-tbl)를 붙여요. 실제로 넣을 때 정리(sanitize)를 한 번 더 거쳐요.
+        function addTableAttr(tag, html) {
+            if (!html || typeof tag !== "string")
+                return tag;
+            const a = String(html).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+            return tag.replace(/^(\s*<img)\b/i, (m, g) => g + ' data-tbl="' + a + '"');
+        }
         // 파일 변환부터 표시용 이미지 태그 생성까지의 공통 흐름입니다.
         // 최대 높이는 이미지 로딩과 크기 측정이 끝난 시점에 계산해 기존 타이밍을 유지합니다.
         async function buildImageHtmlFromFile(file, loadImage, doc, el, getMaxHeight) {
             const dataUrl = await imageFileToDataURL(file, loadImage, doc);
             const size = await readImageDimensions(dataUrl);
-            return buildImageTag(dataUrl, size[0], size[1], el, getMaxHeight(), doc);
+            return addTableAttr(buildImageTag(dataUrl, size[0], size[1], el, getMaxHeight(), doc), await readPngTable(file));
         }
         // 파일명에서 제어 문자를 제거하고 기존 최대 길이 150자를 유지합니다.
         function cleanInlineStyle(s, allowedProps) {
@@ -13236,7 +13327,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 이미지: 크기 조절 / �
             const prefix = transparentLabel ? (color ? "이미지(" : "투명 이미지(") : "단일 색상의 이미지(";
             notify(prefix + result.W + "×" + result.H + "px)를 넣었어요. 이미지를 클릭해 [글자 넣기]·[도형 넣기]로 그려 보세요", "ok");
         }
-        return { isWiping, mountWipeSection, insertBlankImage, imageShapeCloudPath, imageShapeSvgPath, imageShapePath2D, createImageShapeCanvas, drawImageShapePreview, endTablePick, buildCellFormatAddedHtml, getSequentialSelection, collectVisibleObstacles, applyEditorFontSize, clampFloatingObjectPosition, drawFloatingObjectHandles, getCutSelectionRect, commitSequentialEdit, clearFloatingObjectMessage, applyCaretFontSize, setCaretAtCell, positionMenuPopup, subtractObstacles, buildIndexList, hasIndexInRange, buildTableGrid, getTableSelectionRect, handleEscapeKey, createRangeRestorer, insertAtomicInlineNodes, getNeighborCells, calculateRotatedImageBounds, normalizeImageRotation, calculateRotatedBounds, padTwoDigits, parseTimerInput, drawTransparencyChecker, hasImageTransparency, showEditorToast, syncImageFlipButton, renderDbButtons, buildDbEndpoints, clearMemoPasswordState, deriveCachedAesKey, fetchRemoteJson, fetchWithTimeout, updateDbSizeCounter, isEncryptedMemoData, syncSavePauseButton, scheduleSaveTimers, persistLocalState, createRichHtmlPolicy, closePopupMenus, updateAttachmentCount, renderAttachmentList, insertRichHtml, downloadAttachment, saveAllAttachments, buildRichContent, syncFontSizeFromCaret, selectionStartElement, showAttachmentMenu, calculateBlankImageSize, parseHtmlDocument, clearTimeoutPair, captureCaret, captureTextOffsets, restoreTextOffsets, htmlWithoutCompareGaps, cleanImageLayers, cleanInlineStyle, escapeHtmlText, formatFileSize, isImageFile, imageFileToDataURL, loadImageFromFile, loadOriginalImageFile, buildImageHtmlFromFile, fitNewImagesWithoutScroll, calculateImageMaxHeight, buildImageTag, readImageDimensions, firstTextNode, findBlockAncestor, fitCellText, fitTableCells, unwrapElement, trimEmptyStyle, textNodes, decorationTokens, clearInner, allCellsHaveFormat, setCellFormat, finishCellSelection, getLeafBlocks, mergeRect, unmergeIn, tableSelectionAxes, tableCellText, tableCellEmpty, parseTableNumber, formatTableNumber, summarizeTableColumns, bodyFragmentRows, sortTableRecords, tableCellsToLines, tableLinesFragment, buildClipboardPayload, readClipboardData, writeClipboardPayload, preparePastedHtml, inlineComputedPasteStyles, boundedPixelDimension, copyImageDimensions, copyTableSpanAttributes, copyTableCellFitAttributes, copyTableDimensions, fontTagStyle, createImageDataUrlPattern, normalizeAttachment, readFileAsDataURL, readFileAsBase64, normalizeFileName };
+        return { isWiping, mountWipeSection, insertBlankImage, imageShapeCloudPath, imageShapeSvgPath, imageShapePath2D, createImageShapeCanvas, drawImageShapePreview, endTablePick, buildCellFormatAddedHtml, getSequentialSelection, collectVisibleObstacles, applyEditorFontSize, clampFloatingObjectPosition, drawFloatingObjectHandles, getCutSelectionRect, commitSequentialEdit, clearFloatingObjectMessage, applyCaretFontSize, setCaretAtCell, positionMenuPopup, subtractObstacles, buildIndexList, hasIndexInRange, buildTableGrid, getTableSelectionRect, handleEscapeKey, createRangeRestorer, insertAtomicInlineNodes, getNeighborCells, calculateRotatedImageBounds, normalizeImageRotation, calculateRotatedBounds, padTwoDigits, parseTimerInput, drawTransparencyChecker, hasImageTransparency, showEditorToast, syncImageFlipButton, renderDbButtons, buildDbEndpoints, clearMemoPasswordState, deriveCachedAesKey, fetchRemoteJson, fetchWithTimeout, updateDbSizeCounter, isEncryptedMemoData, syncSavePauseButton, scheduleSaveTimers, persistLocalState, createRichHtmlPolicy, closePopupMenus, updateAttachmentCount, renderAttachmentList, insertRichHtml, downloadAttachment, saveAllAttachments, buildRichContent, syncFontSizeFromCaret, selectionStartElement, showAttachmentMenu, calculateBlankImageSize, parseHtmlDocument, clearTimeoutPair, captureCaret, captureTextOffsets, restoreTextOffsets, htmlWithoutCompareGaps, cleanImageLayers, cleanInlineStyle, escapeHtmlText, formatFileSize, isImageFile, imageFileToDataURL, loadImageFromFile, loadOriginalImageFile, buildImageHtmlFromFile, fitNewImagesWithoutScroll, calculateImageMaxHeight, buildImageTag, readImageDimensions, firstTextNode, findBlockAncestor, fitCellText, fitTableCells, unwrapElement, trimEmptyStyle, textNodes, decorationTokens, clearInner, allCellsHaveFormat, setCellFormat, finishCellSelection, getLeafBlocks, mergeRect, unmergeIn, tableSelectionAxes, tableCellText, tableCellEmpty, parseTableNumber, formatTableNumber, summarizeTableColumns, bodyFragmentRows, sortTableRecords, tableCellsToLines, tableLinesFragment, buildClipboardPayload, readClipboardData, writeClipboardPayload, preparePastedHtml, inlineComputedPasteStyles, boundedPixelDimension, copyImageDimensions, copyTableSpanAttributes, copyTableCellFitAttributes, copyTableDimensions, fontTagStyle, createImageDataUrlPattern, normalizeAttachment, readFileAsDataURL, readFileAsBase64, normalizeFileName, readPngTable, addTableAttr };
     })();
     const VIEWS = {
         memo: { label: "메모장" }
