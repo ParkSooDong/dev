@@ -11950,7 +11950,7 @@ const MAX_WAIT_MS = 30000;
         left: SVG('<rect x="3" y="4" width="8" height="9" rx="1"/><path d="M14 5h7M14 9h7M3 17h18M3 21h18"/>'),
         right: SVG('<rect x="13" y="4" width="8" height="9" rx="1"/><path d="M3 5h7M3 9h7M3 17h18M3 21h18"/>')
     };
-    let bar = null, cur = null, curEd = null, mute = false, raf = 0;
+    let bar = null, cur = null, curEd = null, mute = false, raf = 0, seen = null; // seen: 막대를 이미 보여 준 개체(표·이미지·녹음 패널·파일 칩). 그 개체 안에서 계속 작업할 땐 다시 띄우지 않음
     function build() {
         const css = document.createElement("style");
         css.textContent = ".wrapbar{position:fixed;z-index:9000;display:flex;align-items:center;gap:2px;padding:3px;background:var(--card,#fffefb);color:var(--ink,#1c1b19);border:1px solid var(--line,#d9d5cb);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);font:12px/1 sans-serif;user-select:none;-webkit-user-select:none}" +
@@ -11971,12 +11971,15 @@ const MAX_WAIT_MS = 30000;
         let h = '<span class="wbl">글 배치</span>';
         for (const d of defs)
             h += '<button type="button" data-w="' + d[0] + '" title="' + d[2] + '" aria-label="' + d[1] + '" aria-pressed="false">' + ICON[d[0]] + d[1] + '</button>';
+        h += '<button type="button" data-x="1" title="닫기" aria-label="닫기">\u00d7</button>';
         bar.innerHTML = h;
         bar.addEventListener("mousedown", e => e.preventDefault()); // 글 쓰던 커서를 빼앗지 않음
         bar.addEventListener("click", e => {
             const b = e.target.closest("button[data-w]");
             if (b)
                 apply(b.getAttribute("data-w"));
+            else if (e.target.closest("button[data-x]"))
+                hide();
         });
         document.body.appendChild(bar);
     }
@@ -12009,6 +12012,12 @@ const MAX_WAIT_MS = 30000;
                 top = Math.max(4, Math.min(r.top + 6, vh - bh - 4));
         }
         const left = Math.max(4, Math.min(r.left, vw - bw - 4));
+        const tb = document.getElementById("tbar"); // 표 편집 막대와 겹치면 그 아래로 내려서 그 막대의 버튼을 가리지 않게 함
+        if (tb && !tb.hidden) {
+            const q = tb.getBoundingClientRect();
+            if (q.height > 0 && top < q.bottom + 4 && top + bh > q.top - 4 && left < q.right && left + bw > q.left)
+                top = q.bottom + 6;
+        }
         bar.style.top = top + "px";
         bar.style.left = left + "px";
     }
@@ -12075,8 +12084,16 @@ const MAX_WAIT_MS = 30000;
         if (bar && bar.contains(t))
             return;
         const ed = t.closest(".rich"), o = ed && ed.isContentEditable ? t.closest(SEL) : null;
-        if (o && ed.contains(o))
+        if (ed && seen && !seen.contains(t))
+            seen = null; // 본문의 다른 곳을 눌렀으니 다음에 그 개체를 누르면 다시 보여 줘요
+        if (o && ed.contains(o)) {
+            if (seen === o) { // 같은 개체 안에서 계속 작업(표 편집, 이미지 그리기·글자·도형 넣기 등)하는 중이면 숨기고 다시 띄우지 않아요
+                hide();
+                return;
+            }
+            seen = o;
             show(o, ed);
+        }
         else
             hide();
     }, true);
