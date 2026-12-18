@@ -12987,7 +12987,7 @@ function foBuild() {
         '\u003cdiv class="fo-btns">\u003cbutton type="button" class="cs-btn" data-fo="orig" title="원본 그림의 실제 가로·세로 크기를 칸에 넣어요 (제한 없음)">원본 크기로\u003c/button>' +
         '\u003cbutton type="button" class="cs-btn" data-fo="all" title="범위를 정하지 않고, 그림 전체를 가로 ' + FODEF + 'px 이하로 줄여서 바로 넣어요 (예전 방식)">전체를 줄여서 넣기\u003c/button>\u003c/div>\u003c/div>\u003c/div>' +
         '\u003cdiv class="cfft" data-fonft>\u003cbutton type="button" class="ok" data-fo="ok">확인\u003c/button>\u003cbutton type="button" data-fo="x">취소\u003c/button>\u003c/div>' +
-        '\u003cdiv class="cfft" data-fosft hidden>\u003cbutton type="button" class="dst-memo" data-fo="memo" title="결과 그림을 창을 열기 전의 메모 커서 위치에 넣고 창을 닫아요">메모에 붙여넣기\u003c/button>\u003cbutton type="button" class="dst-img" data-fo="toimg" title="결과 그림을 [그림 속 그림]을 누른 메모의 그림 위에 올리고 창을 닫아요" hidden>메모의 그림에 붙여넣기\u003c/button>\u003cbutton type="button" class="ok" data-fo="copy" title="결과 그림을 클립보드에 복사해요 (Ctrl+C와 같아요). 메모나 다른 프로그램에 Ctrl+V로 붙여넣을 수 있어요">그림 복사·저장\u003c/button>\u003cbutton type="button" data-fo="save" title="결과 그림을 PNG 파일로 PC에 저장해요">그림 저장하기\u003c/button>\u003cbutton type="button" data-fo="restart" title="지금까지의 작업을 지우고 처음 열었을 때 상태로 돌아가요">형태 변경 재시작\u003c/button>\u003cbutton type="button" data-fo="end" title="지금까지의 작업을 모두 취소하고 창을 닫아요">작업종료\u003c/button>\u003c/div>\u003c/div>';
+        '\u003cdiv class="cfft" data-fosft hidden>\u003cbutton type="button" class="dst-memo" data-fo="memo" title="결과 그림을 창을 열기 전의 메모 커서 위치에 넣고 창을 닫아요">메모에 붙여넣기\u003c/button>\u003cbutton type="button" class="dst-img" data-fo="toimg" title="결과 그림을 [그림 속 그림]을 누른 메모의 그림 위에 올리고 창을 닫아요" hidden>메모의 그림에 붙여넣기\u003c/button>\u003cbutton type="button" class="ok" data-fo="copy" title="결과 그림을 클립보드에 복사해요 (Ctrl+C와 같아요). 메모나 다른 프로그램에 Ctrl+V로 붙여넣을 수 있어요">그림 복사\u003c/button>\u003cbutton type="button" data-fo="save" title="결과 그림을 PNG 파일로 PC에 저장해요">그림 저장하기\u003c/button>\u003cbutton type="button" data-fo="restart" title="지금까지의 작업을 지우고 처음 열었을 때 상태로 돌아가요">형태 변경 재시작\u003c/button>\u003cbutton type="button" data-fo="end" title="지금까지의 작업을 모두 취소하고 창을 닫아요">작업종료\u003c/button>\u003c/div>\u003c/div>';
     document.body.appendChild(foDlg);
     const q = s => foDlg.querySelector(s);
     foW = q("[data-fow]");
@@ -13600,7 +13600,7 @@ function foModeUI() {
     foDlg.querySelectorAll("[data-folab]").forEach(e => { e.textContent = sh ? "결과 크기" : "붙여넣을 크기"; });
     foDlg.querySelectorAll('[data-fo="copy"],[data-fo="save"],[data-fo="memo"],[data-fo="toimg"]').forEach(b => { b.disabled = !has; b.style.opacity = has ? "" : ".45"; });
     q("[data-fonote]").textContent = sh
-        ? "원본은 줄이지 않고 그대로 열었어요. 만들 가로·세로 크기를 넣으면 파란 박스가 나와요. 박스 안쪽을 끌어 통째로 옮기거나, 오른쪽·아래쪽 변(작은 사각 손잡이)을 끌어 가로·세로로 늘이고 줄이거나(바뀐 크기는 아래 크기 칸에 바로 반영돼요), 위치를 입력해서 남길 범위를 정하고, 도형·각도·색을 바꾸세요 (화살표 키는 1px, Shift+화살표는 10px, Ctrl+화살표는 100px). 다 됐으면 [그림 복사·저장](Ctrl+C), [그림 저장하기] 또는 [" + (di ? "메모의 그림에 붙여넣기" : "메모에 붙여넣기") + "]를 누르세요."
+        ? "원본은 줄이지 않고 그대로 열었어요. 만들 가로·세로 크기를 넣으면 파란 박스가 나와요. 박스 안쪽을 끌어 통째로 옮기거나, 오른쪽·아래쪽 변(작은 사각 손잡이)을 끌어 가로·세로로 늘이고 줄이거나(바뀐 크기는 아래 크기 칸에 바로 반영돼요), 위치를 입력해서 남길 범위를 정하고, 도형·각도·색을 바꾸세요 (화살표 키는 1px, Shift+화살표는 10px, Ctrl+화살표는 100px). 다 됐으면 [그림 복사](Ctrl+C), [그림 저장하기] 또는 [" + (di ? "메모의 그림에 붙여넣기" : "메모에 붙여넣기") + "]를 누르세요."
         : "원본은 줄이지 않고 그대로 열었어요. 붙여넣을 가로·세로 크기를 넣으면 파란 박스가 나와요. 박스 안쪽을 끌어 통째로 옮기거나, 오른쪽·아래쪽 변(작은 사각 손잡이)을 끌어 가로·세로로 늘이고 줄이거나(바뀐 크기는 아래 크기 칸에 바로 반영돼요), 위치를 입력해서 남길 범위를 정하세요 (화살표 키는 1px, Shift+화살표는 10px, Ctrl+화살표는 100px). 박스 안은 원본 픽셀 그대로 들어가고, 원본 밖으로 나간 부분은 고른 색으로 채워져요. 창 바깥을 누르면 그대로 확정돼요.";
     if (!has)
         q("[data-foi]").textContent = "";
@@ -13711,7 +13711,7 @@ async function foShapeLoad(file) {
     foModeUI();
     foLayout();
     foDraw();
-    say("그림을 가져왔어요. 형태를 바꾼 뒤 [그림 복사·저장]·[그림 저장하기]·[" + (foDest === "img" ? "메모의 그림에 붙여넣기" : "메모에 붙여넣기") + "] 중 하나를 누르세요", "ok");
+    say("그림을 가져왔어요. 형태를 바꾼 뒤 [그림 복사]·[그림 저장하기]·[" + (foDest === "img" ? "메모의 그림에 붙여넣기" : "메모에 붙여넣기") + "] 중 하나를 누르세요", "ok");
 }
 function foShapeEnd() {
     if (!foShape)
@@ -13743,12 +13743,28 @@ function foShapeBlob(c) {
         return await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("png")), "image/png"));
     })();
 }
+let foNoteT = null;
+/* 창 안(foMsg)에 잠깐 보이는 안내: 토스트·상태줄은 이 창 뒤에 가려져서 복사 결과가 안 보였어요 */
+function foNote(t, bad) {
+    if (!foMsg)
+        return;
+    foMsg.textContent = "";
+    const d = document.createElement("div");
+    d.textContent = t;
+    d.style.fontWeight = "600";
+    d.style.color = bad ? "var(--err,#b3261e)" : "var(--ok,#2e7d32)";
+    foMsg.append(d);
+    foMsg.hidden = false;
+    clearTimeout(foNoteT);
+    foNoteT = setTimeout(() => { if (foMsg && foMsg.firstChild === d) foMsgClear(); }, 5000);
+}
 async function foShapeCopy() {
     const c = foSt;
     if (!foShape || !c || c.busy)
         return;
     if (!(navigator.clipboard && window.ClipboardItem)) {
         toast("이 브라우저는 그림 복사를 지원하지 않아요. [그림 저장하기]를 써 주세요");
+        foNote("이 브라우저는 그림 복사를 지원하지 않아요. [그림 저장하기]를 써 주세요", true);
         return;
     }
     c.busy = true;
@@ -13756,11 +13772,13 @@ async function foShapeCopy() {
     try {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": foShapeBlob(c) })]);
         say("그림을 복사했어요. 원하는 곳에 Ctrl+V로 붙여넣을 수 있어요", "ok");
+        foNote("✔ 그림을 클립보드에 복사했어요. 붙여넣을 곳에서 Ctrl+V를 누르세요");
     }
     catch (e) {
         if (foSt === c) {
             toast("그림을 복사하지 못했어요. 크기를 줄이거나 [그림 저장하기]를 써 보세요");
             say("그림을 복사하지 못했어요", "err");
+            foNote("그림을 복사하지 못했어요. 크기를 줄이거나 [그림 저장하기]를 써 보세요", true);
         }
     }
     c.busy = false;
@@ -13782,6 +13800,7 @@ async function foShapeSave() {
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
         say("그림을 PC에 저장했어요: " + name, "ok");
+        foNote("✔ 그림을 PC에 저장했어요: " + name);
     }
     catch (e) {
         if (foSt === c) {
