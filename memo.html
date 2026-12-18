@@ -3105,8 +3105,8 @@ const MAX_WAIT_MS = 30000;
         place();
         settle();
     }
-    document.addEventListener("click", e => {
-        const t = e.target;
+    /* 클릭한 자리(또는 방향키로 옮긴 커서 자리)가 어떤 개체 안인지 보고 막대를 보이거나 숨겨요 */
+    function handle(t) {
         if (!t || !t.closest)
             return;
         if (bar && bar.contains(t))
@@ -3124,6 +3124,17 @@ const MAX_WAIT_MS = 30000;
         }
         else
             hide();
+    }
+    document.addEventListener("click", e => handle(e.target), true);
+    const NAVKEY = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Home: 1, End: 1, PageUp: 1, PageDown: 1, Tab: 1 };
+    document.addEventListener("keyup", e => { // 방향키로 커서가 개체(표 칸 등) 안으로 들어오면 막대를 보이고, 그 안에서 계속 움직이면 숨겨요
+        if (!NAVKEY[e.key] || !e.target || !e.target.closest || !e.target.closest(".rich"))
+            return;
+        const s = getSelection();
+        if (!s || !s.rangeCount)
+            return;
+        const n = s.anchorNode;
+        handle(n && (n.nodeType === 1 ? n : n.parentElement));
     }, true);
     document.addEventListener("input", () => { if (!mute && bar && !bar.hidden)
         hide(); }, true); // 글을 쓰기 시작하면 가려요
@@ -7303,34 +7314,72 @@ tb.addEventListener("click", e => {
         CMDS[b.dataset.cmd]();
     }
 });
-/* 표 안에서 Tab / Shift+Tab 으로 칸 이동 (마지막 칸에서 Tab 이면 새 행 추가) */
+/* Tab 키: 표 밖(본문·목록)에서는 다음 메모장으로 넘어가지 않고, 커서 자리에 탭만큼의 빈 공간(전각 공백 2개)을 넣어요.
+   Shift+Tab: 커서 바로 앞의 탭 공백을 지워요. 글자를 드래그해 둔 상태에서는 글자를 지우지 않고 선택 시작 자리에 넣어요.
+   표 안에서는 예전 그대로 Tab / Shift+Tab 으로 칸 이동해요. */
+const TAB_SP = "\\u2003\\u2003";
 onEd("keydown", e => {
-    if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey)
+    if (e.key !== "Tab" || e.ctrlKey || e.altKey || e.metaKey || e.isComposing)
         return;
+    const ed = e.currentTarget;
+    if (!ed || !ed.isContentEditable)
+        return;
+    e.preventDefault();
     const s = getSelection();
     if (!s.rangeCount)
         return;
     const td = closestIn(s.anchorNode, "td,th");
-    if (!td)
+    if (td) { /* 표 안: 예전처럼 Tab / Shift+Tab 으로 칸 이동 (마지막 칸에서 Tab 이면 새 행 추가) */
+        let cells = Array.from(td.closest("table").querySelectorAll("td,th")), i = cells.indexOf(td) + (e.shiftKey ? -1 : 1);
+        if (i >= cells.length) {
+            const tr = td.closest("tr"), nr = document.createElement("tr");
+            for (let k = 0; k < tr.cells.length; k++)
+                nr.appendChild(document.createElement("td")).innerHTML = "<br>";
+            tr.after(nr);
+            cells = Array.from(td.closest("table").querySelectorAll("td,th"));
+            const owner = td.closest(".rich");
+            (owner || ta).dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        if (i < 0)
+            return;
+        const r = document.createRange();
+        r.selectNodeContents(cells[i]);
+        r.collapse(false);
+        s.removeAllRanges();
+        s.addRange(r);
         return;
-    e.preventDefault();
-    let cells = Array.from(td.closest("table").querySelectorAll("td,th")), i = cells.indexOf(td) + (e.shiftKey ? -1 : 1);
-    if (i >= cells.length) {
-        const tr = td.closest("tr"), nr = document.createElement("tr");
-        for (let k = 0; k \u003c tr.cells.length; k++)
-            nr.appendChild(document.createElement("td")).innerHTML = "\u003cbr>";
-        tr.after(nr);
-        cells = Array.from(td.closest("table").querySelectorAll("td,th"));
-        const owner = td.closest(".rich");
-        (owner || ta).dispatchEvent(new Event("input", { bubbles: true }));
     }
-    if (i \u003c 0)
+    if (e.shiftKey) {
+        const n = s.anchorNode, o = s.anchorOffset;
+        if (s.isCollapsed && n && n.nodeType === 3) {
+            let k = o;
+            while (k > 0 && o - k < TAB_SP.length && n.nodeValue.charAt(k - 1) === "\\u2003")
+                k--;
+            if (k < o) {
+                n.deleteData(k, o - k);
+                ed.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+        }
         return;
-    const r = document.createRange();
-    r.selectNodeContents(cells[i]);
-    r.collapse(false);
-    s.removeAllRanges();
-    s.addRange(r);
+    }
+    if (!s.isCollapsed)
+        s.collapseToStart();
+    let ok = false;
+    try {
+        ok = document.execCommand("insertText", false, TAB_SP);
+    }
+    catch (x) {
+        ok = false;
+    }
+    if (!ok) {
+        const r = s.getRangeAt(0), t = document.createTextNode(TAB_SP);
+        r.insertNode(t);
+        r.setStartAfter(t);
+        r.collapse(true);
+        s.removeAllRanges();
+        s.addRange(r);
+        ed.dispatchEvent(new Event("input", { bubbles: true }));
+    }
 });
 /* 표 안에서 ↑ / ↓ 로 위·아래 칸 이동: 칸 안에서 첫 줄(↑) / 마지막 줄(↓)에 커서가 있을 때, 그 방향에 칸이 있으면 그 칸으로 이동해요
    (칸 안에 줄이 여러 개면 먼저 칸 안에서 줄 단위로 움직이고, 병합된 칸이 있어도 가로 위치가 겹치는 칸으로 가요. 표 맨 위/아래 칸에서는 기본 동작) */
