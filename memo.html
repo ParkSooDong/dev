@@ -915,6 +915,8 @@ const setAreaZoom = (i, z) => {
     z = Math.round(Number(z));
     areaZoom[i] = ZOOM_STEPS.includes(z) ? z : 100;
     EDS[i].style.zoom = areaZoom[i] === 100 ? "" : String(areaZoom[i] / 100);
+    if (window.NEWMM_GRID_RELAYOUT)
+        window.NEWMM_GRID_RELAYOUT();
     syncZoomUi();
 };
 /* 줄인 영역이 하나도 없으면 저장 데이터는 예전과 똑같아요 */
@@ -1036,7 +1038,10 @@ const memoAll = {
             const q = rect[i];
             const x = Math.round(q.x0 * W), y = Math.round(q.y0 * H), w = Math.round(q.x1 * W) - x - GAP, h = Math.round(q.y1 * H) - y - GAP;
             put(LB[i], x, y, 30, h);
-            put(ED[i], x + 36, y, w - 36, h);
+            { /* 줄인 영역(zoom)은 left/top/width/height 도 같은 비율로 줄어들어요 → 미리 나눠 줘야 제자리에 같은 크기로 놓여요 */
+                const zf = (typeof areaZoom !== "undefined" && areaZoom[i] ? areaZoom[i] : 100) / 100;
+                put(ED[i], (x + 36) / zf, y / zf, (w - 36) / zf, h / zf);
+            }
             const R = q.x1 < 1 - EPS, B = q.y1 < 1 - EPS;
             for (const [edge, show, l, t, bw, bh, cur] of [["x", R, x + w, y, GAP, h, "col-resize"], ["y", B, x, y + h, w, GAP, "row-resize"], ["xy", R && B, x + w, y + h, GAP, GAP, "nwse-resize"]]) {
                 if (!show) continue;
@@ -1051,6 +1056,7 @@ const memoAll = {
         }
         gridBars.slice(used).forEach(b => b.style.display = "none");
     };
+    window.NEWMM_GRID_RELAYOUT = () => { if (wrap.dataset.grid) gridPlace(); }; /* 영역 화면 비율을 바꾸면 격자 배치를 다시 계산해요 */
     /* 끌기 시작할 때: 움직일 경계와 붙을 수 있는 선을 정해요 */
     const gridPlan = (i, a, solo) => {
         const rect = gridCells(), lo = a + "0", hi = a + "1", o = a === "x" ? "y" : "x";
