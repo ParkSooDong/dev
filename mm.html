@@ -8963,13 +8963,13 @@ blgCss.textContent = [
     "#calChartBtn { margin-left:2px; }",
     "#calChartBtn[hidden], body.yrview #calChartBtn, .lg-bar[data-area=memo] #lgChartBtn { display:none; }",
     "@media (max-width:720px) { #calChartBtn { font-size:11px; padding:2px 7px; } }",
-    "#blgDlg { position:fixed; inset:0; z-index:225; display:flex; align-items:center; justify-content:center; padding:8px; background:rgba(0,0,0,.4); }",
+    "#blgDlg { position:fixed; left:8px; top:56px; width:720px; height:480px; z-index:225; display:block; box-sizing:border-box; pointer-events:auto; }",
     "#blgDlg[hidden] { display:none; }",
-    "#blgDlg .box { display:flex; flex-direction:column; gap:8px; width:min(1000px,100%); max-height:100%; box-sizing:border-box; overflow:auto; padding:12px; background:var(--card); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
+    "#blgDlg .box { display:flex; flex-direction:column; gap:8px; width:100%; height:100%; box-sizing:border-box; overflow:auto; padding:12px; background:color-mix(in srgb, var(--card) calc(var(--blg-o,1) * 100%), transparent); color:var(--ink); border:1.5px solid var(--line); border-radius:12px; box-shadow:0 10px 36px rgba(0,0,0,.35); font-size:13px; }",
     "#blgDlg .top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }",
     "#blgDlg .top b { font-size:15px; margin-right:auto; }",
     "#blgDlg button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; }",
-    "#blgDlg canvas { display:block; width:100%; outline-offset:2px; touch-action:none; }",
+    "#blgDlg canvas { display:block; width:100%; flex:1 1 0; min-height:180px; outline-offset:2px; touch-action:none; opacity:var(--blg-o,1); }",
     "#blgDlg .tip { min-height:2.8em; line-height:1.4; text-align:center; color:var(--mute); }",
     "#blgDlg .sb { display:flex; align-items:stretch; gap:4px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:none; }",
     "#blgDlg .sb button { flex:none; width:36px; height:30px; padding:0; font-size:12px; }",
@@ -8983,7 +8983,20 @@ blgCss.textContent = [
     "#blgDlg .sb .th i::after { content:''; position:absolute; left:50%; top:25%; bottom:25%; width:2px; margin-left:-1px; border-radius:1px; background:var(--card); }",
     "#blgDlg .sb .th i[data-edge=l] { left:0; }",
     "#blgDlg .sb .th i[data-edge=r] { right:0; }",
-    "@media (pointer:coarse) { #blgDlg .sb button, #blgDlg .sb .tr { height:40px; } #blgDlg .sb button { width:42px; } #blgDlg .sb .th i { width:22px; } #blgDlg .sb .th i::before { left:-10px; right:-10px; } #blgDlg .rg button { height:40px; } }"
+    "@media (pointer:coarse) { #blgDlg .sb button, #blgDlg .sb .tr { height:40px; } #blgDlg .sb button { width:42px; } #blgDlg .sb .th i { width:22px; } #blgDlg .sb .th i::before { left:-10px; right:-10px; } #blgDlg .rg button { height:40px; } }",
+    "#blgDlg .top { cursor:move; touch-action:none; user-select:none; -webkit-user-select:none; }",
+    "#blgDlg .top .op { display:inline-flex; align-items:center; gap:4px; font-size:12px; cursor:default; white-space:nowrap; }",
+    "#blgDlg .top .op input { width:84px; margin:0; }",
+    "#blgDlg .top .op output { min-width:2.8em; text-align:right; }",
+    "#blgDlg .top button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }",
+    "#blgDlg .rs { position:absolute; right:0; bottom:0; width:26px; height:26px; cursor:nwse-resize; touch-action:none; pointer-events:auto; border-radius:0 0 12px 0; background:linear-gradient(135deg, transparent 0 52%, var(--mute) 52% 60%, transparent 60% 72%, var(--mute) 72% 80%, transparent 80%); }",
+    "#blgDlg.pass { pointer-events:none; }",
+    "#blgDlg.pass .top, #blgDlg.pass .rs { pointer-events:auto; }",
+    "#blgDlg.pass .box { border-style:dashed; }",
+    "#blgDlg.pass .top b::after { content:' · 뒤 메모 편집 중 (그래프를 누르면 다시 사용)'; font-weight:400; font-size:11px; color:var(--mute); }",
+    "@media (max-width:720px) { #blgDlg .top button { padding:4px 7px; font-size:12px; } #blgDlg .top .op input { width:64px; } }",
+    ".wkmemo .wk-money, #monthMemo .mm-money { cursor:pointer; }",
+    ".wkmemo .wk-money:focus-visible, #monthMemo .mm-money:focus-visible { outline:2px solid #339af0; outline-offset:-2px; }"
 ].join(" ");
 document.head.appendChild(blgCss);
 const blgDlg = document.createElement("div");
@@ -9140,8 +9153,10 @@ function blgDraw(cv, data, W, H, scale, at) {
     cv.height = Math.round(H * scale);
     const g = cv.getContext("2d");
     g.setTransform(scale, 0, 0, scale, 0, 0);
-    g.fillStyle = C.card;
-    g.fillRect(0, 0, W, H);
+    if (cv !== blgCv) { // 화면의 그래프는 배경 없이 그려요 (창 배경이 투명도를 따라요). 그림 복사·저장용은 배경을 넣어요
+        g.fillStyle = C.card;
+        g.fillRect(0, 0, W, H);
+    }
     g.textBaseline = "middle";
     g.textAlign = "left";
     const pad = small ? 8 : 16;
@@ -9331,8 +9346,7 @@ function blgBar() {
 function blgShow() {
     if (blgDlg.hidden || !blgData)
         return;
-    const W = Math.max(240, blgCv.clientWidth), H = Math.round(Math.max(260, Math.min(W * .56, window.innerHeight - 200)));
-    blgCv.style.height = H + "px";
+    const W = Math.max(200, blgCv.clientWidth), H = Math.max(120, blgCv.clientHeight); // 창 크기를 따라가요
     blgGeo = blgDraw(blgCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
     blgBar();
     blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
@@ -9367,13 +9381,22 @@ function blgZoom(factor, ratio) {
     blgSetWin(from, from + n - 1);
 }
 const blgMoveMonth = dir => { const to = blgAddMonths(blgWin.to, dir); blgMove(to - blgWin.to); };
-function blgOpen() {
-    blgBack = document.activeElement;
-    blgEnd = blgAnchor();
-    blgWin = blgDefaultWin();
+function blgOpen(from, to) {
+    if (blgDlg.hidden)
+        blgBack = document.activeElement;
+    if (Number.isFinite(from) && Number.isFinite(to)) { // 주간·월간 메모의 가계부 줄: 그 주·그 달의 첫날~끝날
+        blgEnd = to;
+        blgWin = blgClamp(from, to);
+    }
+    else {
+        blgEnd = blgAnchor();
+        blgWin = blgDefaultWin();
+    }
     blgData = blgCollect();
     blgAt = -1;
     blgDlg.hidden = false;
+    blgPlace();
+    blgSetPass(false);
     blgShow();
     blgDlg.querySelector("[data-x]").focus();
 }
@@ -9472,7 +9495,7 @@ async function blgSaveImg() {
 }
 blgDlg.addEventListener("click", e => {
     e.stopPropagation();
-    if (e.target === blgDlg || e.target.closest("[data-x]"))
+    if (e.target.closest("[data-x]"))
         blgClose();
     else if (e.target.closest("[data-zoom]"))
         blgZoom(e.target.closest("[data-zoom]").dataset.zoom === "in" ? 0.5 : 2, 0.5);
@@ -9525,7 +9548,7 @@ blgCv.addEventListener("pointermove", e => {
         blgPinch = null;
 }));
 window.addEventListener("keydown", e => {
-    if (blgDlg.hidden)
+    if (blgDlg.hidden || !blgDlg.contains(document.activeElement))
         return;
     if (e.key === "Escape") {
         e.preventDefault();
@@ -9547,6 +9570,227 @@ window.addEventListener("keydown", e => {
         blgPick(blgAt < 0 ? (step > 0 ? 0 : blgData.days.length - 1) : Math.max(0, blgAt + step));
     }
 }, true);
+/* ===== 잔액 그래프 창: 화면 위에 떠 있는 창 (끌어서 이동 · 모서리로 크기 조절 · 투명도 · 뒤쪽 메모 편집) =====
+   - 그래프를 닫지 않아도 뒤의 메모를 고칠 수 있어요. 창 밖을 누르면 [뒤 메모 편집] 상태가 되어, 창이 가리고 있는 곳도 클릭이 뒤의 메모로 통과해요
+   - 그 상태에서 그래프의 선·막대·글자(또는 아래쪽 조작 버튼)를 누르면 다시 그래프 기능을 써요. 제목줄의 [뒤 메모 편집] 버튼으로 직접 바꿀 수도 있어요
+   - 제목줄을 끌면 창 이동, 오른쪽 아래 모서리를 끌면 크기 조절, [창 －]·[창 ＋]는 창 크기를 80%·125%로 바꿔요 (보이는 기간의 확대·축소는 그래프 아래 [－ 축소]·[＋ 확대])
+   - 투명도: 기본 10%, 슬라이더로 0~90%. 창의 위치·크기·투명도는 이 브라우저에 기억해요
+   - 주간 메모(직전·현재·직후)의 가계부 줄을 누르면 그 주의 첫날~끝날, 월간 메모의 가계부 줄을 누르면 그 달의 첫날~끝날 그래프가 떠요 (날짜 줄을 누르면 예전처럼 가계부 입력창) */
+const BLG_WIN_KEY = "memo-cal-graph-win";
+const BLG_MIN_W = 320, BLG_MIN_H = 340;
+const blgBoxPos = { x: NaN, y: NaN, w: 0, h: 0 };
+let blgTr = 0.1, blgPass = false;
+try {
+    const sv = JSON.parse(localStorage.getItem(BLG_WIN_KEY));
+    if (sv && typeof sv === "object") {
+        ["x", "y", "w", "h"].forEach(k => { if (Number.isFinite(sv[k])) blgBoxPos[k] = sv[k]; });
+        if (Number.isFinite(sv.tr))
+            blgTr = Math.min(0.9, Math.max(0, sv.tr));
+    }
+}
+catch (_) { }
+const blgTop = blgDlg.querySelector(".top");
+blgDlg.querySelector(".box").removeAttribute("aria-modal");
+blgTop.querySelector("b").insertAdjacentHTML("afterend", '<label class="op" title="그래프 창을 얼마나 비치게 할지 정해요 (기본 10%). 숫자가 클수록 뒤의 메모가 더 잘 보여요">투명도 <input type="range" min="0" max="90" step="5" aria-label="잔액 그래프 투명도"><output></output></label>' +
+    '<button type="button" data-through aria-pressed="false" title="그래프 창을 닫지 않고 뒤쪽 메모를 편집해요. 그래프를 누르면 다시 그래프 기능을 써요">뒤 메모 편집</button>' +
+    '<button type="button" data-wz="out" title="창 크기를 줄여요">창 －</button><button type="button" data-wz="in" title="창 크기를 키워요">창 ＋</button>');
+blgDlg.insertAdjacentHTML("beforeend", '<div class="rs" title="끌어서 창 크기 조절" role="separator" aria-label="창 크기 조절"></div>');
+const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector(".op output"), blgThrough = blgTop.querySelector("[data-through]"), blgRs = blgDlg.querySelector(".rs");
+function blgApplyTr() {
+    blgDlg.style.setProperty("--blg-o", String(Math.max(0.1, 1 - blgTr)));
+    blgOp.value = String(Math.round(blgTr * 100));
+    blgOpOut.textContent = Math.round(blgTr * 100) + "%";
+}
+function blgSaveWin() {
+    try {
+        localStorage.setItem(BLG_WIN_KEY, JSON.stringify({ x: blgBoxPos.x, y: blgBoxPos.y, w: blgBoxPos.w, h: blgBoxPos.h, tr: blgTr }));
+    }
+    catch (_) { }
+}
+// 창의 위치·크기를 화면 안으로 맞춰요 (처음에는 가운데 위쪽, 좁은 화면에서는 아래쪽)
+function blgPlace() {
+    const vw = window.innerWidth, vh = window.innerHeight, b = blgBoxPos;
+    if (!(b.w > 0) || !(b.h > 0)) {
+        b.w = Math.min(760, vw - 16);
+        b.h = Math.min(520, Math.max(BLG_MIN_H, vh - 120));
+    }
+    b.w = Math.max(Math.min(BLG_MIN_W, vw - 8), Math.min(b.w, vw - 8));
+    b.h = Math.max(Math.min(BLG_MIN_H, vh - 8), Math.min(b.h, vh - 8));
+    if (!Number.isFinite(b.x))
+        b.x = Math.round((vw - b.w) / 2);
+    if (!Number.isFinite(b.y))
+        b.y = vw < 720 ? Math.max(4, vh - b.h - 12) : 56;
+    b.x = Math.min(Math.max(0, b.x), Math.max(0, vw - b.w));
+    b.y = Math.min(Math.max(0, b.y), Math.max(0, vh - b.h));
+    blgDlg.style.left = Math.round(b.x) + "px";
+    blgDlg.style.top = Math.round(b.y) + "px";
+    blgDlg.style.width = Math.round(b.w) + "px";
+    blgDlg.style.height = Math.round(b.h) + "px";
+    blgApplyTr();
+}
+// [뒤 메모 편집] 상태: 창이 클릭을 가로막지 않고 뒤의 메모로 통과시켜요 (제목줄과 크기 조절 모서리만 남아요)
+function blgSetPass(v) {
+    blgPass = !!v;
+    blgDlg.classList.toggle("pass", blgPass);
+    blgThrough.setAttribute("aria-pressed", String(blgPass));
+}
+// 제목줄을 끌어 창 이동
+let blgMv = null, blgRz = null;
+blgTop.addEventListener("pointerdown", e => {
+    if ((e.button || 0) > 0 || e.target.closest("button, input, label, output"))
+        return;
+    blgMv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: blgBoxPos.x, by: blgBoxPos.y };
+    try {
+        blgTop.setPointerCapture(e.pointerId);
+    }
+    catch (_) { }
+    e.preventDefault();
+});
+blgTop.addEventListener("pointermove", e => {
+    if (!blgMv || e.pointerId !== blgMv.id)
+        return;
+    blgBoxPos.x = blgMv.bx + e.clientX - blgMv.x;
+    blgBoxPos.y = blgMv.by + e.clientY - blgMv.y;
+    blgPlace();
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgTop.addEventListener(t, e => {
+    if (blgMv && e.pointerId === blgMv.id) {
+        blgMv = null;
+        blgSaveWin();
+    }
+}));
+// 오른쪽 아래 모서리를 끌어 창 크기 조절
+blgRs.addEventListener("pointerdown", e => {
+    if ((e.button || 0) > 0)
+        return;
+    blgRz = { id: e.pointerId, x: e.clientX, y: e.clientY, bw: blgBoxPos.w, bh: blgBoxPos.h };
+    try {
+        blgRs.setPointerCapture(e.pointerId);
+    }
+    catch (_) { }
+    e.preventDefault();
+});
+blgRs.addEventListener("pointermove", e => {
+    if (!blgRz || e.pointerId !== blgRz.id)
+        return;
+    blgBoxPos.w = Math.max(BLG_MIN_W, Math.min(blgRz.bw + e.clientX - blgRz.x, window.innerWidth - blgBoxPos.x));
+    blgBoxPos.h = Math.max(BLG_MIN_H, Math.min(blgRz.bh + e.clientY - blgRz.y, window.innerHeight - blgBoxPos.y));
+    blgPlace();
+});
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgRs.addEventListener(t, e => {
+    if (blgRz && e.pointerId === blgRz.id) {
+        blgRz = null;
+        blgSaveWin();
+    }
+}));
+blgOp.addEventListener("input", () => {
+    blgTr = Math.min(0.9, Math.max(0, Number(blgOp.value) / 100));
+    blgApplyTr();
+    blgSaveWin();
+});
+blgDlg.addEventListener("click", e => {
+    const wz = e.target.closest("[data-wz]");
+    if (wz) {
+        const f = wz.dataset.wz === "in" ? 1.25 : 0.8;
+        blgBoxPos.w = Math.round(blgBoxPos.w * f);
+        blgBoxPos.h = Math.round(blgBoxPos.h * f);
+        blgPlace();
+        blgSaveWin();
+    }
+    else if (e.target.closest("[data-through]"))
+        blgSetPass(!blgPass);
+});
+// 클릭한 곳에 그래프(선·막대·글자)나 아래쪽 조작 버튼이 있는지
+function blgHit(e) {
+    const x = e.clientX, y = e.clientY, inRect = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    if (!inRect(blgDlg.getBoundingClientRect()))
+        return false;
+    if (Array.from(blgDlg.querySelectorAll(".rg button, .sb button, .sb .tr")).some(el => inRect(el.getBoundingClientRect())))
+        return true;
+    const rc = blgCv.getBoundingClientRect();
+    if (!inRect(rc) || !rc.width || !rc.height)
+        return false;
+    const sx = blgCv.width / rc.width, sy = blgCv.height / rc.height, r = Math.round(6 * sx);
+    const x0 = Math.max(0, Math.round((x - rc.left) * sx) - r), y0 = Math.max(0, Math.round((y - rc.top) * sy) - r);
+    try {
+        const d = blgCv.getContext("2d").getImageData(x0, y0, Math.max(1, Math.min(blgCv.width - x0, 2 * r + 1)), Math.max(1, Math.min(blgCv.height - y0, 2 * r + 1))).data;
+        for (let i = 3; i < d.length; i += 4)
+            if (d[i] > 40)
+                return true;
+    }
+    catch (_) { }
+    return false;
+}
+let blgSwallow = 0;
+document.addEventListener("pointerdown", e => {
+    if (blgDlg.hidden)
+        return;
+    const inside = blgDlg.contains(e.target);
+    if (!blgPass) {
+        if (!inside)
+            blgSetPass(true); // 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집]
+        return;
+    }
+    if (inside || (e.button || 0) > 0)
+        return;
+    if (blgHit(e)) { // 통과 상태에서 그래프를 누르면 다시 그래프 기능
+        blgSetPass(false);
+        blgSwallow = Date.now() + 800; // 이 누름이 뒤의 메모로 가지 않게 이어지는 click 도 막아요
+        e.preventDefault();
+        e.stopPropagation();
+        blgPoint(e);
+    }
+}, true);
+// 주간 메모·월간 메모의 가계부 줄을 누르면 그 주·그 달의 잔액 그래프 (날짜 줄 .cm-d 는 예전처럼 가계부 입력창)
+document.addEventListener("click", e => {
+    if (Date.now() < blgSwallow) {
+        blgSwallow = 0;
+        e.stopPropagation();
+        e.preventDefault();
+        return;
+    }
+    const t = e.target;
+    if (!t || !t.closest || t.closest("#blgDlg, .cm-d"))
+        return;
+    const w = t.closest(".wk-money");
+    if (w) {
+        const p = WKP.find(q => q.money === w);
+        if (p && p.info && p.info.sun) {
+            const s = p.info.sun, a = blgNum(s.getFullYear(), s.getMonth(), s.getDate());
+            blgOpen(a, a + 6);
+        }
+    }
+    else if (t.closest("#monthMemo .mm-money"))
+        blgOpen(blgNum(calY, calM, 1), blgNum(calY, calM + 1, 0));
+}, true);
+document.addEventListener("keydown", e => {
+    const t = e.target;
+    if ((e.key === "Enter" || e.key === " ") && t && t.classList && (t.classList.contains("wk-money") || t.classList.contains("mm-money"))) {
+        e.preventDefault();
+        t.click();
+    }
+});
+WKP.forEach(p => {
+    if (!p.money)
+        return;
+    p.money.tabIndex = 0;
+    p.money.setAttribute("role", "button");
+    p.money.title = "눌러서 이 주의 잔액 그래프 보기";
+});
+mlgBox.tabIndex = 0;
+mlgBox.setAttribute("role", "button");
+mlgBox.title = "눌러서 이 달의 잔액 그래프 보기";
+// 창 크기가 바뀌면 그래프를 새 크기로 다시 그려요
+if (window.ResizeObserver) {
+    let blgRaf = 0;
+    new ResizeObserver(() => {
+        if (blgRaf)
+            return;
+        blgRaf = requestAnimationFrame(() => { blgRaf = 0; blgShow(); });
+    }).observe(blgCv);
+}
+window.addEventListener("resize", () => { if (!blgDlg.hidden) blgPlace(); });
+blgApplyTr();
 window.addEventListener("resize", blgShow);
 // 버튼: 월간·주 단위는 영역 선택 옆, 연간은 연간 표 위쪽 막대
 const blgButton = id => {
