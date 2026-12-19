@@ -39,7 +39,8 @@
     z-index: 10;
   }
 </style>
-</head>
+<script type="text/javascript" nonce="c74f15d78d824553be98641af1c" src="//local.adguard.org?ts=1797675867965&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000ea688211b0cf45c1d0c7c4f9%26fn%3Dcal_parksoodong_github_io__dev_partial-drag.html%26cd%3Dattachment%26ts%3D499358%26p%3Dfs%26cid%3D1%26sig%3D8f530063c8bdff12f0086f41d09640619b2fac2420d4088f58706cb4a40a09ad%26v%3D0&amp;app=whale.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1"></script>
+<script type="text/javascript" nonce="c74f15d78d824553be98641af1c" src="//local.adguard.org?ts=1797675867965&amp;name=AdGuard%20Assistant&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 <body>
   <div id="host"><div id="stage"></div></div>
 <script>/* ===== 통합 공통 설정 ===== */
@@ -7707,8 +7708,11 @@ function blgPlace() {
         b.x = Math.round((vw - b.w) / 2);
     if (!Number.isFinite(b.y))
         b.y = vw < 720 ? Math.max(4, vh - b.h - 12) : 56;
-    b.x = Math.min(Math.max(0, b.x), Math.max(0, vw - b.w));
-    b.y = Math.min(Math.max(0, b.y), Math.max(0, vh - b.h));
+    // 그래프 창은 화면 밖으로 일부 이동할 수 있게 하되, 다시 끌어올 수 있도록
+    // 좌우에는 최소 48px, 아래쪽에는 최소 48px의 조작 가능한 부분을 남겨요.
+    const keepX = Math.min(48, vw), keepY = Math.min(48, vh);
+    b.x = Math.min(Math.max(keepX - b.w, b.x), vw - keepX);
+    b.y = Math.min(Math.max(0, b.y), vh - keepY);
     blgDlg.style.left = Math.round(b.x) + "px";
     blgDlg.style.top = Math.round(b.y) + "px";
     blgDlg.style.width = Math.round(b.w) + "px";
