@@ -2139,12 +2139,27 @@ document.addEventListener("keydown", e => {
     });
 })();
 /* ===== 기본값으로 초기화: Firebase 사용 여부·타이머 시각·메모를 처음 상태로 ===== */
-document.getElementById("resetAll").addEventListener("click", () => {
+document.getElementById("resetAll").addEventListener("click", async () => {
     if (!confirm("Firebase 사용 여부와 타이머 목표 시각을 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
         return;
     if (typeof window.NEWMM_RESET_WEATHER_LOCATION === "function") window.NEWMM_RESET_WEATHER_LOCATION();
-    if (memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기"))
-        EDS.forEach(ed => { ed.innerHTML = ""; });
+    const clearMemo = memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기");
+    if (clearMemo) EDS.forEach(ed => { ed.innerHTML = ""; });
+    if (clearMemo) {
+        if (useFb) {
+            dirty = true;
+            editAt = Date.now();
+            while (saving)
+                await new Promise(r => setTimeout(r, 100));
+            await save(false, true);
+            if (dirty) {
+                say("DB에 메모 삭제를 저장하지 못해 초기화를 중단했어요", "err");
+                return;
+            }
+        }
+        else
+            saveLocal();
+    }
     resetting = true;
     useFb = false;
     dirty = false;
@@ -2157,7 +2172,6 @@ document.getElementById("resetAll").addEventListener("click", () => {
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
     catch (e) { }
-    saveLocal();
     location.reload();
 }); /* NEWMM_SHARED_CODE:attachments */\u003c/script>
 
