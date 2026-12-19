@@ -3745,6 +3745,7 @@ deleteMonthlyMemo.addEventListener("click", () => {
    - 주간 메모는 그 주의 일요일 날짜(YYYY-MM-DD)를 키로 weekStore 에 저장하고, 월간·일간 메모와 같은 흐름으로 이 PC·DB 에 저장돼요 */
 const weekStore = new Map();
 let wkSkipLoad = false, wkAnim = null; // wkSkipLoad: 직전·직후가 현재로 바뀔 때 그대로 남는 주간 메모 칸은 내용을 다시 읽지 않아요 (커서·입력 유지)
+let wkFocus = 1; // 넓어진 주간 메모 칸 (0: 직전 칸, 1: 가운데 칸(기본), 2: 직후 칸). 주는 그대로이고 칸 크기만 바뀌어요
 let calView = "week", wkSun = null, wkZoomI = -1, wkAnchorY = -1, wkAnchorM = -1, wkShown = ["", "", ""];
 const WK_VIEW_KEY = "memo-cal-view", WK_LAY_KEY = "memo-cal-wk-lay";
 try {
@@ -3911,31 +3912,27 @@ for (let i = 0; i \u003c 3; i++) {
     } });
     p.zoom.addEventListener("mousedown", ev => ev.preventDefault());
     p.zoom.addEventListener("click", () => { const ix = WKP.indexOf(p); setWkZoom(wkZoomI === ix ? -1 : ix); });
-    // 머리글을 더블클릭하면 그 주가 가운데(현재 주)로 옮겨져요. 가운데 주의 머리글을 더블클릭하면 기본 비율(직전·직후 주가 필요한 만큼만 차지)로 돌아가요
+    // 가운데 칸의 머리글을 더블클릭하면 기본 비율로 돌아가요. (주를 옮기는 일은 위쪽 이전·다음 주 버튼으로만 해요)
     p.head.addEventListener("dblclick", ev => {
         if (ev.target.closest && ev.target.closest(".wk-zoom"))
             return;
-        const ix = WKP.indexOf(p);
-        if (ix === 1)
+        if (WKP.indexOf(p) === 1)
             wkReset();
-        else
-            wkRecenter(ix);
     });
-    // 확대하지 않은 상태에서 직전·직후 주간 메모의 제목칸·본문을 누르거나 키보드로 입력하면 그 주가 현재 주가 돼요.
-    // (확대해서 작업할 때는 현재 주로 옮기지 않고, 축소하면 그대로 직전·직후 상태로 돌아가요)
-    const wkPromote = () => {
+    // 확대하지 않은 상태에서 주간 메모 칸을 누르거나 키보드로 입력하면 그 칸이 가운데 칸 크기로 넓어져요(보이는 주는 그대로).
+    // 나머지 두 칸은 예전 직전·직후 칸 크기가 되고, 가운데 칸을 누르면 기본 배치로 돌아가요.
+    const wkExpand = () => {
         const ix = WKP.indexOf(p);
-        if (ix \u003c 0 || ix === 1 || wkZoomI >= 0 || calView !== "week" || !wkSun)
-            return;
-        calWeekSet(wkAddDays(wkSun, (ix - 1) * 7));
+        if (ix >= 0)
+            wkFocusSet(ix);
     };
     p.sec.addEventListener("click", ev => {
-        const t = ev.target;
-        if (t && t.closest && t.closest(".wk-title, .wk-body"))
-            wkPromote();
+        if (ev.target && ev.target.closest && ev.target.closest(".wk-zoom"))
+            return;
+        wkExpand();
     });
     p.sec.addEventListener("keydown", ev => { if (wkIsInputKey(ev))
-        wkPromote(); }, true);
+        wkExpand(); }, true);
     p.info = null;
 }
 calGrid.appendChild(weekArea);
@@ -4035,10 +4032,31 @@ function wkAxis() {
     const v = wkLay.m === "v", axis = v ? weekArea.clientHeight : weekArea.clientWidth, avail = Math.max(0, axis - 20);
     return { v, avail, min: Math.max(0, Math.min(WK_MINPX, Math.floor(avail / 3))) };
 }
+// 넓어진 칸이 가운데가 아니면 그 칸과 가운데 칸의 비율을 맞바꿔요 ([직전·현재·직후] 기준: 직전을 넓히면 [현재 비율, 직전 비율, 직후 비율])
+function wkPerm(a) {
+    const o = a.slice();
+    if (wkFocus === 0) {
+        const t = o[0];
+        o[0] = o[1];
+        o[1] = t;
+    }
+    else if (wkFocus === 2) {
+        const t = o[2];
+        o[2] = o[1];
+        o[1] = t;
+    }
+    return o;
+}
+function wkFocusSet(i) {
+    if (calView !== "week" || wkZoomI >= 0 || i === wkFocus)
+        return;
+    wkFocus = i;
+    wkApply();
+}
 function wkApply() {
     if (wkAuto[wkLay.m])
         wkLay[wkLay.m] = wkAutoDef();
-    const v = wkLay.m === "v", a = wkLay[wkLay.m];
+    const v = wkLay.m === "v", a = wkPerm(wkLay[wkLay.m]);
     weekArea.classList.toggle("lv", v);
     weekArea.classList.toggle("lh", !v);
     WKP.forEach((p, i) => p.sec.style.setProperty("--gp", String(2 * i + 1)));
@@ -4095,16 +4113,11 @@ function wkMoveB(k, sizes, delta) {
         return; // 실제로 움직인 게 없으면 기본 비율 그대로 둬요
     wkAuto[wkLay.m] = false; // 직접 조절한 비율은 저장돼요
     const a = wkLay[wkLay.m];
-    ns.forEach((x, i) => { a[i] = x / avail * 100; });
+    wkPerm(ns.map(x => x / avail * 100)).forEach((x, i) => { a[i] = x; });
     wkApply();
 }
 const wkSizes = () => { const v = wkLay.m === "v"; return WKP.map(p => { const r = p.sec.getBoundingClientRect(); return v ? r.height : r.width; }); };
-function wkReset() { wkAuto[wkLay.m] = true; wkApply(); wkKeep(); }
-function wkRecenter(i) {
-    if (calView !== "week" || i === 1 || wkZoomI >= 0)
-        return;
-    calWeekSet(wkAddDays(wkSun, (i - 1) * 7));
-}
+function wkReset() { wkFocus = 1; wkAuto[wkLay.m] = true; wkApply(); wkKeep(); }
 WKS.forEach((s, k) => {
     let drag = null;
     s.addEventListener("pointerdown", e => {
@@ -4266,7 +4279,7 @@ function setWkZoom(i, keep) {
 
 /* --- 주 단위 이동 --- */
 /* --- 직전이 현재가 되거나 직후가 현재가 될 때: 주간 메모 3칸 + 일간 메모 7칸 이동 애니메이션 ---
-   - 정확히 1주 앞뒤로 옮길 때만 써요 (직전·직후 클릭/입력, 머리글 더블클릭, 이전·다음 주 버튼 모두 해당)
+   - 정확히 1주 앞뒤로 옮길 때만 써요 (이전·다음 주 버튼 등)
    - 주간 메모 3칸은 실제로 한 칸씩 돌려서 가던 칸이 그대로 현재 칸이 돼요(커서·입력 이어짐). 밀려난 칸은 반대편에서 새 주로 들어와요
    - 일간 메모 7칸은 이동 방향에서 차례로 밀려 들어와요 */
 function wkStepDir(sun) {
@@ -4407,6 +4420,8 @@ function calWeekSet(sun) {
     if (window.cfSelClear)
         window.cfSelClear();
     wkAnimStop();
+    if (!wkSun || wkKeyOf(sun) !== wkKeyOf(wkSun))
+        wkFocus = 1; // 이전·다음 주 버튼 등으로 주가 바뀌면 가운데 칸이 기본 크기로 돌아와요
     const dir = wkStepDir(sun);
     syncStore();
     let info = null;
