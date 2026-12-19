@@ -7899,6 +7899,29 @@ function blgFollow(key) {
     blgAt = -1;
     blgShow();
 }
+// 그래프가 열려 있을 때 주간 메모의 합계란이 아닌 곳을 누르면 그 주의 말일까지 최근 1개월, 월간 메모의 합계란이 아닌 곳은 그 달 말일까지 최근 3개월 (월간 합계란은 그 달 1일~말일)
+function blgSetRange(from, to) {
+    blgFollowKey = "";
+    blgEnd = to;
+    blgWin = blgClamp(from, to);
+    blgData = blgCollect();
+    blgAt = -1;
+    blgShow();
+}
+document.addEventListener("pointerdown", e => {
+    const t = e.target;
+    if (blgDlg.hidden || Date.now() < blgSwallow || !t || !t.closest || blgDlg.contains(t) || t.closest(".cm-d, .wk-money, .mm-money"))
+        return;
+    const p = WKP.find(q => q.sec && q.sec.contains(t));
+    if (p && p.info && p.info.sun) {
+        const s = p.info.sun, a = blgNum(s.getFullYear(), s.getMonth(), s.getDate());
+        blgSetRange(blgAddMonths(a + 6, -1) + 1, a + 6);
+    }
+    else if (t.closest("#monthMemo")) { // 월간 메모의 합계란이 아닌 곳: 그 달 말일까지 최근 3개월
+        const z = blgNum(calY, calM + 1, 0);
+        blgSetRange(blgAddMonths(z, -3) + 1, z);
+    }
+}, true);
 window.addEventListener("resize", blgShow);
 // 버튼: 월간·주 단위는 영역 선택 옆, 연간은 연간 표 위쪽 막대
 const blgButton = id => {
