@@ -3971,7 +3971,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     const PK_KEY = "memo-cal-pick-win", PK_MIN_W = 260, PK_MIN_H = 300;
     const REF = { year: [440, 330], ym: [880, 650], month: [400, 410] }; // 화면별 기준 크기: 창이 이보다 크면 글자·칸도 같이 커져요
     const pos = { x: NaN, y: NaN, w: 0, h: 0 };
-    let wBy = {}, hBy = {}; // 화면별(ym·month·year) 창 크기
+    let wBy = {}; // 화면별(ym·month·year) 창 폭
+    let posAuto = true; // 위치를 직접 옮기기 전(초기화 직후 포함)에는 브라우저 화면 좌측 하단
     let lastScr = null; // 직전에 끝낸 달력 모양("ym" 연간 / "month" 월간): [기본값으로 초기화] 전까지 그대로 이어져요
     let tr = 0.2, trUser = false, pass = false, swallow = 0, autoFit = true; // autoFit: 창 높이가 달력 크기에 맞춰져요 (모서리를 끌어 직접 크기를 바꾸면 꺼지고, 창을 다시 열면 켜져요) // 투명도 기본 20% (슬라이더로 바꾼 값만 기억해요)
     try {
@@ -3979,16 +3980,11 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         if (sv && typeof sv === "object") {
             ["x", "y"].forEach(k => { if (Number.isFinite(sv[k]))
                 pos[k] = sv[k]; });
-            if (sv.v === 3) { // 화면(연간·월간·연도)별로 직접 맞춘 창 크기. 예전 버전의 크기는 새 기본 비율을 위해 버려요
-                if (sv.ws && typeof sv.ws === "object")
-                    wBy = sv.ws;
-                if (sv.hs && typeof sv.hs === "object")
-                    hBy = sv.hs;
-            }
+            posAuto = !(Number.isFinite(pos.x) && Number.isFinite(pos.y));
+            if (sv.v === 4 && sv.ws && typeof sv.ws === "object") // 화면(연간·월간·연도)별로 직접 맞춘 창 폭. 예전 버전의 크기는 새 기본 폭을 위해 버려요
+                wBy = sv.ws;
             if (sv.sc === "ym" || sv.sc === "month")
                 lastScr = sv.sc;
-            if (sv.af === 0)
-                autoFit = false; // 직접 조절한 창 크기도 그대로 이어져요
             if (Number.isFinite(sv.tr) && sv.tu === 1) {
                 tr = Math.min(0.9, Math.max(0, sv.tr));
                 trUser = true;
@@ -4043,23 +4039,25 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         op.value = String(Math.round(tr * 100));
         opOut.textContent = Math.round(tr * 100) + "%";
     }
-    // 화면별 기본 창 크기: 연간 달력은 한 단계(1.25배) 크게, 월간 달력은 한 단계(0.8배) 작게 = 각각의 기본값 100%
+    // 화면별 기본 창 폭(100%): 연간 달력 800px, 연도 선택 800px, 월간 달력 560px (모바일은 같은 비율로 줄여요)
+    const DEF_W = { ym: 800, year: 800, month: 560 };
     function defW(scr) {
-        const vw = window.innerWidth, base = 720 > vw ? Math.round((vw - 16) * 0.8) : 672;
-        const f = scr === "ym" ? 1.25 : scr === "month" ? 0.8 : 1;
-        return Math.min(vw - 8, Math.max(PK_MIN_W, Math.round(base * f)));
+        const vw = window.innerWidth, w = DEF_W[scr] || 800;
+        if (720 > vw)
+            return Math.max(PK_MIN_W, Math.min(vw - 8, Math.round(w / 672 * (vw - 16) * 0.8)));
+        return Math.min(vw - 8, w);
     }
+    // 화면이 바뀔 때마다 폭은 화면별 값, 세로는 '마지막 날짜가 있는 행'까지 맞춰져요
     function sizeFor(scr) {
         pos.w = wBy[scr] > 0 ? wBy[scr] : defW(scr);
-        pos.h = hBy[scr] > 0 ? hBy[scr] : 0;
+        pos.h = 0;
+        autoFit = true;
     }
     function saveWin() {
-        if (S && pos.w > 0 && pos.h > 0) {
+        if (S && pos.w > 0)
             wBy[S.scr] = pos.w;
-            hBy[S.scr] = pos.h;
-        }
         try {
-            localStorage.setItem(PK_KEY, JSON.stringify({ x: pos.x, y: pos.y, w: pos.w, h: pos.h, tr: tr, tu: trUser ? 1 : 0, v: 3, sc: lastScr, af: autoFit ? 1 : 0, ws: wBy, hs: hBy }));
+            localStorage.setItem(PK_KEY, JSON.stringify({ x: posAuto ? null : pos.x, y: posAuto ? null : pos.y, tr: tr, tu: trUser ? 1 : 0, v: 4, sc: lastScr, ws: wBy }));
         }
         catch (_) { }
     }
@@ -4087,6 +4085,10 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             if (want >= PK_MIN_H / 2 && Math.abs(want - pos.h) > 1) {
                 pos.h = want;
                 win.style.height = want + "px";
+                if (posAuto) { // 아직 옮기지 않았으면 좌측 하단에 붙은 채로 높이만 달라져요
+                    pos.y = Math.max(0, window.innerHeight - pos.h - 8);
+                    win.style.top = Math.round(pos.y) + "px";
+                }
                 vh = view.clientHeight;
             }
         }
@@ -4104,10 +4106,14 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         }
         b.w = Math.max(Math.min(PK_MIN_W, vw - 8), Math.min(b.w, vw - 8));
         b.h = Math.max(Math.min(PK_MIN_H, vh - 8), Math.min(b.h, vh - 8));
+        if (posAuto) { // 기본 위치: 브라우저 화면 좌측 하단 (화면 밖으로 나가지 않게)
+            b.x = 8;
+            b.y = Math.max(0, vh - b.h - 8);
+        }
         if (!Number.isFinite(b.x))
-            b.x = Math.max(4, Math.round(vw - b.w - 16));
+            b.x = 8;
         if (!Number.isFinite(b.y))
-            b.y = vw > 719 ? 56 : Math.max(4, vh - b.h - 12);
+            b.y = Math.max(0, vh - b.h - 8);
         // 화면 밖으로 일부 이동할 수 있게 하되, 다시 끌어올 수 있도록 좌우·아래에 최소 48px 를 남겨요
         const keepX = Math.min(48, vw), keepY = Math.min(48, vh);
         b.x = Math.min(Math.max(keepX - b.w, b.x), vw - keepX);
@@ -4320,6 +4326,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         topBar.addEventListener("pointerdown", e => {
             if ((e.button || 0) > 0 || e.target.closest("button, input, label, output"))
                 return;
+            posAuto = false;
             mv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: pos.x, by: pos.y };
             try {
                 topBar.setPointerCapture(e.pointerId);
@@ -4344,7 +4351,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         rs.addEventListener("pointerdown", e => {
             if ((e.button || 0) > 0)
                 return;
-            autoFit = false; // 직접 크기를 바꾸면 그 크기를 따라요
+            autoFit = false; // 직접 크기를 바꾸면 다음 화면 전환 때까지 그 크기를 따라요
+            posAuto = false;
             rz = { id: e.pointerId, x: e.clientX, y: e.clientY, bw: pos.w, bh: pos.h };
             try {
                 rs.setPointerCapture(e.pointerId);
@@ -4563,7 +4571,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     function miniMonth(y, m0) {
         const g = el("div", "pkmg"), off = new Date(y, m0, 1).getDay(), dim = new Date(y, m0 + 1, 0).getDate();
         CAL_WD.forEach((w, i) => g.appendChild(el("i", wdCls(i), w)));
-        for (let i = 0; 42 > i; i++) {
+        const rows7 = Math.ceil((off + dim) / 7) * 7; // 마지막 날짜가 있는 행까지만
+        for (let i = 0; rows7 > i; i++) {
             const d = i - off + 1;
             if (1 > d || d > dim) {
                 g.appendChild(el("span", "", ""));
@@ -4628,7 +4637,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         const bd = el("div", "pkbd"), wd = el("div", "pkwd"), days = el("div", "pkdays");
         CAL_WD.forEach((w, i) => wd.appendChild(el("span", wdCls(i), w)));
         const off = new Date(S.y, S.m, 1).getDay(), dim = new Date(S.y, S.m + 1, 0).getDate();
-        for (let i = 0; 42 > i; i++) {
+        const rows7 = Math.ceil((off + dim) / 7) * 7; // 마지막 날짜가 있는 행까지만 (창 높이가 거기서 정해져요)
+        for (let i = 0; rows7 > i; i++) {
             const d = i - off + 1;
             if (1 > d || d > dim) {
                 days.appendChild(el("span", "pkd off", ""));
@@ -21659,7 +21669,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
             else if (shape === "tri") {
                 p.moveTo(w / 2, 0);
                 p.lineTo(w, h);
-                p.lineTo(0, h);
+f                p.lineTo(0, h);
                 p.closePath();
             }
             else if (shape === "pent") {
