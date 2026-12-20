@@ -1384,32 +1384,131 @@ window.NEWMM_APPS = { "cal": `\u003c!DOCTYPE html>
 #calNav #calPick svg {
   display: block;
 }
-/* ===== 날짜 선택 창 (calPick): 가 연도 / 나 연간 달력·1~12월 버튼 / 다 월간 달력 ===== */
-.pkbg {
+/* ===== 날짜 선택 창 (calPick): [잔액 그래프]처럼 화면 위에 떠 있는 창 (끌어서 이동 · 크기 조절 · 투명도 · 뒤 메모 편집) =====
+   가 연도 / 나 연간 달력·1~12월 버튼 / 다 월간 달력. 창은 [닫기]로만 닫혀요. */
+.pkwin {
   position: fixed;
-  inset: 0;
-  z-index: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px;
-  background: rgba(0,0,0,.45);
+  left: 8px;
+  top: 56px;
+  width: 560px;
+  height: 520px;
+  z-index: 226;
+  display: block;
+  box-sizing: border-box;
+  pointer-events: auto;
 }
-.pkbg[hidden] {
+.pkwin[hidden] {
   display: none;
 }
-.pkbox {
+.pkwin .pkbox {
   display: flex;
   flex-direction: column;
-  width: min(980px,100%);
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
   overflow: hidden;
-  background: var(--card);
+  background: color-mix(in srgb, var(--card) calc(var(--pk-o,1) * 100%), transparent);
   color: var(--ink);
   border: 1.5px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  border-radius: 12px;
+  box-shadow: 0 10px 36px rgba(0,0,0,.35);
   font-size: 14px;
+}
+.pkwin .pktop {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1.5px solid var(--line);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pkwin .pktop b {
+  font-size: 15px;
+  margin-right: auto;
+}
+.pkwin .pktop button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.pkwin .pktop button[aria-pressed=true] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+.pkwin .pktop .op {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  cursor: default;
+  white-space: nowrap;
+}
+.pkwin .pktop .op input {
+  width: 84px;
+  margin: 0;
+}
+.pkwin .pktop .op output {
+  min-width: 2.8em;
+  text-align: right;
+}
+.pkwin .pkview {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.pkwin .pkin {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+.pkwin .pkrs {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  cursor: nwse-resize;
+  touch-action: none;
+  pointer-events: auto;
+  border-radius: 0 0 12px 0;
+  background: linear-gradient(135deg, transparent 0 52%, var(--mute) 52% 60%, transparent 60% 72%, var(--mute) 72% 80%, transparent 80%);
+}
+.pkwin.pass {
+  pointer-events: none;
+}
+.pkwin.pass .pktop,
+.pkwin.pass .pkrs {
+  pointer-events: auto;
+}
+.pkwin.pass .pkbox {
+  border-style: dashed;
+}
+.pkwin.pass .pktop b::after {
+  content: ' · 뒤 메모 편집 중 (달력을 누르면 다시 사용)';
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--mute);
+}
+@media (max-width:720px) {
+  .pkwin .pktop button {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .pkwin .pktop .op input {
+    width: 64px;
+  }
 }
 .pkbox.s-year .pkbd {
   display: flex;
@@ -1424,12 +1523,6 @@ window.NEWMM_APPS = { "cal": `\u003c!DOCTYPE html>
 .pkb:disabled {
   opacity: .3;
   cursor: default;
-}
-.pkbox.s-month {
-  width: min(520px,100%);
-}
-.pkbox.cp {
-  width: min(440px,100%);
 }
 .pkhd {
   flex: none;
@@ -1657,7 +1750,7 @@ div.pkmon:not(.now):hover {
     min-height: 34px;
   }
 }
-.calcell.pkhit {
+.pkhit {
   animation: pkflash 1.8s ease-out;
 }
 @keyframes pkflash {
@@ -3857,8 +3950,11 @@ document.getElementById("calPrevY").addEventListener("click", () => { if (zoomI 
 document.getElementById("calNextY").addEventListener("click", () => { if (zoomI >= 0) calStepMonthZoomed(1); else if (wkNav()) calWeekYear(1); else calGo(12); });
 /* ===== 날짜 선택 창: 헤더 [오늘] 왼쪽 아이콘 (calPick) =====
    가 연도 선택(과거 70년 ~ 미래 30년) / 나 연간 달력(12개월 한 장, 좁은 화면은 1월~12월 버튼) / 다 월간 달력.
-   처음 화면은 다(지금 보는 달). 가·나·다 어디서든 위쪽의 연도·월을 눌러 오갈 수 있고, 날짜는 다에서 날짜를 누르는 순간 확정돼요.
-   확정하면 [오늘]과 같은 방식으로 이동해요(날짜 칸 확대 중이면 그 날짜 칸으로, 주 단위면 그 주로, 월간이면 그 달로). */
+   처음 화면은 다(지금 보는 달). 가·나·다 어디서든 위쪽의 연도·월을 눌러 오갈 수 있고, 날짜는 다에서 날짜를 누르는 순간 그 날짜로 이동해요.
+   날짜를 눌러도 창은 닫히지 않아요. 창은 [닫기]로만 닫혀요.
+   이동 방식: 날짜 칸 확대 중이면 그 날짜 칸으로, 주 단위면 그 날짜가 든 주로, 일(연간)이면 그 날짜가 든 달·날짜 칸으로, 일(월간)이면 그 달의 날짜 칸으로.
+   창은 [잔액 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [뒤 메모 편집] · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
+   [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요. */
 (function () {
     const openBtn = document.getElementById("calPick");
     if (!openBtn)
@@ -3866,7 +3962,24 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     const MINY = 1000, MAXY = 9999; // 직접 입력과 같은 4자리 연도 전체
     const MQS = window.matchMedia ? [matchMedia("(max-width:720px)"), matchMedia("(pointer:coarse) and (max-height:480px)")] : [];
     const compact = () => MQS.some(q => q.matches); // 폭이 좁거나(모바일) 가로로 누운 휴대폰이면 연간 달력(나) 대신 1월~12월 버튼
-    let bg = null, box = null, S = null; // S = { scr: "year"|"ym"|"month", y, m(0~11), back, sel: [연, 월0, 일] | null }
+    const PK_KEY = "memo-cal-pick-win", PK_MIN_W = 260, PK_MIN_H = 300;
+    const REF = { year: [440, 330], ym: [880, 650], month: [400, 410] }; // 화면별 기준 크기: 창이 이보다 크면 글자·칸도 같이 커져요
+    const pos = { x: NaN, y: NaN, w: 0, h: 0 };
+    let tr = 0.2, trUser = false, pass = false, swallow = 0; // 투명도 기본 20% (슬라이더로 바꾼 값만 기억해요)
+    try {
+        const sv = JSON.parse(localStorage.getItem(PK_KEY));
+        if (sv && typeof sv === "object") {
+            ["x", "y", "w", "h"].forEach(k => { if (Number.isFinite(sv[k]))
+                pos[k] = sv[k]; });
+            if (Number.isFinite(sv.tr) && sv.tu === 1) {
+                tr = Math.min(0.9, Math.max(0, sv.tr));
+                trUser = true;
+            }
+        }
+    }
+    catch (_) { }
+    let win = null, box = null, topBar = null, view = null, inner = null, op = null, opOut = null, thr = null, rs = null;
+    let S = null; // S = { scr: "year"|"ym"|"month", y, m(0~11), back, sel: [연, 월0, 일] | null, pg, fx }
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls)
         e.className = cls; if (txt != null)
         e.textContent = txt; return e; };
@@ -3876,6 +3989,21 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     } b.addEventListener("click", fn); return b; };
     const isToday = (y, m0, d) => y === now0.getFullYear() && m0 === now0.getMonth() && d === now0.getDate();
     const wdCls = wd => wd === 0 ? "sun" : wd === 6 ? "sat" : "";
+    const otherWin = () => { try {
+        return blgDlg;
+    }
+    catch (_) {
+        return null;
+    } }; // [잔액 그래프] 창 (아래쪽에서 만들어져요)
+    // ----- 두 창 중 누른 창이 앞으로 -----
+    function front(w) {
+        const o = w === win ? otherWin() : win;
+        if (o && o.style)
+            o.style.zIndex = "225";
+        if (w && w.style)
+            w.style.zIndex = "226";
+    }
+    window.calWinFront = front;
     function startState() {
         let y = calY, m = calM, sel = null;
         if (zoomI >= 0 && EDS[zoomI] && EDS[zoomI].dataset.date) { // 날짜 칸 확대 중: 그 날짜가 든 달, 그 날짜를 표시
@@ -3889,27 +4017,309 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             y = t.getFullYear();
             m = t.getMonth();
         }
-        return { scr: compact() ? "month" : "ym", y, m, back: null, sel }; // 넓은 화면은 1년 달력부터
+        return { scr: compact() ? "month" : "ym", y, m, back: null, sel, pg: 0, fx: true }; // 넓은 화면은 1년 달력부터
     }
+    // ----- 창 위치·크기·투명도 -----
+    function applyTr() {
+        win.style.setProperty("--pk-o", String(Math.max(0.1, 1 - tr)));
+        op.value = String(Math.round(tr * 100));
+        opOut.textContent = Math.round(tr * 100) + "%";
+    }
+    function saveWin() {
+        try {
+            localStorage.setItem(PK_KEY, JSON.stringify({ x: pos.x, y: pos.y, w: pos.w, h: pos.h, tr: tr, tu: trUser ? 1 : 0 }));
+        }
+        catch (_) { }
+    }
+    // 창 안의 달력은 창 크기에 맞춰 같이 커지고 작아져요
+    function applyZoom() {
+        if (!inner || !S)
+            return;
+        const r = REF[S.scr] || REF.month, vw = view.clientWidth, vh = view.clientHeight;
+        if (!(vw > 0) || !(vh > 0))
+            return;
+        const z = Math.round(Math.min(3, Math.max(0.5, Math.min(vw / r[0], vh / r[1]))) * 100) / 100;
+        inner.style.zoom = String(z);
+        inner.style.width = Math.floor(vw / z) + "px";
+        inner.style.height = Math.floor(vh / z) + "px";
+    }
+    function place() {
+        const vw = window.innerWidth, vh = window.innerHeight, b = pos, cp = compact();
+        if (!(b.w > 0) || !(b.h > 0)) {
+            b.w = cp ? Math.min(380, vw - 16) : Math.min(840, vw - 16);
+            b.h = cp ? Math.min(500, Math.max(PK_MIN_H, vh - 90)) : Math.min(640, Math.max(PK_MIN_H, vh - 100));
+        }
+        b.w = Math.max(Math.min(PK_MIN_W, vw - 8), Math.min(b.w, vw - 8));
+        b.h = Math.max(Math.min(PK_MIN_H, vh - 8), Math.min(b.h, vh - 8));
+        if (!Number.isFinite(b.x))
+            b.x = Math.max(4, Math.round(vw - b.w - 16));
+        if (!Number.isFinite(b.y))
+            b.y = vw > 719 ? 56 : Math.max(4, vh - b.h - 12);
+        // 화면 밖으로 일부 이동할 수 있게 하되, 다시 끌어올 수 있도록 좌우·아래에 최소 48px 를 남겨요
+        const keepX = Math.min(48, vw), keepY = Math.min(48, vh);
+        b.x = Math.min(Math.max(keepX - b.w, b.x), vw - keepX);
+        b.y = Math.min(Math.max(0, b.y), vh - keepY);
+        win.style.left = Math.round(b.x) + "px";
+        win.style.top = Math.round(b.y) + "px";
+        win.style.width = Math.round(b.w) + "px";
+        win.style.height = Math.round(b.h) + "px";
+        applyTr();
+        applyZoom();
+    }
+    // [뒤 메모 편집]: 창이 클릭을 가로막지 않고 뒤의 메모로 통과시켜요 (제목줄과 크기 조절 모서리만 남아요)
+    function setPass(v) {
+        pass = !!v;
+        win.classList.toggle("pass", pass);
+        thr.setAttribute("aria-pressed", String(pass));
+    }
+    function zoomWin(f) {
+        pos.w = Math.round(pos.w * f);
+        pos.h = Math.round(pos.h * f);
+        place();
+        saveWin();
+    }
+    // ----- 그림 복사·저장: 지금 보이는 화면(연도 / 연간 달력 / 월간 달력)을 PNG 로 -----
+    const cssVar = (n, f) => { const v = getComputedStyle(document.body).getPropertyValue(n).trim(); return v || f; };
+    function snapInfo() {
+        if (S.scr === "month")
+            return { w: 720, h: 780, file: "달력 " + S.y + "." + String(S.m + 1).padStart(2, "0") };
+        if (S.scr === "ym")
+            return { w: 1280, h: 860, file: "달력 " + S.y + "년" };
+        const first = now0.getFullYear() - 12 + S.pg * 25;
+        return { w: 760, h: 700, file: "연도 선택 " + first + "~" + (first + 24) };
+    }
+    function snapCanvas(scale) {
+        const info = snapInfo(), W = info.w, H = info.h;
+        const cv = document.createElement("canvas");
+        cv.width = W * scale;
+        cv.height = H * scale;
+        const g = cv.getContext("2d");
+        g.scale(scale, scale);
+        const card = cssVar("--card", "#fffefb"), ink = cssVar("--ink", "#1c1b19"), mute = cssVar("--mute", "#76726a"), line = cssVar("--line", "#d9d5cb");
+        const ff = getComputedStyle(document.body).fontFamily || "sans-serif", RED = "#e03131", BLUE = "#1c7ed6";
+        g.fillStyle = card;
+        g.fillRect(0, 0, W, H);
+        const txt = (s, x, y, size, weight, color, align) => {
+            g.font = weight + " " + size + "px " + ff;
+            g.fillStyle = color;
+            g.textAlign = align || "center";
+            g.textBaseline = "middle";
+            g.fillText(s, x, y);
+        };
+        const dayColor = (y, m0, d, wd) => holidayName(y, m0, d) || wd === 0 ? RED : wd === 6 ? BLUE : ink;
+        const isSelDay = (y, m0, d) => !!S.sel && S.sel[0] === y && S.sel[1] === m0 && S.sel[2] === d;
+        if (S.scr === "month") {
+            txt(S.y + "년 " + (S.m + 1) + "월", W / 2, 54, 40, 800, ink);
+            const L = 30, T = 120, cw = (W - 2 * L) / 7, hh = 36, rh = (H - T - hh - 30) / 6;
+            CAL_WD.forEach((w, i) => txt(w, L + cw * (i + 0.5), T + hh / 2, 20, 700, i === 0 ? RED : i === 6 ? BLUE : mute));
+            const off = new Date(S.y, S.m, 1).getDay(), dim = new Date(S.y, S.m + 1, 0).getDate();
+            g.strokeStyle = line;
+            g.lineWidth = 1.5;
+            for (let i = 0; 42 > i; i++) {
+                const d = i - off + 1, cx = L + cw * (i % 7), cy = T + hh + rh * Math.floor(i / 7);
+                g.strokeRect(cx + 0.5, cy + 0.5, cw - 1, rh - 1);
+                if (d > dim || 1 > d)
+                    continue;
+                const wd = i % 7, hn = holidayName(S.y, S.m, d), col = dayColor(S.y, S.m, d, wd);
+                if (isToday(S.y, S.m, d)) {
+                    g.fillStyle = ink;
+                    g.beginPath();
+                    g.arc(cx + cw / 2, cy + 30, 20, 0, Math.PI * 2);
+                    g.fill();
+                    txt(String(d), cx + cw / 2, cy + 30, 24, 800, card);
+                }
+                else
+                    txt(String(d), cx + cw / 2, cy + 30, 24, 800, col);
+                if (hn)
+                    txt(hn.length > 6 ? hn.slice(0, 6) : hn, cx + cw / 2, cy + 62, 14, 600, RED);
+                if (isSelDay(S.y, S.m, d)) {
+                    g.strokeStyle = ink;
+                    g.lineWidth = 3.5;
+                    g.strokeRect(cx + 3, cy + 3, cw - 6, rh - 6);
+                    g.strokeStyle = line;
+                    g.lineWidth = 1.5;
+                }
+            }
+        }
+        else if (S.scr === "ym") {
+            txt(S.y + "년", W / 2, 50, 44, 800, ink);
+            const L = 30, T = 100, gap = 22, cw = (W - 2 * L - 3 * gap) / 4, ch = (H - T - 30 - 2 * gap) / 3;
+            for (let m0 = 0; 12 > m0; m0++) {
+                const cx = L + (cw + gap) * (m0 % 4), cy = T + (ch + gap) * Math.floor(m0 / 4);
+                g.strokeStyle = S.y === now0.getFullYear() && m0 === now0.getMonth() ? ink : line;
+                g.lineWidth = 2;
+                g.strokeRect(cx, cy, cw, ch);
+                txt((m0 + 1) + "월", cx + 14, cy + 22, 22, 800, ink, "left");
+                const gw = cw / 7, gt = cy + 48, gh = (ch - 56) / 7;
+                CAL_WD.forEach((w, i) => txt(w, cx + gw * (i + 0.5), gt + gh * 0.5, 13, 600, i === 0 ? RED : i === 6 ? BLUE : mute));
+                const off = new Date(S.y, m0, 1).getDay(), dim = new Date(S.y, m0 + 1, 0).getDate();
+                for (let d = 1; dim >= d; d++) {
+                    const i = off + d - 1, px = cx + gw * (i % 7 + 0.5), py = gt + gh * (1.5 + Math.floor(i / 7));
+                    if (isToday(S.y, m0, d)) {
+                        g.fillStyle = ink;
+                        g.beginPath();
+                        g.arc(px, py, Math.min(gw, gh) * 0.48, 0, Math.PI * 2);
+                        g.fill();
+                        txt(String(d), px, py, 15, 700, card);
+                    }
+                    else
+                        txt(String(d), px, py, 15, 600, dayColor(S.y, m0, d, i % 7));
+                    if (isSelDay(S.y, m0, d)) {
+                        g.strokeStyle = ink;
+                        g.lineWidth = 2;
+                        g.strokeRect(px - gw * 0.45, py - gh * 0.45, gw * 0.9, gh * 0.9);
+                    }
+                }
+            }
+        }
+        else {
+            const first = now0.getFullYear() - 12 + S.pg * 25;
+            txt(first + "~" + (first + 24), W / 2, 50, 40, 800, ink);
+            const L = 30, T = 100, gap = 12, cw = (W - 2 * L - 4 * gap) / 5, ch = (H - T - 30 - 4 * gap) / 5;
+            for (let i = 0; 25 > i; i++) {
+                const yr = first + i, cx = L + (cw + gap) * (i % 5), cy = T + (ch + gap) * Math.floor(i / 5);
+                const cur = yr === S.y;
+                if (cur) {
+                    g.fillStyle = ink;
+                    g.fillRect(cx, cy, cw, ch);
+                }
+                g.strokeStyle = yr === now0.getFullYear() ? ink : line;
+                g.lineWidth = yr === now0.getFullYear() ? 3 : 1.5;
+                g.strokeRect(cx, cy, cw, ch);
+                txt(yr + "년", cx + cw / 2, cy + ch / 2, 26, 700, cur ? card : ink);
+            }
+        }
+        return cv;
+    }
+    const snapBlob = () => new Promise((ok, no) => {
+        snapCanvas(2).toBlob(b => b ? ok(b) : no(new Error("png")), "image/png");
+    });
+    async function snapCopy() {
+        try {
+            if (!navigator.clipboard || !window.ClipboardItem || !navigator.clipboard.write)
+                throw new Error("noapi");
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": snapBlob() })]); // 누른 직후에 바로 write 를 불러야 사파리에서도 복사돼요
+            toast("달력을 그림으로 복사했어요. 붙여넣을 곳에서 Ctrl+V를 누르세요");
+        }
+        catch (e) {
+            toast("복사하지 못했어요. [그림 저장]을 이용해 주세요");
+        }
+    }
+    async function snapSave() {
+        const name = snapInfo().file + ".png";
+        try {
+            const url = URL.createObjectURL(await snapBlob()), a = document.createElement("a");
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            toast("그림을 저장했어요: " + name);
+        }
+        catch (e) {
+            toast("그림으로 만들지 못했어요");
+        }
+    }
+    // ----- 창 만들기 -----
     function build() {
-        bg = el("div", "pkbg");
-        bg.hidden = true;
+        win = el("div", "pkwin");
+        win.id = "pkDlg";
+        win.hidden = true;
         box = el("div", "pkbox");
         box.setAttribute("role", "dialog");
-        box.setAttribute("aria-modal", "true");
         box.setAttribute("aria-label", "날짜 선택");
-        bg.appendChild(box);
-        bg.addEventListener("mousedown", e => { if (e.target === bg)
-            close(true); });
-        document.body.appendChild(bg);
-        window.addEventListener("keydown", e => {
-            if (bg.hidden || e.key !== "Escape")
+        topBar = el("div", "pktop");
+        topBar.appendChild(el("b", "", "날짜 선택"));
+        const lb = el("label", "op", "투명도 ");
+        lb.title = "날짜 선택 창을 얼마나 비치게 할지 정해요 (기본 20%). 숫자가 클수록 뒤의 메모가 더 잘 보여요";
+        op = el("input");
+        op.type = "range";
+        op.min = "0";
+        op.max = "90";
+        op.step = "5";
+        op.setAttribute("aria-label", "날짜 선택 창 투명도");
+        opOut = el("output");
+        lb.appendChild(op);
+        lb.appendChild(opOut);
+        topBar.appendChild(lb);
+        thr = bt("", "뒤 메모 편집", "날짜 선택 창을 닫지 않고 뒤쪽 메모를 편집해요. 달력을 누르면 다시 달력 기능을 써요", () => setPass(!pass));
+        thr.setAttribute("aria-pressed", "false");
+        topBar.appendChild(thr);
+        topBar.appendChild(bt("", "창 －", "창 크기를 줄여요", () => zoomWin(0.8)));
+        topBar.appendChild(bt("", "창 ＋", "창 크기를 키워요", () => zoomWin(1.25)));
+        topBar.appendChild(bt("", "그림 복사", "지금 보이는 달력을 그림으로 복사해요", snapCopy));
+        topBar.appendChild(bt("", "그림 저장", "지금 보이는 달력을 PNG 그림으로 저장해요", snapSave));
+        topBar.appendChild(bt("", "닫기", "날짜 선택 창 닫기", () => close(true)));
+        view = el("div", "pkview");
+        box.appendChild(topBar);
+        box.appendChild(view);
+        rs = el("div", "pkrs");
+        rs.title = "끌어서 창 크기 조절";
+        rs.setAttribute("role", "separator");
+        rs.setAttribute("aria-label", "창 크기 조절");
+        win.appendChild(box);
+        win.appendChild(rs);
+        document.body.appendChild(win);
+        window.NEWMM_PKWIN = win; // [잔액 그래프]가 이 창을 '같은 창'으로 알아봐요
+        // 제목줄을 끌어 창 이동
+        let mv = null, rz = null;
+        topBar.addEventListener("pointerdown", e => {
+            if ((e.button || 0) > 0 || e.target.closest("button, input, label, output"))
                 return;
+            mv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: pos.x, by: pos.y };
+            try {
+                topBar.setPointerCapture(e.pointerId);
+            }
+            catch (_) { }
             e.preventDefault();
-            e.stopImmediatePropagation(); // 달력의 Esc(확대 해제)가 같이 실행되지 않게
-            close(true);
-        }, true);
-        const onMq = () => { if (!bg.hidden) {
+        });
+        topBar.addEventListener("pointermove", e => {
+            if (!mv || e.pointerId !== mv.id)
+                return;
+            pos.x = mv.bx + e.clientX - mv.x;
+            pos.y = mv.by + e.clientY - mv.y;
+            place();
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => topBar.addEventListener(t, e => {
+            if (mv && e.pointerId === mv.id) {
+                mv = null;
+                saveWin();
+            }
+        }));
+        // 오른쪽 아래 모서리를 끌어 창 크기 조절
+        rs.addEventListener("pointerdown", e => {
+            if ((e.button || 0) > 0)
+                return;
+            rz = { id: e.pointerId, x: e.clientX, y: e.clientY, bw: pos.w, bh: pos.h };
+            try {
+                rs.setPointerCapture(e.pointerId);
+            }
+            catch (_) { }
+            e.preventDefault();
+        });
+        rs.addEventListener("pointermove", e => {
+            if (!rz || e.pointerId !== rz.id)
+                return;
+            pos.w = Math.max(PK_MIN_W, Math.min(rz.bw + e.clientX - rz.x, window.innerWidth - pos.x));
+            pos.h = Math.max(PK_MIN_H, Math.min(rz.bh + e.clientY - rz.y, window.innerHeight - pos.y));
+            place();
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => rs.addEventListener(t, e => {
+            if (rz && e.pointerId === rz.id) {
+                rz = null;
+                saveWin();
+            }
+        }));
+        op.addEventListener("input", () => {
+            tr = Math.min(0.9, Math.max(0, Number(op.value) / 100));
+            trUser = true;
+            applyTr();
+            saveWin();
+        });
+        window.addEventListener("resize", () => { if (!win.hidden)
+            place(); });
+        const onMq = () => { if (!win.hidden) {
             S.scr = compact() ? "month" : "ym";
             S.back = null;
             render();
@@ -3920,19 +4330,22 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             q.addListener(onMq); });
     }
     function open() {
-        if (!bg)
+        if (!win)
             build();
-        if (!bg.hidden)
-            return;
         S = startState();
-        bg.hidden = false;
+        win.hidden = false;
+        setPass(false);
+        place();
         render();
+        front(win);
     }
     function close(restoreFocus) {
-        if (!bg || bg.hidden)
+        if (!win || win.hidden)
             return;
-        bg.hidden = true;
-        box.textContent = "";
+        win.hidden = true;
+        view.textContent = "";
+        inner = null;
+        setPass(false);
         if (restoreFocus) {
             try {
                 openBtn.focus({ preventScroll: true });
@@ -3942,30 +4355,68 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
     }
     function go(scr, viaTitle) {
         S.back = viaTitle ? S.scr : null;
-        if (scr === "year") { // 연도 화면은 직전 달력과 같은 크기
-            S.h = box.offsetHeight;
+        if (scr === "year")
             S.pg = 0;
-        }
         S.scr = scr;
+        S.fx = true;
         render();
     }
-    // ----- 날짜 확정: [오늘] 버튼과 같은 방식으로 이동 -----
-    function pick(y, m0, d) {
-        close(false);
-        if (calView === "year") {
+    const flash = c => {
+        if (!c)
+            return;
+        c.classList.remove("pkhit");
+        void c.offsetWidth;
+        c.classList.add("pkhit");
+        setTimeout(() => c.classList.remove("pkhit"), 1800);
+    };
+    // ----- 날짜 확정: [오늘] 버튼과 같은 방식으로 이동 (창은 그대로 열려 있어요) -----
+    function jump(y, m0, d) {
+        if (calView === "year") { // 일(연간): 그 날짜가 든 해·달로 바꾸고(월간 메모도 그 달), 그 날짜 칸이 보이게
             syncStore();
             calY = y;
             calM = m0;
             renderCal();
             lgScrollTo(m0, d);
+            const show = () => {
+                const c = lgCells[m0] && lgCells[m0][d];
+                if (!c)
+                    return;
+                try {
+                    c.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }
+                catch (e) { }
+                flash(c);
+            };
+            show();
+            setTimeout(show, 120);
             return;
         }
         if (zoomI >= 0) {
             calZoomTo(y, m0, d);
             return;
         }
-        if (wkNav()) {
+        if (wkNav()) { // 주 단위: 그 날짜가 든 주로 바꾸고, 그 주의 그 날짜 칸을 표시
             calWeekSet(wkSundayOf(y, m0, d));
+            const wd = new Date(y, m0, d).getDay();
+            const show = () => {
+                const c = CELLS[wd];
+                if (!c || !EDS[wd])
+                    return;
+                ta = EDS[wd];
+                try {
+                    c.scrollIntoView({ block: "nearest", inline: "nearest" });
+                }
+                catch (e) { }
+                flash(c);
+            };
+            show();
+            setTimeout(show, 120);
+            if (window.matchMedia && matchMedia("(pointer:fine)").matches && EDS[wd]) { // 터치에서는 키보드가 갑자기 올라오지 않게
+                try {
+                    EDS[wd].focus({ preventScroll: true });
+                }
+                catch (e) { }
+            }
             return;
         }
         const dm = (y - calY) * 12 + (m0 - calM);
@@ -3975,8 +4426,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         if (!c || !EDS[i])
             return;
         ta = EDS[i]; // 서식 툴바 등이 이 날짜 칸을 대상으로 삼도록
-        c.classList.add("pkhit");
-        setTimeout(() => c.classList.remove("pkhit"), 1800);
+        flash(c);
         try {
             c.scrollIntoView({ block: "nearest", inline: "nearest" });
         }
@@ -3988,6 +4438,14 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             catch (e) { }
         }
     }
+    function pick(y, m0, d) {
+        S.sel = [y, m0, d];
+        S.y = y;
+        S.m = m0;
+        S.fx = false; // 메모 칸에 커서가 가 있도록 창이 포커스를 다시 가져가지 않아요
+        jump(y, m0, d);
+        render();
+    }
     // ----- 화면 공통 머리줄 -----
     function head(center) {
         const h = el("div", "pkhd");
@@ -3996,14 +4454,14 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         const t = el("div", "pkttl");
         center.forEach(n => t.appendChild(n));
         h.appendChild(t);
-        h.appendChild(bt("pkb pkx", "✕", "닫기", () => close(true)));
-        box.appendChild(h);
+        inner.appendChild(h);
     }
     function stepYear(dy) {
         const ny = S.y + dy;
         if (MINY > ny || ny > MAXY)
             return;
         S.y = ny;
+        S.fx = true;
         render();
     }
     function stepMonth(dm) {
@@ -4013,12 +4471,21 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             return;
         S.y = ny;
         S.m = t.getMonth();
+        S.fx = true;
         render();
     }
+    const focusIf = c => {
+        if (!c || !S.fx)
+            return;
+        try {
+            c.focus({ preventScroll: true });
+        }
+        catch (e) { }
+    };
     // ----- 가: 연도 선택 -----
     function renderYear() { // 25칸(5x5), 첫 화면은 올해가 한가운데. ◀ ▶ 로 25년씩 이동
         const T = now0.getFullYear(), first = T - 12 + S.pg * 25, last = first + 24, min = MINY, max = MAXY;
-        const turn = d => { S.pg += d; render(); };
+        const turn = d => { S.pg += d; S.fx = true; render(); };
         const prev = bt("pkb", "◀", "이전 연도들", () => turn(-1)), next = bt("pkb", "▶", "다음 연도들", () => turn(1));
         prev.disabled = min >= first;
         next.disabled = last >= max;
@@ -4030,22 +4497,16 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             g.appendChild(b);
         }
         bd.appendChild(g);
-        box.appendChild(bd);
-        const c = g.querySelector(".sel") || g.querySelector(".now") || g.querySelector(".pkyr:not(:disabled)");
-        if (c) {
-            try {
-                c.focus({ preventScroll: true });
-            }
-            catch (e) { }
-        }
+        inner.appendChild(bd);
+        focusIf(g.querySelector(".sel") || g.querySelector(".now") || g.querySelector(".pkyr:not(:disabled)"));
     }
     // ----- 나: 연간 달력(12개월 한 장) 또는 1월~12월 버튼 -----
     function miniMonth(y, m0) {
         const g = el("div", "pkmg"), off = new Date(y, m0, 1).getDay(), dim = new Date(y, m0 + 1, 0).getDate();
         CAL_WD.forEach((w, i) => g.appendChild(el("i", wdCls(i), w)));
-        for (let i = 0; i \u003c 42; i++) {
+        for (let i = 0; 42 > i; i++) {
             const d = i - off + 1;
-            if (d \u003c 1 || d > dim) {
+            if (1 > d || d > dim) {
                 g.appendChild(el("span", "", ""));
                 continue;
             }
@@ -4063,7 +4524,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         head([bt("pkb", "◀", "전년", () => stepYear(-1)), yb, bt("pkb", "▶", "다음해", () => stepYear(1))]);
         const bd = el("div", "pkbd"), T = now0, viewY = S.sel ? S.sel[0] : calY, viewM = S.sel ? S.sel[1] : calM;
         const g = el("div", cp ? "pkm12" : "pkmons");
-        for (let m0 = 0; m0 \u003c 12; m0++) {
+        for (let m0 = 0; 12 > m0; m0++) {
             const cls = (cp ? "pkmb" : "pkmon") + (S.y === T.getFullYear() && m0 === T.getMonth() ? " now" : "") + (S.y === viewY && m0 === viewM ? " sel" : "");
             const b = cp ? bt(cls, "", S.y + "년 " + (m0 + 1) + "월 보기", () => { S.m = m0; go("month", false); }) : el("div", cls);
             if (cp)
@@ -4075,7 +4536,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             g.appendChild(b);
         }
         bd.appendChild(g);
-        box.appendChild(bd);
+        inner.appendChild(bd);
         let s = g.querySelector(".sel") || g.querySelector(".now");
         if (!cp) { // 날짜 버튼: Tab 은 한 번만, 날짜 사이는 화살표 키로
             const list = Array.from(g.querySelectorAll(".pkdd"));
@@ -4091,14 +4552,9 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
                 list[i + k].focus();
             });
         }
-        if (s) {
-            try {
-                s.focus({ preventScroll: true });
-            }
-            catch (e) { }
-        }
+        focusIf(s);
     }
-    // ----- 다: 월간 달력, 날짜를 누르면 확정 -----
+    // ----- 다: 월간 달력, 날짜를 누르면 그 날짜로 이동 -----
     function renderMonth() {
         const yb = bt("pkb pkt", S.y + "년", "연도 고르기", () => go("year", true));
         const mb = bt("pkb pkt", (S.m + 1) + "월", "월 고르기", () => go("ym", true));
@@ -4106,9 +4562,9 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         const bd = el("div", "pkbd"), wd = el("div", "pkwd"), days = el("div", "pkdays");
         CAL_WD.forEach((w, i) => wd.appendChild(el("span", wdCls(i), w)));
         const off = new Date(S.y, S.m, 1).getDay(), dim = new Date(S.y, S.m + 1, 0).getDate();
-        for (let i = 0; i \u003c 42; i++) {
+        for (let i = 0; 42 > i; i++) {
             const d = i - off + 1;
-            if (d \u003c 1 || d > dim) {
+            if (1 > d || d > dim) {
                 days.appendChild(el("span", "pkd off", ""));
                 continue;
             }
@@ -4123,33 +4579,74 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             if (!k)
                 return;
             const list = Array.prototype.filter.call(days.children, x => !x.classList.contains("off")), i = list.indexOf(document.activeElement);
-            if (i \u003c 0 || !list[i + k])
+            if (0 > i || !list[i + k])
                 return;
             e.preventDefault();
             list[i + k].focus();
         });
         bd.appendChild(wd);
         bd.appendChild(days);
-        box.appendChild(bd);
-        const f = days.querySelector(".sel") || days.querySelector(".now") || days.querySelector(".pkd:not(.off)");
-        if (f) {
-            try {
-                f.focus({ preventScroll: true });
-            }
-            catch (e) { }
-        }
+        inner.appendChild(bd);
+        focusIf(days.querySelector(".sel") || days.querySelector(".now") || days.querySelector(".pkd:not(.off)"));
     }
     function render() {
-        box.textContent = "";
         box.className = "pkbox s-" + S.scr + (compact() ? " cp" : "");
-        box.style.height = S.scr === "year" && S.h ? S.h + "px" : "";
+        view.textContent = "";
+        inner = el("div", "pkin");
+        view.appendChild(inner);
         if (S.scr === "year")
             renderYear();
         else if (S.scr === "ym")
             renderYM();
         else
             renderMonth();
+        applyZoom();
+        S.fx = false;
     }
+    // (이 처리는 [잔액 그래프]보다 먼저 등록돼요) 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집], 통과 중에 달력 버튼을 누르면 다시 달력 기능.
+    // [잔액 그래프] 창을 누르면 그 창이 앞으로 나오고, 이 창은 그대로예요
+    document.addEventListener("pointerdown", e => {
+        if (!win || win.hidden)
+            return;
+        const o = otherWin(), px = e.clientX, py = e.clientY;
+        const onO = !!o && !o.hidden && (o.contains(e.target) || (!o.classList.contains("pass") && (() => { const r = o.getBoundingClientRect(); return !(r.left > px || px > r.right || r.top > py || py > r.bottom); })()));
+        if (onO) { // [잔액 그래프]를 눌렀어요(통과 중이던 그래프를 눌러 되살린 경우 포함): 그 창이 앞으로
+            front(o);
+            return;
+        }
+        if (win.contains(e.target)) {
+            front(win);
+            return;
+        }
+        if (!pass) {
+            setPass(true);
+            return;
+        }
+        if ((e.button || 0) > 0)
+            return;
+        const x = e.clientX, y = e.clientY;
+        const hit = Array.from(view.querySelectorAll("button")).find(b => { const r = b.getBoundingClientRect(); return !b.disabled && !(r.left > x || x > r.right || r.top > y || y > r.bottom); });
+        if (hit) {
+            setPass(false);
+            front(win);
+            hit.click();
+            swallow = Date.now() + 800; // 이 누름이 뒤의 메모로 이어지는 click 도 막아요
+            e.preventDefault();
+            e.stopImmediatePropagation(); // [잔액 그래프]의 같은 누름 처리보다 먼저, 앞에 있는 이 창이 받아요
+        }
+    }, true);
+    document.addEventListener("click", e => {
+        if (!swallow)
+            return;
+        if (Date.now() > swallow) {
+            swallow = 0;
+            return;
+        }
+        swallow = 0;
+        e.preventDefault();
+        e.stopPropagation();
+    }, true);
+
     openBtn.addEventListener("click", open);
 })();
 /* 연·월 직접 입력: 4자리 연도와 1~2자리 월만 있으면 사이·앞뒤에 어떤 글자가 와도 해당 월로 이동 (2026.11 / 2026-11 / 2026년 11월 / 202611 / 11월 2026년) */
@@ -7480,6 +7977,8 @@ function blgOpen(from, to) {
     blgData = blgCollect();
     blgAt = -1;
     blgDlg.hidden = false;
+    if (window.calWinFront)
+        window.calWinFront(blgDlg); // 날짜 선택 창과 같이 떠 있어도 새로 연 창이 앞으로
     blgSig = blgNavSig();
     blgFollowKey = Number.isFinite(from) ? "" : blgSel;
     blgPlace();
@@ -7818,7 +8317,7 @@ let blgSwallow = 0;
 document.addEventListener("pointerdown", e => {
     if (blgDlg.hidden)
         return;
-    const inside = blgDlg.contains(e.target);
+    const inside = blgDlg.contains(e.target) || !!(window.NEWMM_PKWIN && !window.NEWMM_PKWIN.hidden && window.NEWMM_PKWIN.contains(e.target)); // 날짜 선택 창(달력)을 눌러도 [뒤 메모 편집]으로 바뀌지 않아요
     if (!blgPass) {
         if (!inside)
             blgSetPass(true); // 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집]
