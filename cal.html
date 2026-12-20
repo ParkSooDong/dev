@@ -1524,6 +1524,12 @@ window.NEWMM_APPS = { "cal": `\u003c!DOCTYPE html>
   opacity: .3;
   cursor: default;
 }
+.pkbox div.pkmon {
+  cursor: pointer;
+}
+.pkbox div.pkmon:not(.now):hover {
+  border-color: var(--ink);
+}
 .pkhd {
   flex: none;
   display: flex;
@@ -4017,7 +4023,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             y = t.getFullYear();
             m = t.getMonth();
         }
-        return { scr: "ym", y, m, back: null, sel, pg: 0, fx: true }; // 모바일도 PC와 같이 1년 달력부터
+        return { scr: compact() ? "month" : "ym", y, m, back: null, sel, pg: 0, fx: true }; // PC는 1년 달력(년), 모바일은 한 달 달력(월)부터
     }
     // ----- 창 위치·크기·투명도 -----
     function applyTr() {
@@ -4530,6 +4536,13 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
             else {
                 b.appendChild(el("div", "pkmt", (m0 + 1) + "월"));
                 b.appendChild(miniMonth(S.y, m0));
+                b.title = (m0 + 1) + "월을 누르면 한 달 달력으로 봐요";
+                b.addEventListener("click", e => { // 날짜가 아닌 곳(월 제목·빈 칸)을 누르면 그 달의 한 달 달력
+                    if (e.target.closest(".pkdd"))
+                        return;
+                    S.m = m0;
+                    go("month", true);
+                });
             }
             g.appendChild(b);
         }
