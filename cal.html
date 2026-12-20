@@ -49,8 +49,9 @@
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"         // DB2
- ;// 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
+  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
+];
+// 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
 // 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
 window.NEWMM_HOLIDAY_CUSTOM = {
     "2026-06-03": "지방선거"
@@ -10049,7 +10050,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
     try {
         localStorage.removeItem(TKEY); localStorage.removeItem("mm-datecalc-hist"); localStorage.removeItem("mm-datecalc-n"); window.dispatchEvent(new Event("mm-datecalc-reset"));
         localStorage.removeItem("memo-font");
-        localStorage.removeItem("memo-cal-graph-win");
+        localStorage.removeItem("memo-cal-graph-win"); localStorage.removeItem("memo-cal-pick-win");
         localStorage.removeItem("memo-split");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
