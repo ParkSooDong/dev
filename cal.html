@@ -1485,6 +1485,64 @@ window.NEWMM_APPS = { "cal": `\u003c!DOCTYPE html>
   border-radius: 0 0 12px 0;
   background: linear-gradient(135deg, transparent 0 52%, var(--mute) 52% 60%, transparent 60% 72%, var(--mute) 72% 80%, transparent 80%);
 }
+
+.pkwin .pktop {
+  flex-direction: column;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+.pkwin .pktop .tr1,
+.pkwin .pktop .tr2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pkwin .pktop .tr1 {
+  flex-wrap: nowrap;
+}
+.pkwin .pktop button.wc {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.pkwin .pktop button.wc:hover {
+  background: rgba(128,128,128,.22);
+}
+.pkwin .pktop button.wc-x:hover {
+  background: #e03131;
+  border-color: #e03131;
+  color: #fff;
+}
+.pkwin.mini {
+  left: 8px !important;
+  top: auto !important;
+  bottom: 8px !important;
+  width: auto !important;
+  height: auto !important;
+}
+.pkwin.mini .pkbox {
+  height: auto;
+}
+.pkwin.mini .pkview,
+.pkwin.mini .pkrs,
+.pkwin.mini .pktop .op,
+.pkwin.mini .pktop .tr2,
+.pkwin.mini .pktop .wc-min,
+.pkwin.mini .pktop .wc-def {
+  display: none;
+}
+.pkwin.mini .pktop {
+  border-bottom: 0;
+  cursor: pointer;
+}
+.pkwin.mini .pktop b::after {
+  content: none;
+}
 .pkwin.pass {
   pointer-events: none;
 }
@@ -3961,6 +4019,34 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
    이동 방식: 날짜 칸 확대 중이면 그 날짜 칸으로, 주 단위면 그 날짜가 든 주로, 일(연간)이면 그 날짜가 든 달·날짜 칸으로, 일(월간)이면 그 달의 날짜 칸으로.
    창은 [잔액 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [뒤 메모 편집] · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
    [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요. */
+/* 창 제어 아이콘(최소화·기본화·닫기): 글자 없이 도형(SVG)으로 그려요 */
+window.NEWMM_WINICON = function (kind) {
+    const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 14 14");
+    s.setAttribute("width", "14");
+    s.setAttribute("height", "14");
+    s.setAttribute("aria-hidden", "true");
+    s.setAttribute("focusable", "false");
+    const add = (t, a) => {
+        const e = document.createElementNS(NS, t);
+        Object.keys(a).forEach(k => e.setAttribute(k, a[k]));
+        e.setAttribute("fill", "none");
+        e.setAttribute("stroke", "currentColor");
+        e.setAttribute("stroke-width", "1.4");
+        e.setAttribute("stroke-linecap", "round");
+        e.setAttribute("stroke-linejoin", "round");
+        s.appendChild(e);
+    };
+    if (kind === "min")
+        add("path", { d: "M3 10.5h8" });
+    else if (kind === "def") {
+        add("rect", { x: "2.5", y: "5", width: "6.5", height: "6.5", rx: "1" });
+        add("path", { d: "M5 5V3.2h6.5v6.5H9.6" });
+    }
+    else
+        add("path", { d: "M3 3l8 8M11 3l-8 8" });
+    return s;
+};
 (function () {
     const openBtn = document.getElementById("calPick");
     if (!openBtn)
@@ -4313,7 +4399,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         box.setAttribute("role", "dialog");
         box.setAttribute("aria-label", "날짜 선택");
         topBar = el("div", "pktop");
-        topBar.appendChild(el("b", "", "날짜 선택"));
+        const r1 = el("div", "tr1"), r2 = el("div", "tr2");
+        r1.appendChild(el("b", "", "날짜 선택"));
         const lb = el("label", "op", "투명도 ");
         lb.title = "날짜 선택 창을 얼마나 비치게 할지 정해요 (기본 20%). 숫자가 클수록 뒤의 메모가 더 잘 보여요";
         op = el("input");
@@ -4325,15 +4412,20 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         opOut = el("output");
         lb.appendChild(op);
         lb.appendChild(opOut);
-        topBar.appendChild(lb);
+        r1.appendChild(lb);
+        const wcb = (cls, kind, label, fn) => { const b = bt("wc " + cls, "", label, fn); b.appendChild(window.NEWMM_WINICON(kind)); return b; };
+        r1.appendChild(wcb("wc-min", "min", "최소화 (창 제목만 좌측 하단에 남겨요)", () => setMin(true)));
+        r1.appendChild(wcb("wc-def", "def", "기본화 (기본 위치·기본 크기로 되돌려요)", resetDefault));
+        r1.appendChild(wcb("wc-x", "x", "닫기", () => close(true)));
         thr = bt("", "뒤 메모 편집", "날짜 선택 창을 닫지 않고 뒤쪽 메모를 편집해요. 달력을 누르면 다시 달력 기능을 써요", () => setPass(!pass));
         thr.setAttribute("aria-pressed", "false");
-        topBar.appendChild(thr);
-        topBar.appendChild(bt("", "창 －", "창 크기를 줄여요", () => zoomWin(0.8)));
-        topBar.appendChild(bt("", "창 ＋", "창 크기를 키워요", () => zoomWin(1.25)));
-        topBar.appendChild(bt("", "그림 복사", "지금 보이는 달력을 그림으로 복사해요", snapCopy));
-        topBar.appendChild(bt("", "그림 저장", "지금 보이는 달력을 PNG 그림으로 저장해요", snapSave));
-        topBar.appendChild(bt("", "닫기", "날짜 선택 창 닫기", () => close(true)));
+        r2.appendChild(thr);
+        r2.appendChild(bt("", "창 －", "창 크기를 줄여요", () => zoomWin(0.8)));
+        r2.appendChild(bt("", "창 ＋", "창 크기를 키워요", () => zoomWin(1.25)));
+        r2.appendChild(bt("", "그림 복사", "지금 보이는 달력을 그림으로 복사해요", snapCopy));
+        r2.appendChild(bt("", "그림 저장", "지금 보이는 달력을 PNG 그림으로 저장해요", snapSave));
+        topBar.appendChild(r1);
+        topBar.appendChild(r2);
         view = el("div", "pkview");
         box.appendChild(topBar);
         box.appendChild(view);
@@ -4347,8 +4439,10 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         window.NEWMM_PKWIN = win; // [잔액 그래프]가 이 창을 '같은 창'으로 알아봐요
         // 제목줄을 끌어 창 이동
         let mv = null, rz = null;
+        topBar.addEventListener("click", e => { if (win.classList.contains("mini") && !e.target.closest("button"))
+            setMin(false); });
         topBar.addEventListener("pointerdown", e => {
-            if ((e.button || 0) > 0 || e.target.closest("button, input, label, output"))
+            if ((e.button || 0) > 0 || e.target.closest("button, input, label, output") || win.classList.contains("mini"))
                 return;
             posAuto = false;
             mv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: pos.x, by: pos.y };
@@ -4413,11 +4507,26 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
         else if (q.addListener)
             q.addListener(onMq); });
     }
+    // 최소화: 제목만 좌측 하단에 남겨요 (제목줄을 누르면 원래대로) / 기본화: 기본 위치·기본 크기로 되돌려요
+    function setMin(v) {
+        win.classList.toggle("mini", !!v);
+        if (!v)
+            place();
+    }
+    function resetDefault() {
+        win.classList.remove("mini");
+        wBy = {};
+        posAuto = true;
+        sizeFor(S.scr);
+        place();
+        saveWin();
+    }
     function open() {
         if (!win)
             build();
         S = startState();
         sizeFor(S.scr);
+        win.classList.remove("mini");
         win.hidden = false;
         setPass(false);
         place();
@@ -7674,6 +7783,17 @@ blgCss.textContent = [
     "#blgDlg.pass .box { border-style:dashed; }",
     "#blgDlg.pass .top b::after { content:' · 뒤 메모 편집 중 (그래프를 누르면 다시 사용)'; font-weight:400; font-size:11px; color:var(--mute); }",
     "@media (max-width:720px) { #blgDlg .top button { padding:4px 7px; font-size:12px; } #blgDlg .top .op input { width:64px; } }",
+    "#blgDlg .top { flex-direction:column; align-items:stretch; flex-wrap:nowrap; }",
+    "#blgDlg .top .tr1, #blgDlg .top .tr2 { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }",
+    "#blgDlg .top .tr1 { flex-wrap:nowrap; }",
+    "#blgDlg .top button.wc { width:30px; height:26px; padding:0; display:inline-flex; align-items:center; justify-content:center; flex:none; }",
+    "#blgDlg .top button.wc:hover { background:rgba(128,128,128,.22); }",
+    "#blgDlg .top button.wc-x:hover { background:#e03131; border-color:#e03131; color:#fff; }",
+    "#blgDlg.mini { left:auto !important; right:8px !important; top:auto !important; bottom:8px !important; width:auto !important; height:auto !important; }",
+    "#blgDlg.mini .box { height:auto; padding:6px 8px; gap:0; overflow:hidden; }",
+    "#blgDlg.mini .box > :not(.top), #blgDlg.mini .rs, #blgDlg.mini .top .op, #blgDlg.mini .top .tr2, #blgDlg.mini .top .wc-min, #blgDlg.mini .top .wc-def { display:none !important; }",
+    "#blgDlg.mini .top { cursor:pointer; }",
+    "#blgDlg.mini .top b::after { content:none; }",
     ".wkmemo .wk-money, #monthMemo .mm-money { cursor:pointer; }",
     ".wkmemo .wk-money:focus-visible, #monthMemo .mm-money:focus-visible { outline:2px solid #339af0; outline-offset:-2px; }"
 ].join(" ");
@@ -8076,6 +8196,7 @@ function blgOpen(from, to) {
     }
     blgData = blgCollect();
     blgAt = -1;
+    blgDlg.classList.remove("mini");
     blgDlg.hidden = false;
     if (window.calWinFront)
         window.calWinFront(blgDlg); // 날짜 선택 창과 같이 떠 있어도 새로 연 창이 앞으로
@@ -8090,6 +8211,7 @@ function blgClose() {
     if (blgDlg.hidden)
         return;
     blgStop();
+    blgDlg.classList.remove("mini");
     blgDlg.hidden = true;
     blgData = null;
     if (blgBack && blgBack.isConnected)
@@ -8284,6 +8406,65 @@ blgTop.querySelector("b").insertAdjacentHTML("afterend", '<label class="op" titl
     '<button type="button" data-wz="out" title="창 크기를 줄여요">창 －</button><button type="button" data-wz="in" title="창 크기를 키워요">창 ＋</button>');
 blgDlg.insertAdjacentHTML("beforeend", '<div class="rs" title="끌어서 창 크기 조절" role="separator" aria-label="창 크기 조절"></div>');
 const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector(".op output"), blgThrough = blgTop.querySelector("[data-through]"), blgRs = blgDlg.querySelector(".rs");
+
+// ----- 상단 버튼 배치: 1행 제목·투명도·최소화·기본화·닫기 / 2행 뒤 메모 편집·창 －·창 ＋·Y축 좌우 바꾸기·그림 복사·그림 저장 -----
+{
+    const r1 = document.createElement("div"), r2 = document.createElement("div");
+    r1.className = "tr1";
+    r2.className = "tr2";
+    const xBtn = blgTop.querySelector("[data-x]");
+    const mkWc = (cls, kind, label, attr) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "wc " + cls;
+        b.title = label;
+        b.setAttribute("aria-label", label);
+        if (attr)
+            b.setAttribute(attr, "");
+        b.appendChild(window.NEWMM_WINICON(kind));
+        return b;
+    };
+    xBtn.textContent = "";
+    xBtn.className = "wc wc-x";
+    xBtn.title = "닫기";
+    xBtn.setAttribute("aria-label", "닫기");
+    xBtn.appendChild(window.NEWMM_WINICON("x"));
+    const t1 = blgTop.querySelector("b"), op1 = blgTop.querySelector(".op");
+    const rest = ["[data-through]", "[data-wz=out]", "[data-wz=in]", "[data-swap]", "[data-copy]", "[data-save]"].map(s => blgTop.querySelector(s));
+    r1.appendChild(t1);
+    r1.appendChild(op1);
+    r1.appendChild(mkWc("wc-min", "min", "최소화 (창 제목만 우측 하단에 남겨요)", "data-min"));
+    r1.appendChild(mkWc("wc-def", "def", "기본화 (기본 위치·기본 크기로 되돌려요)", "data-def"));
+    r1.appendChild(xBtn);
+    rest.forEach(b => { if (b)
+        r2.appendChild(b); });
+    blgTop.appendChild(r1);
+    blgTop.appendChild(r2);
+}
+function blgSetMin(v) {
+    blgDlg.classList.toggle("mini", !!v);
+    if (!v) {
+        blgPlace();
+        if (!blgDlg.hidden && blgData)
+            blgShow();
+    }
+}
+function blgResetDefault() {
+    Object.assign(blgBoxPos, { x: NaN, y: NaN, w: 0, h: 0 });
+    blgDlg.classList.remove("mini");
+    blgPlace();
+    blgSaveWin();
+    if (!blgDlg.hidden && blgData)
+        blgShow();
+}
+blgDlg.addEventListener("click", e => {
+    if (e.target.closest("[data-min]"))
+        blgSetMin(true);
+    else if (e.target.closest("[data-def]"))
+        blgResetDefault();
+    else if (blgDlg.classList.contains("mini") && e.target.closest(".top") && !e.target.closest("button"))
+        blgSetMin(false);
+});
 function blgApplyTr() {
     blgDlg.style.setProperty("--blg-o", String(Math.max(0.1, 1 - blgTr)));
     blgOp.value = String(Math.round(blgTr * 100));
@@ -8328,7 +8509,7 @@ function blgSetPass(v) {
 // 제목줄을 끌어 창 이동
 let blgMv = null, blgRz = null;
 blgTop.addEventListener("pointerdown", e => {
-    if ((e.button || 0) > 0 || e.target.closest("button, input, label, output"))
+    if ((e.button || 0) > 0 || e.target.closest("button, input, label, output") || blgDlg.classList.contains("mini"))
         return;
     blgMv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: blgBoxPos.x, by: blgBoxPos.y };
     try {
