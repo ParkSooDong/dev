@@ -12802,7 +12802,7 @@ function makeRich(el) {
                 // 녹음패널과 같은 원자 인라인 객체: 바깥 요소 하나가 파일패널 전체를 대표합니다.
                 // 내부 텍스트는 편집 대상이 아니며, 폭이 부족할 때만 글자 자체가 줄바꿈됩니다.
                 c.setAttribute("style", "display:inline-block;vertical-align:middle;box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;background:transparent;color:inherit;cursor:pointer;line-height:1.35");
-                c.title = "클릭하면 파일로 저장돼요";
+                c.title = "📎 그림을 클릭하면 파일로 저장돼요";
                 c.textContent = "📎 " + a.name + " (" + fmtSize(a.size) + ")";
                 // 이전 버전에서 첨부파일 앞에 저장된 경계문자만 제거합니다. 새 문자는 삽입하지 않습니다.
                 const prevText = dst.lastChild;
@@ -13007,7 +13007,7 @@ function makeRich(el) {
                 panel.setAttribute("data-size", String(f.size));
                 panel.setAttribute("data-b64", b64);
                 panel.setAttribute("style", "display:inline-block;vertical-align:middle;box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:2px 10px;margin:2px 4px 2px 0;border:1.5px solid #d9d5cb;border-radius:10px;background:transparent;color:inherit;cursor:pointer;line-height:1.35");
-                panel.title = "클릭하면 파일로 저장돼요";
+                panel.title = "📎 그림을 클릭하면 파일로 저장돼요";
                 panel.textContent = "📎 " + nm + " (" + fmtSize(f.size) + ")";
                 panels.push(panel);
                 used += need;
@@ -21216,8 +21216,51 @@ onEd("click", e => {
     if (!c || !ta.contains(c))
         return;
     e.preventDefault();
-    attDownload(c);
+    /* 칩을 누르면 선택만 해요. 그래야 바로 Ctrl+C / Ctrl+X 할 수 있어요 */
+    const r = document.createRange();
+    r.selectNode(c);
+    const s = getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+    /* 앞의 파일 그림(📎) 자리를 눌렀을 때만 파일로 저장해요 */
+    if (attIconHit(c, e.clientX, e.clientY))
+        attDownload(c);
 });
+function attIconHit(c, x, y) {
+    const t = c.firstChild;
+    if (!t || t.nodeType !== 3 || !t.nodeValue)
+        return false;
+    const k = t.nodeValue.indexOf(" ");
+    const rg = document.createRange();
+    rg.setStart(t, 0);
+    rg.setEnd(t, k > 0 ? k : 1);
+    return Array.from(rg.getClientRects()).some(q => x >= q.left - 3 && x <= q.right + 3 && y >= q.top - 3 && y <= q.bottom + 3);
+}
+/* 파일 그림 위에서만 손가락 모양으로 바꿔서 어디를 누르면 저장되는지 알려줘요 */
+onEd("mousemove", e => {
+    const c = e.target.closest && e.target.closest(".att");
+    if (!c || !ta.contains(c))
+        return;
+    c.style.cursor = attIconHit(c, e.clientX, e.clientY) ? "pointer" : "default";
+});
+/* 브라우저 기본 복사는 편집 불가 칩만 고르면 내용을 빠뜨리므로, 첨부가 든 선택은 직접 클립보드에 담아요 */
+["copy", "cut"].forEach(type => onEd(type, e => {
+    const s = getSelection();
+    if (e.defaultPrevented || !s.rangeCount || s.isCollapsed)
+        return;
+    const r = s.getRangeAt(0);
+    if (!ta.contains(r.commonAncestorContainer))
+        return;
+    const box = document.createElement("div");
+    box.appendChild(r.cloneContents());
+    if (!box.querySelector(".att"))
+        return;
+    e.preventDefault();
+    e.clipboardData.setData("text/html", box.innerHTML);
+    e.clipboardData.setData("text/plain", box.textContent.split(String.fromCharCode(8288)).join(""));
+    if (type === "cut" && !ta.disabled)
+        document.execCommand("delete");
+}));
 function attSaveAll() {
     return window.parent.NEWMM_SHARED_DOM.saveAllAttachments(attNodes(), { download: attDownload, setTimeout: (fn, ms) => setTimeout(fn, ms), say, toast });
 }
@@ -23332,7 +23375,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
                 download.className = "nm";
                 download.dataset.attDl = index;
                 download.textContent = "⬇ " + item.dataset.name + " (" + formatSize(+item.dataset.size || 0) + ")";
-                download.title = "클릭하면 파일로 저장돼요";
+                download.title = "📎 그림을 클릭하면 파일로 저장돼요";
                 const remove = doc.createElement("button");
                 remove.type = "button";
                 remove.className = "rm";
