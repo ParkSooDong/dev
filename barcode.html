@@ -10985,7 +10985,7 @@ attFile.onchange = async () => {
     await ta.insertFiles(fs, restoreAttachmentCaret);
 };
 function attDownload(c) {
-    return window.parent.NEWMM_SHARED_DOM.downloadAttachment(c, { atob, URL, Blob, document, setTimeout, say });
+    return window.parent.NEWMM_SHARED_DOM.downloadAttachment(c, { atob: s => atob(s), URL, Blob, document, setTimeout: (fn, ms) => setTimeout(fn, ms), say });
 }
 onEd("click", e => {
     const c = e.target.closest && e.target.closest(".att");
@@ -10995,7 +10995,7 @@ onEd("click", e => {
     attDownload(c);
 });
 function attSaveAll() {
-    return window.parent.NEWMM_SHARED_DOM.saveAllAttachments(attNodes(), { download: attDownload, setTimeout, say, toast });
+    return window.parent.NEWMM_SHARED_DOM.saveAllAttachments(attNodes(), { download: attDownload, setTimeout: (fn, ms) => setTimeout(fn, ms), say, toast });
 }
 function showAttMenu() { window.parent.NEWMM_SHARED_DOM.showAttachmentMenu(attMv, attLv); }
 function fillAttPop() {
