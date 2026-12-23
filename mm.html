@@ -741,6 +741,9 @@ window.NEWMM_AREAS = {
     css.textContent = [
         ".edwrap:not(.cmpm).lv>.edsplit>[data-gp],.edwrap:not(.cmpm).lv>.edgut>[data-gp]{grid-column:1;grid-row:var(--gp)}",
         ".edwrap:not(.cmpm).lh>.edsplit>[data-gp],.edwrap:not(.cmpm).lh>.edgut>[data-gp]{grid-row:1;grid-column:var(--gp)}",
+        ".edwrap:not(.cmpm){gap:2px}", ".edwrap:not(.cmpm) .edgut{width:12px}", ".edwrap.lh:not(.cmpm) .edgut{width:auto;height:12px}",
+        ".edgut .lb{min-width:0!important;min-height:0!important;padding:0!important;font-size:10px!important;line-height:1!important;border-radius:3px!important;overflow:hidden}", ".edgut .lb.has::after{top:1px;right:1px;width:3px;height:3px}",
+        "#layRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}", "#layRow button{display:inline-flex;align-items:center;gap:4px}", "#layRow svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}", "#layRow button[aria-pressed=true]{background:var(--ink);color:var(--bg)}",
         ".rich.area-fold{padding:0;border-width:0;overflow:hidden;visibility:hidden}",
         ".edwrap.lv .rich.area-tiny{padding-top:0;padding-bottom:0;border-top-width:0;border-bottom-width:0}",
         ".edwrap.lh .rich.area-tiny{padding-left:0;padding-right:0;border-left-width:0;border-right-width:0}",
@@ -1002,7 +1005,7 @@ const memoAll = {
         return d[sg];
     };
     const dflt = () => { const n = visIdx.length; return mode() === "v" ? baseV(n) : baseH(n); };
-    const trk = (a, minPx) => a.map(x => "minmax(" + minPx + "px," + (x > 0 ? +x.toFixed(4) : 0) + "fr)").join(" 10px ");
+    const trk = (a, minPx) => a.map(x => "minmax(" + minPx + "px," + (x > 0 ? +x.toFixed(4) : 0) + "fr)").join(flush ? " 0px " : " 10px ");
     const sync = () => {
         const v = mode() === "v", a = arr(), m = visIdx.length; let cum = 0;
         SPL.forEach((s, k) => {
@@ -1022,7 +1025,10 @@ const memoAll = {
     /* 격자 분할: 그냥 끌면 같은 선에 맞춰진 칸이 함께 움직이고, Shift+끌기는 그 칸의 경계만 움직여요.
        다른 선에 가까워지면 딱 붙고, 붙은 뒤에는 다시 함께 움직여요. 손잡이를 두 번 누르면 처음 배치로 돌아가요 */
     const gridBars = [];
-    const GAP = 10, SNAP = 12, EPS = 0.002;
+    let GAP = 10; const SNAP = 12, EPS = 0.002;
+    /* 메모만 붙여 보기: 이름표와 칸 사이 간격을 없애요. 구분선은 경계 위에 겹쳐 두어 그대로 끌 수 있어요 */
+    let flush = false;
+    try { flush = localStorage.getItem("memo-flush" + (BAR ? "-bar" : "")) === "1"; } catch (e) { }
     const gridCells = () => {
         const n = visIdx.length, C = Math.ceil(Math.sqrt(n)), R = Math.ceil(n / C), s = stOf();
         s.G = s.G || {};
@@ -1034,22 +1040,32 @@ const memoAll = {
                 g.rect[i] = { x0: c / C, x1: k === n - 1 ? 1 : (c + 1) / C, y0: r / R, y1: (r + 1) / R };
             });
         }
+        /* 이미 겹친 채 저장된 배치는 앞 칸을 뒤 칸의 시작선까지 줄여 바로잡아요 */
+        for (const i of visIdx) for (const j of visIdx) {
+            const p = g.rect[i], q = g.rect[j];
+            if (i === j || p.x0 >= q.x1 - EPS || p.x1 <= q.x0 + EPS || p.y0 >= q.y1 - EPS || p.y1 <= q.y0 + EPS) continue;
+            if (p.x0 < q.x0 - EPS) p.x1 = q.x0;
+            else if (p.y0 < q.y0 - EPS) p.y1 = q.y0;
+        }
         return g.rect;
     };
     const gridPlace = () => {
+        GAP = flush ? 0 : 10;
+        const half = flush ? 5 : 0, lw = flush ? 0 : 14;
         const rect = gridCells(), W = wrap.clientWidth + GAP, H = wrap.clientHeight + GAP;
         let used = 0;
         const put = (el, left, top, width, height) => Object.assign(el.style, { position: "absolute", boxSizing: "border-box", margin: "0", minWidth: "0", minHeight: "0", left: left + "px", top: top + "px", width: width + "px", height: height + "px" });
         for (const i of visIdx) {
             const q = rect[i];
             const x = Math.round(q.x0 * W), y = Math.round(q.y0 * H), w = Math.round(q.x1 * W) - x - GAP, h = Math.round(q.y1 * H) - y - GAP;
-            put(LB[i], x, y, 30, h);
+            put(LB[i], x, y, 12, h);
+            LB[i].style.display = flush ? "none" : "";
             { /* 줄인 영역(zoom)은 left/top/width/height 도 같은 비율로 줄어들어요 → 미리 나눠 줘야 제자리에 같은 크기로 놓여요 */
                 const zf = (typeof areaZoom !== "undefined" && areaZoom[i] ? areaZoom[i] : 100) / 100;
-                put(ED[i], (x + 36) / zf, y / zf, (w - 36) / zf, h / zf);
+                put(ED[i], (x + lw) / zf, y / zf, (w - lw) / zf, h / zf);
             }
             const R = q.x1 < 1 - EPS, B = q.y1 < 1 - EPS;
-            for (const [edge, show, l, t, bw, bh, cur] of [["x", R, x + w, y, GAP, h, "col-resize"], ["y", B, x, y + h, w, GAP, "row-resize"], ["xy", R && B, x + w, y + h, GAP, GAP, "nwse-resize"]]) {
+            for (const [edge, show, l, t, bw, bh, cur] of [["x", R, x + w - half, y, 10, h, "col-resize"], ["y", B, x, y + h - half, w, 10, "row-resize"], ["xy", R && B, x + w - half, y + h - half, 10, 10, "nwse-resize"]]) {
                 if (!show) continue;
                 const bar = gridBars[used] || (gridBars[used] = gridBar());
                 used++;
@@ -1087,6 +1103,16 @@ const memoAll = {
             if (m.p.endsWith("1")) low = Math.max(low, m.q[plan.a + "0"] + min / size);
             else high = Math.min(high, m.q[plan.a + "1"] - min / size);
         }
+        /* 같은 선에 있지 않은 칸도 넘어가지 못하게 막아요 (칸이 겹치지 않도록) */
+        const rect = gridCells(), a = plan.a, o = a === "x" ? "y" : "x";
+        for (const m of plan.moves) for (const j of visIdx) {
+            const q = rect[j];
+            if (plan.moves.some(n => n.q === q) || q[o + "0"] >= m.q[o + "1"] - EPS || q[o + "1"] <= m.q[o + "0"] + EPS) continue;
+            if (m.p.endsWith("1")) { if (q[a + "0"] >= m.from - EPS) high = Math.min(high, q[a + "0"]); }
+            else if (!m.push && q[a + "1"] <= m.from + EPS) low = Math.max(low, q[a + "1"]);
+        }
+        /* 이미 최소 폭보다 좁은 칸이 있어도 선이 튀지 않게 해요 */
+        low = Math.min(low, plan.line); high = Math.max(high, plan.line);
         let best = SNAP / size;
         for (const t of plan.snaps) {
             const gap = Math.abs(t - (plan.line + delta / size));
@@ -1095,6 +1121,85 @@ const memoAll = {
         v = Math.max(low, Math.min(high, v));
         for (const m of plan.moves) m.q[m.p] = m.push ? Math.max(m.from, v) : v;
     };
+    /* Shift로 세로 구분선을 화면 끝까지: dir=1 이면 오른쪽 영역이 아랫줄로, -1 이면 왼쪽 영역이 윗줄로 */
+    const gridReflow = (i, dir, rect) => {
+        const rows = [];
+        visIdx.slice().sort((a, b) => rect[a].y0 - rect[b].y0 || rect[a].x0 - rect[b].x0).forEach(k => {
+            const q = rect[k]; let row = rows[rows.length - 1];
+            if (!row || Math.abs(q.y0 - row.y) > 0.01) rows.push(row = { y: q.y0, h: 0, it: [] });
+            row.h = Math.max(row.h, q.y1 - q.y0); row.it.push({ k, w: q.x1 - q.x0 });
+        });
+        if (rows.some((x, n) => n < rows.length - 1 && x.it.some(c => rect[c.k].y1 > rows[n + 1].y + 0.01))) return false;
+        const r = rows.findIndex(row => row.it.some(c => c.k === i)), row = rows[r];
+        row.it.sort((a, b) => rect[a.k].x0 - rect[b.k].x0);
+        const cut = row.it.findIndex(c => c.k === i) + 1, left = row.it.slice(0, cut), right = row.it.slice(cut);
+        const moved = dir > 0 ? right : left, stay = dir > 0 ? left : right, t = r + dir;
+        if (!moved.length || !stay.length) return false;
+        if (t < 0) return false;
+        if (t === rows.length) rows.push({ h: row.h, it: [] });
+        row.it = stay;
+        const to = rows[t], n = to.it.length + moved.length, sum = to.it.reduce((a, c) => a + c.w, 0);
+        to.it.forEach(c => { c.w = c.w / sum * (n - moved.length) / n; });
+        moved.forEach(c => { c.w = 1 / n; });
+        to.it = dir > 0 ? moved.concat(to.it) : to.it.concat(moved);
+        const H = rows.reduce((a, x) => a + x.h, 0); let y = 0;
+        rows.forEach((x, ri) => {
+            const W = x.it.reduce((a, c) => a + c.w, 0), y1 = ri === rows.length - 1 ? 1 : y + x.h / H; let px = 0;
+            x.it.forEach((c, ci) => { const x1 = ci === x.it.length - 1 ? 1 : px + c.w / W; Object.assign(rect[c.k], { x0: px, x1, y0: y, y1 }); px = x1; });
+            y = y1;
+        });
+        return true;
+    };
+    /* Shift로 가로 구분선을 위/아래 끝까지: dir=-1 이면 아래 칸이 위를 차지하고 위 칸들은 왼쪽으로, 1 이면 위 칸이 아래를 차지하고 아래 칸들은 오른쪽으로 */
+    const gridPush = (i, dir, rect) => {
+        const me = Object.assign({}, rect[i]), line = me.y1, same = (a, b) => Math.abs(a - b) < 0.01;
+        const inCol = q => q.x0 < me.x1 - EPS && q.x1 > me.x0 + EPS;
+        const grow = dir > 0 ? i : visIdx.find(k => same(rect[k].y0, line) && same(rect[k].x0, me.x0) && same(rect[k].x1, me.x1));
+        const out = visIdx.filter(k => inCol(rect[k]) && (dir > 0 ? rect[k].y0 >= line - 0.01 : rect[k].y1 <= line + 0.01));
+        /* 옆으로 밀 자리가 없어도 위아래 폭이 같으면: 위 칸은 왼쪽 절반, 아래 칸은 오른쪽 절반으로 */
+        const split = () => {
+            const col = visIdx.filter(k => same(rect[k].x0, me.x0) && same(rect[k].x1, me.x1));
+            const next = (y, p) => col.find(k => same(rect[k][p], y));
+            const first = next(line, dir > 0 ? "y0" : "y1"), own = dir > 0 ? i : next(line, "y0");
+            if (first === undefined || own === undefined) { toast("맞닿은 영역의 크기가 같아야 옮길 수 있어요"); return false; }
+            const moved = []; /* 끄는 방향에 있는, 폭이 같고 이어진 칸 전부 */
+            for (let k = first; k !== undefined; k = next(rect[k][dir > 0 ? "y1" : "y0"], dir > 0 ? "y0" : "y1")) moved.push(k);
+            const g = rect[own], y0 = Math.min(g.y0, ...moved.map(k => rect[k].y0)), y1 = Math.max(g.y1, ...moved.map(k => rect[k].y1));
+            const x0 = me.x0, x1 = me.x1, mid = (x0 + x1) / 2;
+            const top = Math.min(...moved.map(k => rect[k].y0)), span = Math.max(...moved.map(k => rect[k].y1)) - top;
+            for (const k of moved) { const q = rect[k], a = y0 + (q.y0 - top) / span * (y1 - y0), b = y0 + (q.y1 - top) / span * (y1 - y0); Object.assign(q, { x0: dir > 0 ? mid : x0, x1: dir > 0 ? x1 : mid, y0: a, y1: b }); }
+            Object.assign(g, { x0: dir > 0 ? x0 : mid, x1: dir > 0 ? mid : x1, y0, y1 });
+            return true;
+        };
+        if (grow === undefined || !out.length) return split();
+        const pairs = out.map(k => {
+            const q = rect[k];
+            const n = visIdx.find(j => same(rect[j].y0, q.y0) && same(rect[j].y1, q.y1) && same(dir > 0 ? rect[j].x0 : rect[j].x1, dir > 0 ? q.x1 : q.x0));
+            return q.x0 >= me.x0 - 0.01 && q.x1 <= me.x1 + 0.01 && n !== undefined ? [q, rect[n]] : null;
+        });
+        if (pairs.some(x => !x)) return split();
+        const g = rect[grow];
+        if (dir > 0) g.y1 = Math.max(...out.map(k => rect[k].y1));
+        else g.y0 = Math.min(...out.map(k => rect[k].y0));
+        for (const [q, n] of pairs) {
+            if (dir > 0) { const end = n.x1, mid = (me.x1 + end) / 2; q.x0 = me.x1; q.x1 = mid; n.x0 = mid; }
+            else { const start = n.x0, mid = (start + me.x0) / 2; n.x1 = mid; q.x0 = mid; q.x1 = me.x0; }
+        }
+        return true;
+    };
+    /* 좌우 이동은 위아래 이동의 가로·세로를 바꾼 것: 왼쪽 칸은 위로, 오른쪽 칸은 아래로 */
+    const gridPushX = (i, dir, rect) => {
+        const flip = q => ({ x0: q.y0, x1: q.y1, y0: q.x0, y1: q.x1 }), t = {};
+        visIdx.forEach(k => { t[k] = flip(rect[k]); });
+        if (!gridPush(i, dir, t)) return false;
+        visIdx.forEach(k => Object.assign(rect[k], flip(t[k])));
+        return true;
+    };
+    /* 화면 끝: 먼저 윗줄·아랫줄로, 안 되면 위아래로 자리 바꿈 */
+    const gridEndX = (i, dir, rect) => gridReflow(i, dir, rect) || gridPushX(i, dir, rect);
+    /* 옮긴 뒤 칸이 너무 작아지면(폭 60px, 높이 40px 미만) 적용하지 않아요 */
+    const roomy = (next, snap) => { const old = JSON.parse(snap); return visIdx.every(k => { const q = next[k], p = old[k];
+        return ["x0", "x1", "y0", "y1"].every(n => q[n] === p[n]) || ((q.x1 - q.x0) * (wrap.clientWidth + GAP) - GAP >= 60 && (q.y1 - q.y0) * (wrap.clientHeight + GAP) - GAP >= 40); }); };
     const gridBar = () => {
         const bar = document.createElement("div");
         let d = null;
@@ -1109,7 +1214,8 @@ const memoAll = {
             if (e.button > 0) return;
             e.preventDefault();
             const i = Number(bar.dataset.i), edge = bar.dataset.edge;
-            d = { id: e.pointerId, x: e.clientX, y: e.clientY, plans: [...edge].map(a => gridPlan(i, a, e.shiftKey)) };
+            bar.focus({ preventScroll: true });
+            d = { id: e.pointerId, x: e.clientX, y: e.clientY, i, edge, shift: e.shiftKey, snap: JSON.stringify(gridCells()), plans: [...edge].map(a => gridPlan(i, a, e.shiftKey)) };
             try { bar.setPointerCapture(e.pointerId); } catch (x) { }
         });
         bar.addEventListener("pointermove", e => {
@@ -1119,8 +1225,80 @@ const memoAll = {
                 gridMove(p, col ? e.clientX - d.x : e.clientY - d.y, (col ? wrap.clientWidth : wrap.clientHeight) + GAP, col ? 100 : 50);
             }
             gridPlace();
+            if (d.shift) preview(aim(e));
         });
-        const end = e => { if (!d || d.id !== e.pointerId) return; d = null; paint(false); keep(); };
+        /* 지금 놓으면 적용될 배치 (해당 없으면 null) */
+        const aim = e => {
+            const wr = wrap.getBoundingClientRect(), dx = e.clientX - d.x, dy = e.clientY - d.y, old = JSON.parse(d.snap);
+            let dir = !d.edge.includes("x") ? 0 : dx > 20 && e.clientX >= wr.right - 30 ? 1 : dx < -20 && e.clientX <= wr.left + 30 ? -1 : 0, move = gridEndX;
+                if (!dir && d.edge === "x") { /* 화면 끝이 아니어도 옆 칸의 바깥 변까지 끌면 */
+                    const old = JSON.parse(d.snap), me = old[d.i], W = wrap.clientWidth + GAP, x = e.clientX - wr.left + wrap.scrollLeft;
+                    const next = visIdx.map(k => old[k]).find(q => Math.abs(q.x0 - me.x1) < 0.01 && q.y0 < me.y1 - EPS && q.y1 > me.y0 + EPS);
+                    dir = dx < -20 && x <= me.x0 * W + 30 ? -1 : next && dx > 20 && x >= next.x1 * W - 25 ? 1 : 0;
+                    move = gridPushX;
+                }
+
+            if (!dir && d.edge === "y") { /* 위 칸의 윗변보다 위, 또는 아래 칸의 아랫변보다 아래 */
+                const me = old[d.i], H = wrap.clientHeight + GAP, y = e.clientY - wr.top + wrap.scrollTop;
+                const under = visIdx.map(k => old[k]).find(q => Math.abs(q.y0 - me.y1) < 0.01 && q.x0 < me.x1 - EPS && q.x1 > me.x0 + EPS);
+                dir = dy < -20 && y <= me.y0 * H + 15 ? -1 : under && dy > 20 && y >= under.y1 * H - 25 ? 1 : 0;
+                move = gridPush;
+            }
+            return dir && move(d.i, dir, old) && roomy(old, d.snap) ? old : null;
+        };
+        /* 미리보기: 실제 배치는 두고, 옮겨질 자리를 점선 틀로 겹쳐 보여줘요 */
+        const ghost = document.createElement("div");
+        Object.assign(ghost.style, { position: "absolute", left: "0", top: "0", zIndex: "6", pointerEvents: "none" });
+        const preview = next => {
+            if (!next) { ghost.remove(); return; }
+            const W = wrap.clientWidth + GAP, H = wrap.clientHeight + GAP;
+            ghost.replaceChildren(...visIdx.map(k => {
+                const q = next[k], c = document.createElement("div");
+                c.textContent = AREA_NAMES[k];
+                Object.assign(c.style, { position: "absolute", boxSizing: "border-box", left: q.x0 * W + "px", top: q.y0 * H + "px", width: (q.x1 - q.x0) * W - GAP + "px", height: (q.y1 - q.y0) * H - GAP + "px",
+                    display: "flex", alignItems: "center", justifyContent: "center", font: "700 28px sans-serif", color: "var(--ink)", background: "var(--bg)", opacity: ".85", border: "2px dashed var(--ink)", borderRadius: "8px" });
+                return c;
+            }));
+            wrap.appendChild(ghost);
+        };
+        const end = e => {
+            if (!d || d.id !== e.pointerId) return;
+            ghost.remove();
+            if (e.type === "pointerup" && d.shift) {
+                const next = aim(e);
+                if (next) {
+                    const rect = gridCells();
+                    for (const k of visIdx) Object.assign(rect[k], next[k]);
+                    bar.blur(); gridPlace();
+                }
+            }
+            d = null; paint(false); keep();
+        };
+        bar.tabIndex = 0;
+        bar.setAttribute("role", "separator");
+        bar.setAttribute("aria-label", "격자 영역 크기 조절 (방향키, Shift: 이 칸만)");
+        bar.addEventListener("focus", () => paint(true));
+        bar.addEventListener("blur", () => { bar.run = null; paint(false); });
+        bar.addEventListener("keydown", e => {
+            const dir = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : 0;
+            const a = e.key === "ArrowLeft" || e.key === "ArrowRight" ? "x" : "y";
+            if (!dir || !bar.dataset.edge.includes(a)) return;
+            e.preventDefault(); e.stopPropagation();
+            const i = Number(bar.dataset.i), p = gridPlan(i, a, e.shiftKey);
+            const size = (a === "x" ? wrap.clientWidth : wrap.clientHeight) + GAP;
+            /* 같은 방향 Shift+방향키를 이어 누르기 전의 배치를 기억해 두었다가, 끝에 닿아 옮길 때 그 모양에서 옮겨요 */
+            if (!e.shiftKey) bar.run = null;
+            else if (!bar.run || bar.run.key !== e.key + i) bar.run = { key: e.key + i, snap: JSON.stringify(gridCells()) };
+            gridMove(p, dir * size * 0.05, size, a === "x" ? 100 : 50);
+            const rect = gridCells();
+            if (e.shiftKey && Math.abs(rect[i][a + "1"] - p.line) < EPS) {
+                const clamped = JSON.stringify(rect), old = JSON.parse(bar.run.snap), move = a === "x" ? gridEndX : bar.dataset.edge === "y" ? gridPush : null;
+                for (const k of visIdx) Object.assign(rect[k], old[k]);
+                if (move && move(i, dir, rect) && roomy(rect, bar.run.snap)) bar.blur();
+                else { const c = JSON.parse(clamped); for (const k of visIdx) Object.assign(rect[k], c[k]); }
+            }
+            gridPlace(); keep();
+        });
         bar.addEventListener("pointerup", end);
         bar.addEventListener("pointercancel", end);
         bar.addEventListener("dblclick", () => { delete stOf().G[SIG()]; gridPlace(); keep(); });
@@ -1152,8 +1330,8 @@ const memoAll = {
             box.style.gridTemplateRows = box.style.gridTemplateColumns = gut.style.gridTemplateRows = gut.style.gridTemplateColumns = "";
             gridLay(true);
             ED.forEach(ed => ed.classList.remove("area-fold", "area-tiny"));
-            layH.setAttribute("aria-pressed", "false");
-            layV.setAttribute("aria-pressed", "false");
+            layH.setAttribute("aria-pressed", String(saved() === "h"));
+            layV.setAttribute("aria-pressed", String(saved() === "v"));
             layG.setAttribute("aria-pressed", String(saved() === "g"));
             return;
         }
@@ -1163,7 +1341,7 @@ const memoAll = {
         wrap.classList.toggle("lh", !v);
         if (BAR) { wrap.classList.toggle("nm", !mx); wrap.classList.toggle("uni", uni); box.classList.toggle("uni", uni); }
         const axis = v ? box.clientHeight : box.clientWidth;
-        const avail = Math.max(0, axis - 10 * (m - 1));
+        const avail = Math.max(0, axis - (flush ? 0 : 10) * (m - 1));
         const minPx = Math.max(0, Math.min(MINT, Math.floor(avail / m)));
         const tpl = trk(a, minPx), one = "minmax(0,1fr)";
         box.style.gridTemplateRows = v ? tpl : (uni ? "auto" : one);
@@ -1186,7 +1364,7 @@ const memoAll = {
         ks.forEach(k => localStorage.removeItem(k));
     } catch (e) { } cur = null; };
     const reset = () => { const a = arr(); a.splice(0, a.length, ...dflt()); apply(); keep(); };
-    const axisInfo = () => { const v = mode() === "v", m = visIdx.length, axis = v ? box.clientHeight : box.clientWidth, avail = Math.max(0, axis - 10 * (m - 1)); return { v, m, avail, min: Math.max(0, Math.min(MINT, Math.floor(avail / m))) }; };
+    const axisInfo = () => { const v = mode() === "v", m = visIdx.length, axis = v ? box.clientHeight : box.clientWidth, avail = Math.max(0, axis - (flush ? 0 : 10) * (m - 1)); return { v, m, avail, min: Math.max(0, Math.min(MINT, Math.floor(avail / m))) }; };
     const fit = (sz, total, min) => {
         const n = sz.length; if (!n) return [];
         if (total <= min * n) return sz.map(() => total / n);
@@ -1208,14 +1386,31 @@ const memoAll = {
         apply();
     };
     const curSizes = () => { const v = mode() === "v"; return visIdx.map(i => { const r = LB[i].getBoundingClientRect(); return v ? r.height : r.width; }); };
+    /* 가로·세로 배열에서 Shift로 끝까지 옮기면 격자로 바꿔요. 가로: 구분선 왼쪽은 윗줄, 오른쪽은 아랫줄 / 세로: 위는 왼쪽 열, 아래는 오른쪽 열 */
+    const toGrid = (k, sizes) => {
+        const v = mode() === "v", rect = {};
+        [[visIdx.slice(0, k + 1), sizes.slice(0, k + 1)], [visIdx.slice(k + 1), sizes.slice(k + 1)]].forEach(([ids, sz], side) => {
+            const total = sz.reduce((a, x) => a + x, 0); let pos = 0;
+            ids.forEach((i, n) => {
+                const end = n === ids.length - 1 ? 1 : pos + (total > 0 ? sz[n] / total : 1 / ids.length), a = side / 2, b = (side + 1) / 2;
+                rect[i] = v ? { x0: a, x1: b, y0: pos, y1: end } : { x0: pos, x1: end, y0: a, y1: b };
+                pos = end;
+            });
+        });
+        const st0 = stOf(); st0.G = st0.G || {}; st0.G[SIG()] = { rect }; st0.m = "g";
+        apply(); keep();
+    };
     SPL.forEach((s, k) => {
+        let run = null;
+        s.addEventListener("blur", () => { run = null; });
         s.tabIndex = 0; s.setAttribute("role", "separator"); s.setAttribute("aria-valuemin", "0"); s.setAttribute("aria-valuemax", "100");
         let drag = null;
         s.addEventListener("pointerdown", e => {
             if (e.button > 0 || visIdx[k + 1] === undefined) return;
             e.preventDefault();
             const v = mode() === "v";
-            drag = { id: e.pointerId, v, start: v ? e.clientY : e.clientX, sizes: curSizes() };
+            s.focus({ preventScroll: true });
+            drag = { id: e.pointerId, shift: e.shiftKey, v, start: v ? e.clientY : e.clientX, sizes: curSizes() };
             try { s.setPointerCapture(e.pointerId); } catch (x) { }
             s.classList.add("drag");
         });
@@ -1223,7 +1418,17 @@ const memoAll = {
             if (!drag || drag.id !== e.pointerId) return;
             moveB(k, drag.sizes, (drag.v ? e.clientY : e.clientX) - drag.start);
         });
-        const end = e => { if (!drag || drag.id !== e.pointerId) return; try { s.releasePointerCapture(e.pointerId); } catch (x) { } drag = null; s.classList.remove("drag"); keep(); };
+        const end = e => { if (!drag || drag.id !== e.pointerId) return;
+            if (e.type === "pointerup" && drag.shift) {
+                const r = box.getBoundingClientRect(), pos = drag.v ? e.clientY : e.clientX, delta = pos - drag.start;
+                const lo = drag.v ? LB[visIdx[k]].getBoundingClientRect().top : r.left, hi = drag.v ? LB[visIdx[k + 1]].getBoundingClientRect().bottom : r.right;
+                /* 끄는 동안 칸이 줄어들 수 있어 끌기 전 크기로 위·아래 끝을 계산해요 */
+                const top = drag.v ? drag.start - drag.sizes[k] - 5 : lo, bottom = drag.v ? drag.start + drag.sizes[k + 1] + 5 : hi;
+                if ((delta < -20 && pos <= top + (drag.v ? 15 : 30)) || (delta > 20 && pos >= bottom - (drag.v ? 15 : 30))) {
+                    const sizes = drag.sizes; drag = null; s.classList.remove("drag"); s.blur(); toGrid(k, sizes); return;
+                }
+            }
+            try { s.releasePointerCapture(e.pointerId); } catch (x) { } drag = null; s.classList.remove("drag"); keep(); };
         s.addEventListener("pointerup", end);
         s.addEventListener("pointercancel", end);
         s.addEventListener("dblclick", reset);
@@ -1233,7 +1438,11 @@ const memoAll = {
             const d = key === (v ? "ArrowUp" : "ArrowLeft") ? -1 : key === (v ? "ArrowDown" : "ArrowRight") ? 1 : 0;
             if (!d) return;
             e.preventDefault();
-            moveB(k, curSizes(), d * Math.max(8, axisInfo().avail * 0.05)); keep();
+            const before = curSizes();
+            if (!e.shiftKey) run = null;
+            else if (!run || run.key !== key) run = { key, sizes: before };
+            moveB(k, before, d * Math.max(8, axisInfo().avail * 0.05)); keep();
+            if (e.shiftKey && curSizes().every((x, n) => Math.abs(x - before[n]) < 1)) { const sizes = run.sizes; run = null; s.blur(); toGrid(k, sizes); }
         });
     });
     if (window.ResizeObserver) { let raf = 0; new ResizeObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!compare()) apply(); }); }).observe(box); }
@@ -1253,28 +1462,18 @@ const memoAll = {
     /* ===== [분할] 목록 미리보기: 글꼴·글자 크기·정렬 목록과 같은 방식 =====
        가로/세로 분할 항목 위에 마우스를 올리면 임시로 그 배치를 보여주고, 클릭하면 확정,
        클릭 없이 목록을 벗어나거나 닫으면 원래 배치로 되돌려요. 미리보기는 저장되지 않아요. (비교 중에는 가로 고정이라 미리보기 없음) */
-    const layPop = gid("layMenu").querySelector(".pop");
-    const pvEnd = () => { if (pvm) {
-        pvm = null;
-        apply();
-    } };
-    const pvShow = m => { if (compare())
-        return; if (m === saved()) {
-        pvEnd();
-        return;
-    } if (pvm !== m) {
-        pvm = m;
-        apply();
-    } };
-    for (const [b, m] of [[layH, "h"], [layV, "v"], [layG, "g"]]) {
-        b.addEventListener("mouseover", () => pvShow(m));
-        b.addEventListener("focus", () => pvShow(m)); // 키보드로 이동할 때도 미리 보여줌
+    const layPop = document.createElement("div"); layPop.id = "layRow";
+    { const t = document.createElement("b"); t.textContent = "분할:"; layPop.append(t, layH, layV, layG);
+      const pk = gid("areaPick"); pk.insertBefore(layPop, pk.lastElementChild); gid("layMenu").remove();
+      const row = document.createElement("label"), cb = document.createElement("input"), css = document.createElement("style");
+      row.style.cssText = "display:flex;gap:6px;align-items:center;margin:8px 0;cursor:pointer"; cb.type = "checkbox"; cb.id = "flushCb"; cb.checked = flush;
+      row.append(cb, "메모만 붙여 보기 (이름표·간격 숨김)"); pk.insertBefore(row, pk.lastElementChild);
+      const F = ".edwrap.flush:not(.cmpm)";
+      css.textContent = F + "{gap:0;position:relative}" + F + " .rich{border-radius:0!important}" + F + ":not([data-grid]) .edgut{position:absolute;visibility:hidden;pointer-events:none;top:0;bottom:0;left:0}" + F + ".lh .edgut{right:0;bottom:auto}"
+          + F + ".lv:not([data-grid]) .splitter{margin:-5px 0;z-index:4}" + F + ".lh:not([data-grid]) .splitter{margin:0 -5px;z-index:4}" + F + " .splitter::after{opacity:0}" + F + " .splitter:hover::after," + F + " .splitter:focus-visible::after," + F + " .splitter.drag::after{opacity:1}";
+      document.head.append(css); wrap.classList.toggle("flush", flush);
+      cb.addEventListener("change", () => { flush = cb.checked; try { localStorage.setItem("memo-flush" + (BAR ? "-bar" : ""), flush ? "1" : "0"); } catch (e) { } wrap.classList.toggle("flush", flush); apply(); });
     }
-    layPop.addEventListener("mouseleave", pvEnd);
-    layPop.addEventListener("focusout", e => { if (!e.relatedTarget || !layPop.contains(e.relatedTarget))
-        pvEnd(); });
-    new MutationObserver(() => { if (layPop.hidden)
-        pvEnd(); }).observe(layPop, { attributes: true, attributeFilter: ["hidden"] });
     /* 이름표(가·나·다…): 지금 입력 중인 메모를 표시하고, 내용이 있으면 점을 붙여요. 더블클릭하면 그 영역이 전체의 80%, 나머지는 20%를 균등하게 나눠 가져요 (80%일 때 다시 더블클릭하면 기본 비율). 한 번 클릭은 그 영역으로 이동만 해요 */
     let rl = null;
     window.refreshLabels = () => {
