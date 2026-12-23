@@ -984,10 +984,20 @@ const memoAll = {
         let s = null;
         try { s = JSON.parse(localStorage.getItem(k)); } catch (e) { }
         const dict = o => Array.isArray(o) ? { "0,1,2": o } : (o && typeof o === "object" ? o : {});
-        cur = { k, m: s && (s.m === "h" || s.m === "v" || s.m === "g") ? s.m : defMode(), V: dict(s && s.V), H: dict(s && s.H), G: (s && s.G) || {} };
+        cur = { k, m: s && (s.m === "h" || s.m === "v" || s.m === "g") ? s.m : defMode(), V: dict(s && s.V), H: dict(s && s.H), G: (s && s.G) || {}, f: s ? s.f : undefined, at: (s && +s.at) || 0 };
         return cur;
     }
-    const keep = () => { const s = stOf(); try { localStorage.setItem(s.k, JSON.stringify({ m: s.m, V: s.V, H: s.H, G: s.G })); } catch (e) { } };
+    let onKeep = null;
+    const keep = () => {
+        const s = stOf(), body = { m: s.m, V: s.V, H: s.H, G: s.G, f: s.f };
+        try {
+            const old = JSON.parse(localStorage.getItem(s.k));
+            if (old) { const o = Object.assign({}, old); delete o.at; if (JSON.stringify(o) === JSON.stringify(body)) return; }
+            s.at = Math.max(Date.now(), s.at + 1); body.at = s.at;
+            localStorage.setItem(s.k, JSON.stringify(body));
+        } catch (e) { return; }
+        if (onKeep) onKeep(s);
+    };
     const compare = () => wrap.classList.contains("cmpm");
     let pvm = null;
     const saved = () => stOf().m;
@@ -1311,6 +1321,7 @@ const memoAll = {
         gridBars.forEach(b => b.style.display = "none");
     };
     const apply = () => {
+        { const f = stOf().f; if (typeof f === "boolean" && f !== flush) { flush = f; wrap.classList.toggle("flush", f); const c = gid("flushCb"); if (c) c.checked = f; } }
         const vis = visIdx, m = vis.length, cmp = compare();
         gridLay(false);
         if (cmp && BAR) { box.classList.remove("uni"); wrap.classList.remove("uni", "nm"); gut.style.paddingRight = ""; }
@@ -1349,6 +1360,43 @@ const memoAll = {
         if (BAR && window.fitOuterMemo) window.fitOuterMemo();
     };
     window.refreshSplit = apply;
+    /* 화면 종류(ctx)별 배치를 DB 의 memoLayout/<종류> 에 저장하고, 열 때 그 화면의 것을 불러와요 */
+    {
+        const timers = {};
+        const url = () => { try { return useFb && BASE ? BASE + "/memoLayout/" + ctx() + ".json" : ""; } catch (e) { return ""; } };
+        const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+        const fail = () => { try { say("화면 배치를 DB와 맞추지 못했어요 (DB 규칙의 memoLayout 읽기·쓰기 확인)", "err"); } catch (e) { } };
+        const push = (k, u) => {
+            const v = read(k); if (!v || !u) return;
+            if (!v.at) { v.at = Date.now(); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } if (cur && cur.k === k) cur.at = v.at; }
+            fetch(u, { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at: v.at, layout: JSON.stringify(v) }) })
+                .then(r => { if (!r.ok) fail(); }).catch(fail);
+        };
+        onKeep = s => {
+            const u = url(); if (!u) return;
+            if (timers[s.k]) clearTimeout(timers[s.k].t);
+            const run = () => { delete timers[s.k]; push(s.k, u); };
+            timers[s.k] = { t: setTimeout(run, 600), run };
+        };
+        const pull = () => {
+            const u = url(); if (!u) return;
+            const k = stOf().k;
+            fetch(u, { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+                if (timers[k] || url() !== u) return;
+                const mine = read(k), at = (mine && +mine.at) || 0;
+                if (d && typeof d.layout === "string" && d.at > at) {
+                    localStorage.setItem(k, d.layout);
+                    if (stOf().k === k) { cur = null; apply(); }
+                } else if (mine && (!d || at > d.at)) push(k, u);
+            }).catch(fail);
+        };
+        let last = "";
+        setInterval(() => { const u = url(), tag = u + "|" + stOf().k; if (tag !== last) { last = tag; apply(); pull(); } }, 1000);
+        window.addEventListener("focus", pull);
+        document.addEventListener("visibilitychange", () => { if (document.hidden) Object.values(timers).forEach(x => { clearTimeout(x.t); x.run(); }); else pull(); });
+        /* 같은 브라우저의 다른 탭에서 배치를 바꾸면 바로 따라가요 */
+        window.addEventListener("storage", e => { if (e.key === stOf().k) { cur = null; apply(); } });
+    }
     window.clearLayoutPrefs = () => { try {
         const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = /-m$/;
         for (let i = 0; i < localStorage.length; i++) {
@@ -1356,6 +1404,7 @@ const memoAll = {
             if (k && ((k.indexOf(KP) === 0 && re.test(k)) || k.indexOf("memo-area-ratios-") === 0)) ks.push(k);
         }
         ks.forEach(k => localStorage.removeItem(k));
+        if (useFb && BASE) fetch(BASE + "/memoLayout/" + ctx() + ".json", { method: "DELETE", keepalive: true }).catch(() => { });
     } catch (e) { } cur = null; };
     const reset = () => { const a = arr(); a.splice(0, a.length, ...dflt()); apply(); keep(); };
     const axisInfo = () => { const v = mode() === "v", m = visIdx.length, axis = v ? box.clientHeight : box.clientWidth, avail = Math.max(0, axis - (flush ? 0 : 10) * (m - 1)); return { v, m, avail, min: Math.max(0, Math.min(MINT, Math.floor(avail / m))) }; };
@@ -1466,7 +1515,7 @@ const memoAll = {
       css.textContent = F + "{gap:0;position:relative}" + F + " .rich{border-radius:0!important}" + F + ":not([data-grid]) .edgut{position:absolute;visibility:hidden;pointer-events:none;top:0;bottom:0;left:0}" + F + ".lh .edgut{right:0;bottom:auto}"
           + F + ".lv:not([data-grid]) .splitter{margin:-5px 0;z-index:4}" + F + ".lh:not([data-grid]) .splitter{margin:0 -5px;z-index:4}" + F + " .splitter::after{opacity:0}" + F + " .splitter:hover::after," + F + " .splitter:focus-visible::after," + F + " .splitter.drag::after{opacity:1}";
       document.head.append(css); wrap.classList.toggle("flush", flush);
-      cb.addEventListener("change", () => { flush = cb.checked; try { localStorage.setItem("memo-flush", flush ? "1" : "0"); } catch (e) { } wrap.classList.toggle("flush", flush); apply(); });
+      cb.addEventListener("change", () => { flush = cb.checked; try { localStorage.setItem("memo-flush", flush ? "1" : "0"); } catch (e) { } wrap.classList.toggle("flush", flush); stOf().f = flush; apply(); keep(); });
     }
     /* 이름표(가·나·다…): 지금 입력 중인 메모를 표시하고, 내용이 있으면 점을 붙여요. 더블클릭하면 그 영역이 전체의 80%, 나머지는 20%를 균등하게 나눠 가져요 (80%일 때 다시 더블클릭하면 기본 비율). 한 번 클릭은 그 영역으로 이동만 해요 */
     let rl = null;
