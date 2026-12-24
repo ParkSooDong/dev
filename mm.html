@@ -1378,12 +1378,17 @@ const memoAll = {
         const timers = {};
         const url = () => { try { return useFb && BASE ? BASE + "/memoLayout/m.json" : ""; } catch (e) { return ""; } };
         const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-        const fail = () => { try { say("화면 배치를 DB와 맞추지 못했어요 (DB 규칙의 memoLayout 읽기·쓰기 확인)", "err"); } catch (e) { } };
+        let last = "";
+        const fail = err => {
+            console.warn("memoLayout", err);
+            if (err === 401 || err === 403) { try { say("화면 배치 권한이 없어요 (DB 규칙의 memoLayout 확인)", "err"); } catch (e) { } }
+            else setTimeout(() => { last = ""; }, 5000);
+        };
         const push = (k, u) => {
             const v = read(k); if (!v || !u) return;
             if (!v.at) { v.at = Date.now(); try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } if (cur && cur.k === k) cur.at = v.at; }
             fetch(u, { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at: v.at, layout: JSON.stringify(v) }) })
-                .then(r => { if (!r.ok) fail(); }).catch(fail);
+                .then(r => { if (!r.ok) fail(r.status); }).catch(fail);
         };
         onKeep = s => {
             const u = url(); if (!u) return;
@@ -1403,7 +1408,6 @@ const memoAll = {
                 } else if (mine && (!d || at > d.at)) push(k, u);
             }).catch(fail);
         };
-        let last = "";
         setInterval(() => { const u = url(), tag = u + "|" + stOf().k; if (tag !== last) { last = tag; apply(); pull(); } }, 1000);
         window.addEventListener("focus", pull);
         window.deleteLayout = () => {
@@ -13993,7 +13997,7 @@ async function connect() {
     }
     catch (e) {
         if (useFb && g === gen)
-            say("불러오기 실패. " + dbName() + " 주소와 규칙을 확인해 주세요", "err");
+            say("불러오기 실패 (" + (e && e.name === "AbortError" ? "20초 안에 다 받지 못함" : String((e && e.message) || e).slice(0, 60)) + "). " + dbName() + " 다시 시도해요", "err");
     }
     finally {
         if (g === gen) {
