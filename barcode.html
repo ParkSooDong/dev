@@ -124,6 +124,11 @@ body.bc-mid #g>*{scroll-snap-align:start}
 <div id="mslot"><div id="stage"></div></div>
 </main></div>
 <script>/* ===== 통합 공통 설정 ===== */
+// 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
+// 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
+window.NEWMM_HOLIDAY_CUSTOM = {
+    "2026-06-03": "지방선거"
+};
 // 주소는 DB1~DB5 순서대로 입력합니다. 빈 문자열이나 YOUR-PROJECT 기본값은 해당 번호의 DB를 만들지 않습니다.
 // 모든 DB는 메모장·달력 메모에 버튼으로 생기고, 달력 7×6의 여유 칸에는 앞번호부터 여유 칸 수만큼만 DB 편집칸이 만들어집니다.
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
@@ -131,11 +136,6 @@ body.bc-mid #g>*{scroll-snap-align:start}
 const DB_URL_INPUTS = [
   "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
 ];
-// 공휴일(빨간 날)은 자동 계산됩니다. 계산할 수 없는 임시공휴일·선거일 등은 "YYYY-MM-DD": "이름" 으로 추가하고,
-// 자동 공휴일에서 빼려면 이름을 "" 로 적으세요. 예) "2027-01-04": "임시공휴일", "2026-10-05": ""
-window.NEWMM_HOLIDAY_CUSTOM = {
-    "2026-06-03": "지방선거"
-};
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
         ? DB_URL_INPUTS[index].trim()
@@ -161,57 +161,115 @@ const DB_DOWNLOAD_URLS = [
     "", // DB6
     "" // DB7
 ];
-/* ===== 상단 티커: 파일명은 아래 TICKER_URL 만 바꾸면 돼요 ===== */
+/* 티커 닫기 버튼이 나오는 시간(분): 페이지를 연 뒤 이 시간이 지나면 X 버튼이 생기고, 눌러야 티커가 사라져요 (0 이면 티커를 표시하지 않음) */
+const TICKER_DURATION_MIN = 10;
+/* 티커 파일명 */
 const TICKER_URL = "guide/notice_ticker.html";
+window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
+/* ===== 상단 티커 동작 ===== */
 (() => {
+    const duration = TICKER_DURATION_MIN * 60000, started = Date.now();
+    if (!(duration > 0)) return;
     const bc = !!document.getElementById("mslot"), st = document.createElement("style");
     st.textContent = ":root{--tk-h:26px}#ticker{position:fixed;top:0;left:0;right:0;z-index:90;box-sizing:border-box;height:calc(var(--tk-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden;background:var(--bg);border-bottom:1px solid rgba(128,128,128,.35);font:13px/25px system-ui,sans-serif;white-space:nowrap;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}"
-        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px;color:var(--mfg)}"
+        + "#ticker>div{display:flex;width:max-content;will-change:transform}#ticker>div>span{flex:none;padding-right:80px}#ticker p,#ticker div div,#ticker h1,#ticker h2,#ticker h3,#ticker ul,#ticker ol,#ticker li{display:inline;margin:0 8px 0 0;padding:0;font-size:inherit}#ticker br{display:none}#ticker a{color:inherit;text-decoration:underline;cursor:pointer;-webkit-user-drag:none}"
         + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
               : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
     document.head.appendChild(st);
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
     const BASE_SPEED = 60; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
-    let text = "", period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0;
+    let nodes = [], period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0, done = false;
     const build = () => {
-        track.textContent = "";
-        if (!text) { period = 0; return; }
-        const add = () => { const s = document.createElement("span"); s.textContent = text; track.appendChild(s); return s; };
+        track.textContent = ""; period = 0;
+        if (!nodes.length) return;
+        const add = () => { const s = document.createElement("span"); nodes.forEach(n => s.appendChild(n.cloneNode(true))); track.appendChild(s); return s; };
         period = add().getBoundingClientRect().width;
-        for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add();
+        for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add().querySelectorAll("a").forEach(a => { a.tabIndex = -1; });
     };
-    const load = () => fetch(TICKER_URL, { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(html => {
+    let closeBtn = null;
+    const showClose = () => {
+        if (done || closeBtn) return;
+        closeBtn = document.createElement("button");
+        closeBtn.type = "button"; closeBtn.textContent = "✕"; closeBtn.title = "티커 닫기"; closeBtn.setAttribute("aria-label", "티커 닫기");
+        closeBtn.style.cssText = "position:absolute;right:0;bottom:0;width:36px;height:var(--tk-h);padding:0;border:0;border-left:1px solid rgba(128,128,128,.35);background:var(--bg);color:inherit;font:14px/1 system-ui,sans-serif;cursor:pointer";
+        closeBtn.addEventListener("click", stop);
+        box.appendChild(closeBtn);
+    };
+    const stop = () => {
+        if (done) return;
+        done = true;
+        box.remove(); st.remove();
+        removeEventListener("resize", build);
+        dispatchEvent(new Event("resize")); /* 비워진 윗줄만큼 화면을 다시 맞춰요 */
+    };
+    /* 글로 적은 주소(https://…, www.…)도 링크로 만들고, 모든 링크는 새 탭에서 열어요 */
+    const linkify = d => {
+        const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT), texts = [];
+        while (walker.nextNode()) if (!walker.currentNode.parentElement.closest("a")) texts.push(walker.currentNode);
+        texts.forEach(node => {
+            const parts = node.textContent.split(/((?:https?:[/][/]|www[.])[A-Za-z0-9_~:/?#@!$&*+,;=%.()'-]+)/);
+            if (parts.length === 1) return;
+            node.replaceWith(...parts.map((part, i) => {
+                if (i % 2 === 0) return part;
+                const url = part.replace(/[.,;:!?)']+$/, ""), a = d.createElement("a"), frag = d.createDocumentFragment();
+                a.textContent = url; a.setAttribute("href", url.startsWith("www.") ? "https://" + url : url);
+                frag.append(a, part.slice(url.length));
+                return frag;
+            }));
+        });
+        const fileUrl = new URL(TICKER_URL, location.href);
+        d.body.querySelectorAll("a[href]").forEach(a => {
+            let u = null;
+            try { u = new URL(a.getAttribute("href"), fileUrl); } catch (e) { }
+            if (!u || !/^(https?|mailto|tel|file):$/.test(u.protocol)) { a.removeAttribute("href"); return; }
+            a.href = u.href; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("draggable", "false");
+        });
+    };
+    /* 파일에 적은 글자 색·굵기(style)는 그대로 살리고, 실행되는 요소만 빼요 */
+    fetch(TICKER_URL, { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(html => {
         const d = new DOMParser().parseFromString(html, "text/html");
-        d.querySelectorAll("script,style").forEach(n => n.remove());
-        const t = d.body.textContent.replace(/\s+/g, " ").trim();
-        if (t !== text) { text = t; build(); }
+        d.querySelectorAll("script,style,link,meta,iframe,object,embed,form").forEach(n => n.remove());
+        d.body.querySelectorAll("*").forEach(n => Array.from(n.attributes).forEach(a => {
+            if (/^on/i.test(a.name) || a.name === "id" || /^\s*javascript:/i.test(a.value)) n.removeAttribute(a.name);
+        }));
+        linkify(d);
+        nodes = Array.from(d.body.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
+        if (!done) build();
     }).catch(e => console.warn("ticker", TICKER_URL, e));
+    let downX = 0, dragged = false;
     const engage = e => { hover = true; anchor = e.clientX; live = 0; };
     const leave = () => { hover = false; clearTimeout(idle); };
     box.addEventListener("pointerenter", engage);
-    box.addEventListener("pointerdown", engage);
+    box.addEventListener("pointerdown", e => { engage(e); downX = e.clientX; dragged = false; });
     box.addEventListener("pointerleave", leave);
     box.addEventListener("pointercancel", leave);
     box.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") leave(); });
     box.addEventListener("pointermove", e => {
         if (!hover) engage(e);
+        if ((e.pointerType !== "mouse" || e.buttons) && Math.abs(e.clientX - downX) > 8) dragged = true;
         const d = e.clientX - anchor, n = Math.abs(d);
         live = n < 10 ? 0 : (n < 80 ? 40 : n < 200 ? 160 : 320) * (d < 0 ? 1 : -1); /* 왼쪽으로 움직이면 왼쪽으로 흘러요 */
+        if (e.pointerType === "mouse" && e.target.closest("a")) live = 0; /* 링크 위에서는 멈춰서 누를 수 있게 해요 */
         if (live) keep = live;
         clearTimeout(idle);
         idle = setTimeout(() => { anchor = e.clientX; live = 0; }, 350);
     });
+    box.addEventListener("click", e => { if (dragged) e.preventDefault(); dragged = false; }, true); /* 밀었을 때는 링크를 열지 않아요 */
+    let held = false; /* 키보드(Tab)로 링크를 고른 동안은 그 링크를 보이게 하고 멈춰요 */
+    box.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) { held = true; x = e.target.getBoundingClientRect().left - track.getBoundingClientRect().left; track.style.transform = "translateX(" + (-x) + "px)"; box.scrollLeft = 0; } });
+    box.addEventListener("focusout", () => { held = false; });
+    box.addEventListener("scroll", () => { box.scrollLeft = 0; });
     const frame = now => {
+        if (done) return;
+        if (Date.now() - started >= duration) showClose();
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
-        if (period > 0) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
+        if (period > 0 && !held) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
         requestAnimationFrame(frame);
     };
     addEventListener("resize", build);
-    load(); setInterval(load, 600000); requestAnimationFrame(frame);
+    setTimeout(showClose, duration); requestAnimationFrame(frame);
 })();
-
-window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 날씨 효과(눈·비·안개·황사·번개·계절 입자·맑은 날 햇살): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
    - 클릭하면 켜지고(눈·비가 내리는 화면 효과), 다시 클릭하면 멈춰요. 선택은 이 브라우저에 기억돼요
    - 날씨는 Open-Meteo(키 없음)의 현재 날씨를 15분마다 가져와요. 눈이면 눈, 비·소나기·뇌우면 비(뇌우는 번개 번쩍임 추가), 안개·흐린 날은 옅은 안개막, 미세먼지가 나쁜 날(Open-Meteo 대기질)은 황사 느낌, 비·눈이 없는 날은 계절 입자(봄 벚꽃잎·가을 낙엽·여름 밤 반딧불)나 맑은 날 햇살·구름 그림자
@@ -2446,6 +2504,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
     try {
         localStorage.removeItem(TKEY);
         localStorage.removeItem("memo-font");
+        ["mm-wx-on", "mm-record-bitrate", "mm-transparent-image-size"].forEach(k => localStorage.removeItem(k)); /* 날씨 효과 켬 · 녹음 128kbps · 투명 사각형 250×100 */
         localStorage.removeItem("memo-split");
         localStorage.removeItem("barcode-tb-hide"); /* 툴바 보임 */
         window.clearLayoutPrefs && window.clearLayoutPrefs();
