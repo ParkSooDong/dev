@@ -8090,7 +8090,7 @@ function blgDraw(cv, data, W, H, scale, at) {
         rule(x, top, x, bottom, C.ink, 1);
         dot(at, 5);
     }
-    return { left, slot, n };
+    return { left, slot, n, over: top + H - bottom }; // over: 차트 영역을 뺀 위·아래 높이
 }
 /* ===== 항목별 그래프: 가계부 [내용] 또는 [분류]를 골라 일별 증감(막대)과 누적(선)을 보여줘요 ===== */
 // 항목 이름이 [내용]에 들어 있으면 그 항목이에요 (띄어쓰기는 무시: '매매 손익' = '매매손익')
@@ -8127,7 +8127,7 @@ try {
 }
 catch (_) { }
 blgItSel = blgItSels[blgItMode];
-// 분류별·내용별 그래프에서 차트 영역이 차지하는 세로 비율(%)
+// 그래프(잔액·분류별·내용별)에서 차트 영역이 차지하는 세로 비율(%)
 const BLG_RATIO_KEY = "memo-cal-graph-ratio", BLG_RATIOS = [50, 55, 60, 65, 70, 75, 80];
 let blgRatio = 50;
 try {
@@ -8190,6 +8190,11 @@ function blgItHead(g, data, series, W) {
 function blgItNeed(W) {
     const g = document.createElement("canvas").getContext("2d");
     return Math.ceil((blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22) * 100 / (100 - blgRatio));
+}
+// 잔액 그래프: 차트 영역이 선택한 비율 이상이 되는 가장 낮은 높이
+function blgBalNeed(W) {
+    const geo = blgDraw(document.createElement("canvas"), blgData, W, 600, 1, -1);
+    return Math.ceil(geo.over * 100 / (100 - blgRatio));
 }
 function blgItDraw(cv, data, W, H, scale, at) {
     const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
@@ -8420,7 +8425,7 @@ blgFoldBtn.addEventListener("click", () => {
     blgPlace();
     blgShow();
 });
-// 차트 높이 비율 선택 (버튼 줄에 두고, 분류별·내용별에서만 보여요)
+// 차트 높이 비율 선택 (버튼 줄에 두고, 모든 그래프에 함께 적용해요)
 blgDlg.querySelector("[data-swap]").insertAdjacentHTML("beforebegin", '<label class="ratio" title="그래프 세로높이에서 차트 영역이 차지하는 비율">차트 높이 <select aria-label="차트 높이 비율">' + BLG_RATIOS.map(n => '<option value="' + n + '">' + n + '%</option>').join("") + '</select></label>');
 const blgRatioSel = blgDlg.querySelector(".ratio select");
 blgRatioSel.value = String(blgRatio);
@@ -8457,7 +8462,6 @@ function blgShow(depth) {
     const bal = blgView === "b";
     blgDlg.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === blgView)));
     blgCv.hidden = !bal;
-    blgDlg.querySelector(".ratio").hidden = bal;
     blgDlg.querySelector(".it").hidden = bal;
     if (!bal)
         blgItShow();
@@ -8469,6 +8473,9 @@ function blgShow(depth) {
     }
     const p = blgData.days[blgAt];
     if (bal) {
+        const need = blgBalNeed(Math.max(200, blgCv.clientWidth));
+        blgCv.style.flex = "1 0 " + need + "px";
+        blgCv.style.minHeight = need + "px";
         blgGeo = blgDraw(blgCv, blgData, Math.max(200, blgCv.clientWidth), Math.max(120, blgCv.clientHeight), Math.max(2, window.devicePixelRatio || 1), blgAt); // 창 크기를 따라가요
         blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
         blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.h ? " · 가계수지 " + lgSigned(p.h) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
