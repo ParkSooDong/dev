@@ -2462,7 +2462,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
     try {
         localStorage.removeItem(TKEY); localStorage.removeItem("mm-datecalc-hist"); localStorage.removeItem("mm-datecalc-n"); window.dispatchEvent(new Event("mm-datecalc-reset"));
         localStorage.removeItem("memo-font");
-        localStorage.removeItem("memo-cal-graph-win"); localStorage.removeItem("memo-cal-pick-win");
+        localStorage.removeItem("memo-cal-graph-win"); ["memo-cal-graph-ratios", "memo-cal-graph-ratio", "memo-cal-graph-view", "memo-cal-graph-item-mode"].forEach(k => localStorage.removeItem(k)); localStorage.removeItem("memo-cal-pick-win");
         localStorage.removeItem("memo-split");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
@@ -10351,12 +10351,12 @@ try {
 catch (_) { }
 blgItSel = blgItSels[blgItMode];
 // 그래프(잔액·분류별·내용별)에서 차트 영역이 차지하는 세로 비율(%)
-const BLG_RATIO_KEY = "memo-cal-graph-ratio", BLG_RATIOS = [50, 55, 60, 65, 70, 75, 80];
-let blgRatio = 50;
+const BLG_RATIO_KEY = "memo-cal-graph-ratios", BLG_RATIOS = [50, 55, 60, 65, 70, 75, 80], BLG_RATIO_DEF = 60;
+const blgRatios = { b: BLG_RATIO_DEF, c: BLG_RATIO_DEF, t: BLG_RATIO_DEF }; // 그래프마다 따로 기억해요
 try {
-    const sv = Number(localStorage.getItem(BLG_RATIO_KEY));
-    if (BLG_RATIOS.includes(sv))
-        blgRatio = sv;
+    const sv = JSON.parse(localStorage.getItem(BLG_RATIO_KEY));
+    ["b", "c", "t"].forEach(k => { if (sv && BLG_RATIOS.includes(sv[k]))
+        blgRatios[k] = sv[k]; });
 }
 catch (_) { }
 const blgItNorm = s => String(s || "").replace(/\\s+/g, "").toLowerCase();
@@ -10412,12 +10412,12 @@ function blgItHead(g, data, series, W) {
 // 차트 영역(위 눈금~아래 눈금)이 전체 높이의 선택한 비율 이상이 되는 가장 낮은 높이
 function blgItNeed(W) {
     const g = document.createElement("canvas").getContext("2d");
-    return Math.ceil((blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22) * 100 / (100 - blgRatio));
+    return Math.ceil((blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22) * 100 / (100 - blgRatios[blgView]));
 }
 // 잔액 그래프: 차트 영역이 선택한 비율 이상이 되는 가장 낮은 높이
 function blgBalNeed(W) {
     const geo = blgDraw(document.createElement("canvas"), blgData, W, 600, 1, -1);
-    return Math.ceil(geo.over * 100 / (100 - blgRatio));
+    return Math.ceil(geo.over * 100 / (100 - blgRatios[blgView]));
 }
 function blgItDraw(cv, data, W, H, scale, at) {
     const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
@@ -10648,15 +10648,28 @@ blgFoldBtn.addEventListener("click", () => {
     blgPlace();
     blgShow();
 });
-// 차트 높이 비율 선택 (버튼 줄에 두고, 모든 그래프에 함께 적용해요)
+// 차트 높이 비율 선택 (버튼 줄에 두고, 지금 보는 그래프에만 적용해요)
 blgDlg.querySelector("[data-swap]").insertAdjacentHTML("beforebegin", '<label class="ratio" title="그래프 세로높이에서 차트 영역이 차지하는 비율">차트 높이 <select aria-label="차트 높이 비율">' + BLG_RATIOS.map(n => '<option value="' + n + '">' + n + '%</option>').join("") + '</select></label>');
 const blgRatioSel = blgDlg.querySelector(".ratio select");
-blgRatioSel.value = String(blgRatio);
+// 다른 화면에서 [기본값으로 초기화]를 해도 열려 있는 그래프가 바로 따라가요
+window.addEventListener("storage", e => {
+    if (e.newValue !== null || (e.key !== BLG_RATIO_KEY && e.key !== BLG_VIEW_KEY))
+        return;
+    if (e.key === BLG_RATIO_KEY)
+        blgRatios.b = blgRatios.c = blgRatios.t = BLG_RATIO_DEF;
+    else
+        blgView = "b";
+    blgTall.h = 0;
+    if (!blgDlg.hidden) {
+        blgPlace();
+        blgShow();
+    }
+});
 blgRatioSel.addEventListener("change", () => {
-    blgRatio = Number(blgRatioSel.value);
+    blgRatios[blgView] = Number(blgRatioSel.value);
     blgFold = null;
     try {
-        localStorage.setItem(BLG_RATIO_KEY, String(blgRatio));
+        localStorage.setItem(BLG_RATIO_KEY, JSON.stringify(blgRatios));
     }
     catch (_) { }
     blgAt = -1;
@@ -10683,6 +10696,7 @@ function blgShow(depth) {
     if (blgDlg.hidden || !blgData)
         return;
     const bal = blgView === "b";
+    blgDlg.querySelector(".ratio select").value = String(blgRatios[blgView]);
     blgDlg.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === blgView)));
     blgCv.hidden = !bal;
     blgDlg.querySelector(".it").hidden = bal;
@@ -12837,7 +12851,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
     try {
         localStorage.removeItem(TKEY); localStorage.removeItem("mm-datecalc-hist"); localStorage.removeItem("mm-datecalc-n"); window.dispatchEvent(new Event("mm-datecalc-reset"));
         localStorage.removeItem("memo-font");
-        localStorage.removeItem("memo-cal-graph-win"); localStorage.removeItem("memo-cal-pick-win");
+        localStorage.removeItem("memo-cal-graph-win"); ["memo-cal-graph-ratios", "memo-cal-graph-ratio", "memo-cal-graph-view", "memo-cal-graph-item-mode"].forEach(k => localStorage.removeItem(k)); localStorage.removeItem("memo-cal-pick-win");
         localStorage.removeItem("memo-split");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
