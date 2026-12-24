@@ -152,12 +152,21 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - DB_DOWNLOAD_URLS 는 위 DB_URL_INPUTS 와 줄 순서가 1:1 이에요. 빈 문자열이면 눌러도 아무 일도 없어요.
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_barcode.html";
+const DB_DOWNLOAD_URLS = [
+    "", // DB1
+    "", // DB2
+    "", // DB3
+    "", // DB4
+    "", // DB5
+    "", // DB6
+    "" // DB7
+];
 /* ===== 상단 티커: 파일명은 아래 TICKER_URL 만 바꾸면 돼요 ===== */
 const TICKER_URL = "guide/notice_ticker.html";
 (() => {
     const bc = !!document.getElementById("mslot"), st = document.createElement("style");
     st.textContent = ":root{--tk-h:26px}#ticker{position:fixed;top:0;left:0;right:0;z-index:90;box-sizing:border-box;height:calc(var(--tk-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden;background:var(--bg);border-bottom:1px solid rgba(128,128,128,.35);font:13px/25px system-ui,sans-serif;white-space:nowrap;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}"
-        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px}"
+        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px;color:var(--mfg)}"
         + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
               : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
     document.head.appendChild(st);
@@ -201,15 +210,7 @@ const TICKER_URL = "guide/notice_ticker.html";
     addEventListener("resize", build);
     load(); setInterval(load, 600000); requestAnimationFrame(frame);
 })();
-const DB_DOWNLOAD_URLS = [
-    "", // DB1
-    "", // DB2
-    "", // DB3
-    "", // DB4
-    "", // DB5
-    "", // DB6
-    "" // DB7
-];
+
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 날씨 효과(눈·비·안개·황사·번개·계절 입자·맑은 날 햇살): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
    - 클릭하면 켜지고(눈·비가 내리는 화면 효과), 다시 클릭하면 멈춰요. 선택은 이 브라우저에 기억돼요
