@@ -3212,7 +3212,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
 #calNav #calPick svg {
   display: block;
 }
-/* ===== 날짜 선택 창 (calPick): [잔액 그래프]처럼 화면 위에 떠 있는 창 (끌어서 이동 · 크기 조절 · 투명도 · 뒤 메모 편집) =====
+/* ===== 날짜 선택 창 (calPick): [잔액 그래프]처럼 화면 위에 떠 있는 창 (끌어서 이동 · 크기 조절 · 투명도) =====
    가 연도 / 나 연간 달력·1~12월 버튼 / 다 월간 달력. 창은 [닫기]로만 닫혀요. */
 .pkwin {
   position: fixed;
@@ -3389,22 +3389,6 @@ document.getElementById("resetAll").addEventListener("click", async () => {
 }
 .pkwin.mini .pktop b::after {
   content: none;
-}
-.pkwin.pass {
-  pointer-events: none;
-}
-.pkwin.pass .pktop,
-.pkwin.pass .pkrs {
-  pointer-events: auto;
-}
-.pkwin.pass .pkbox {
-  border-style: dashed;
-}
-.pkwin.pass .pktop b::after {
-  content: ' · 뒤 메모 편집 중 (달력을 누르면 다시 사용)';
-  font-weight: 400;
-  font-size: 11px;
-  color: var(--mute);
 }
 @media (max-width:720px) {
   .pkwin .pktop button {
@@ -5872,7 +5856,7 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
    처음 화면은 다(지금 보는 달). 가·나·다 어디서든 위쪽의 연도·월을 눌러 오갈 수 있고, 날짜는 다에서 날짜를 누르는 순간 그 날짜로 이동해요.
    날짜를 눌러도 창은 닫히지 않아요. 창은 [닫기]로만 닫혀요.
    이동 방식: 날짜 칸 확대 중이면 그 날짜 칸으로, 주 단위면 그 날짜가 든 주로, 일(연간)이면 그 날짜가 든 달·날짜 칸으로, 일(월간)이면 그 달의 날짜 칸으로.
-   창은 [잔액 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [뒤 메모 편집] · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
+   창은 [잔액 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
    [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요. */
 /* 창 제어 아이콘(최소화·기본화·닫기): 글자 없이 도형(SVG)으로 그려요 */
 window.NEWMM_WINICON = function (kind) {
@@ -5916,7 +5900,7 @@ window.NEWMM_WINICON = function (kind) {
     let extraH = 0; // 기본 위치용: 6줄 달과 지금 달의 높이 차이 (월 이동 버튼 위치가 달라지지 않게)
     let posAuto = true; // 위치를 직접 옮기기 전(초기화 직후 포함)에는 브라우저 화면 좌측 하단
     let lastScr = null; // 직전에 끝낸 달력 모양("ym" 연간 / "month" 월간): [기본값으로 초기화] 전까지 그대로 이어져요
-    let tr = 0.2, trUser = false, pass = false, swallow = 0, autoFit = true; // autoFit: 창 높이가 달력 크기에 맞춰져요 (모서리를 끌어 직접 크기를 바꾸면 꺼지고, 창을 다시 열면 켜져요) // 투명도 기본 20% (슬라이더로 바꾼 값만 기억해요)
+    let tr = 0.2, trUser = false, autoFit = true; // autoFit: 창 높이가 달력 크기에 맞춰져요 (모서리를 끌어 직접 크기를 바꾸면 꺼지고, 창을 다시 열면 켜져요) // 투명도 기본 20% (슬라이더로 바꾼 값만 기억해요)
     try {
         const sv = JSON.parse(localStorage.getItem(PK_KEY));
         if (sv && typeof sv === "object") {
@@ -5934,7 +5918,7 @@ window.NEWMM_WINICON = function (kind) {
         }
     }
     catch (_) { }
-    let win = null, box = null, topBar = null, view = null, inner = null, op = null, opOut = null, thr = null, rs = null;
+    let win = null, box = null, topBar = null, view = null, inner = null, op = null, opOut = null, rs = null;
     let S = null; // S = { scr: "year"|"ym"|"month", y, m(0~11), back, sel: [연, 월0, 일] | null, pg, fx }
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls)
         e.className = cls; if (txt != null)
@@ -6089,12 +6073,6 @@ window.NEWMM_WINICON = function (kind) {
         win.style.height = Math.round(b.h) + "px";
         applyTr();
         applyZoom();
-    }
-    // [뒤 메모 편집]: 창이 클릭을 가로막지 않고 뒤의 메모로 통과시켜요 (제목줄과 크기 조절 모서리만 남아요)
-    function setPass(v) {
-        pass = !!v;
-        win.classList.toggle("pass", pass);
-        thr.setAttribute("aria-pressed", String(pass));
     }
     function zoomWin(f) {
         pos.w = Math.round(pos.w * f);
@@ -6273,9 +6251,6 @@ window.NEWMM_WINICON = function (kind) {
         wcg.appendChild(wcb("wc-def", "def", "기본화 (기본 위치·기본 크기로 되돌려요)", resetDefault));
         wcg.appendChild(wcb("wc-x", "x", "닫기", () => close(true)));
         r1.appendChild(wcg);
-        thr = bt("", "뒤 메모 편집", "날짜 선택 창을 닫지 않고 뒤쪽 메모를 편집해요. 달력을 누르면 다시 달력 기능을 써요", () => setPass(!pass));
-        thr.setAttribute("aria-pressed", "false");
-        r2.appendChild(thr);
         r2.appendChild(bt("", "창 －", "창 크기를 줄여요", () => zoomWin(0.8)));
         r2.appendChild(bt("", "창 ＋", "창 크기를 키워요", () => zoomWin(1.25)));
         r2.appendChild(bt("", "그림 복사", "지금 보이는 달력을 그림으로 복사해요", snapCopy));
@@ -6385,7 +6360,6 @@ window.NEWMM_WINICON = function (kind) {
         sizeFor(S.scr);
         win.classList.remove("mini");
         win.hidden = false;
-        setPass(false);
         place();
         render();
         front(win);
@@ -6396,7 +6370,6 @@ window.NEWMM_WINICON = function (kind) {
         win.hidden = true;
         view.textContent = "";
         inner = null;
-        setPass(false);
         if (restoreFocus) {
             try {
                 openBtn.focus({ preventScroll: true });
@@ -6669,48 +6642,15 @@ window.NEWMM_WINICON = function (kind) {
         applyZoom();
         S.fx = false;
     }
-    // (이 처리는 [잔액 그래프]보다 먼저 등록돼요) 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집], 통과 중에 달력 버튼을 누르면 다시 달력 기능.
-    // [잔액 그래프] 창을 누르면 그 창이 앞으로 나오고, 이 창은 그대로예요
+    // [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요
     document.addEventListener("pointerdown", e => {
         if (!win || win.hidden)
             return;
-        const o = otherWin(), px = e.clientX, py = e.clientY;
-        const onO = !!o && !o.hidden && (o.contains(e.target) || (!o.classList.contains("pass") && (() => { const r = o.getBoundingClientRect(); return !(r.left > px || px > r.right || r.top > py || py > r.bottom); })()));
-        if (onO) { // [잔액 그래프]를 눌렀어요(통과 중이던 그래프를 눌러 되살린 경우 포함): 그 창이 앞으로
+        const o = otherWin();
+        if (o && !o.hidden && o.contains(e.target))
             front(o);
-            return;
-        }
-        if (win.contains(e.target)) {
+        else if (win.contains(e.target))
             front(win);
-            return;
-        }
-        if (!pass) {
-            setPass(true);
-            return;
-        }
-        if ((e.button || 0) > 0)
-            return;
-        const x = e.clientX, y = e.clientY;
-        const hit = Array.from(view.querySelectorAll("button")).find(b => { const r = b.getBoundingClientRect(); return !b.disabled && !(r.left > x || x > r.right || r.top > y || y > r.bottom); });
-        if (hit) {
-            setPass(false);
-            front(win);
-            hit.click();
-            swallow = Date.now() + 800; // 이 누름이 뒤의 메모로 이어지는 click 도 막아요
-            e.preventDefault();
-            e.stopImmediatePropagation(); // [잔액 그래프]의 같은 누름 처리보다 먼저, 앞에 있는 이 창이 받아요
-        }
-    }, true);
-    document.addEventListener("click", e => {
-        if (!swallow)
-            return;
-        if (Date.now() > swallow) {
-            swallow = 0;
-            return;
-        }
-        swallow = 0;
-        e.preventDefault();
-        e.stopPropagation();
     }, true);
 
     openBtn.addEventListener("click", open);
@@ -10004,10 +9944,6 @@ blgCss.textContent = [
     "#blgDlg .top .op output { min-width:2.8em; text-align:right; }",
     "#blgDlg .top button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }",
     "#blgDlg .rs { position:absolute; right:0; bottom:0; width:26px; height:26px; cursor:nwse-resize; touch-action:none; pointer-events:auto; border-radius:0 0 12px 0; background:linear-gradient(135deg, transparent 0 52%, var(--mute) 52% 60%, transparent 60% 72%, var(--mute) 72% 80%, transparent 80%); }",
-    "#blgDlg.pass { pointer-events:none; }",
-    "#blgDlg.pass .top, #blgDlg.pass .rs, #blgDlg.pass .rg button, #blgDlg.pass .sb { pointer-events:auto; }",
-    "#blgDlg.pass .box { border-style:dashed; }",
-    "#blgDlg.pass .top b::after { content:' · 뒤 메모 편집 중 (그래프를 누르면 다시 사용)'; font-weight:400; font-size:11px; color:var(--mute); }",
     "@media (max-width:720px) { #blgDlg .top button { padding:4px 7px; font-size:12px; } #blgDlg .top .op input { width:64px; } }",
     "#blgDlg .top { flex-direction:column; align-items:stretch; flex-wrap:nowrap; }",
     "#blgDlg .top .tr1, #blgDlg .top .tr2 { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }",
@@ -10089,8 +10025,6 @@ function blgAnchor() {
     return sel >= first && sel \u003c= last ? sel : same;
 }
 ["pointerdown", "focusin"].forEach(type => document.addEventListener(type, e => {
-    if (!blgDlg.hidden && blgPass && !blgDlg.contains(e.target) && blgHit(e))
-        return; // [뒤 메모 편집] 중에 그래프를 누른 것은 뒤의 날짜 칸을 고른 게 아니에요
     const el = e.target.closest && e.target.closest(".calcell, .wkmemo .cm-d[data-k], #ledger .lg-cell[data-k]");
     if (!el)
         return;
@@ -10445,7 +10379,6 @@ function blgOpen(from, to) {
     blgSig = blgNavSig();
     blgFollowKey = Number.isFinite(from) ? "" : blgSel;
     blgPlace();
-    blgSetPass(false);
     blgShow();
     blgDlg.querySelector("[data-x]").focus();
 }
@@ -10617,16 +10550,15 @@ window.addEventListener("keydown", e => {
         blgPick(blgAt < 0 ? (step > 0 ? 0 : blgData.days.length - 1) : Math.max(0, blgAt + step));
     }
 }, true);
-/* ===== 잔액 그래프 창: 화면 위에 떠 있는 창 (끌어서 이동 · 모서리로 크기 조절 · 투명도 · 뒤쪽 메모 편집) =====
-   - 그래프를 닫지 않아도 뒤의 메모를 고칠 수 있어요. 창 밖을 누르면 [뒤 메모 편집] 상태가 되어, 창이 가리고 있는 곳도 클릭이 뒤의 메모로 통과해요
-   - 그 상태에서 그래프의 선·막대·글자(또는 아래쪽 조작 버튼)를 누르면 다시 그래프 기능을 써요. 제목줄의 [뒤 메모 편집] 버튼으로 직접 바꿀 수도 있어요
+/* ===== 잔액 그래프 창: 화면 위에 떠 있는 창 (끌어서 이동 · 모서리로 크기 조절 · 투명도) =====
+   - 창 안의 클릭은 모두 그래프가 받아요. 창 밖을 누르면 그래프를 닫지 않고 뒤의 메모를 고칠 수 있어요
    - 제목줄을 끌면 창 이동, 오른쪽 아래 모서리를 끌면 크기 조절, [창 －]·[창 ＋]는 창 크기를 80%·125%로 바꿔요 (보이는 기간의 확대·축소는 그래프 아래 [－ 축소]·[＋ 확대])
    - 투명도: 기본 30%, 슬라이더로 0~90%. 창의 위치·크기·투명도는 이 브라우저에 기억해요
    - 주간 메모(직전·현재·직후)의 가계부 줄을 누르면 그 주의 첫날~끝날, 월간 메모의 가계부 줄을 누르면 그 달의 첫날~끝날 그래프가 떠요 (날짜 줄을 누르면 예전처럼 가계부 입력창) */
 const BLG_WIN_KEY = "memo-cal-graph-win";
 const BLG_MIN_W = 260, BLG_MIN_H = 300;
 const blgBoxPos = { x: NaN, y: NaN, w: 0, h: 0 };
-let blgTr = 0.3, blgTrUser = false, blgPass = false; // 투명도 기본 30% (슬라이더로 바꾼 값만 기억해요)
+let blgTr = 0.3, blgTrUser = false; // 투명도 기본 30% (슬라이더로 바꾼 값만 기억해요)
 try {
     const sv = JSON.parse(localStorage.getItem(BLG_WIN_KEY));
     if (sv && typeof sv === "object") {
@@ -10641,10 +10573,9 @@ catch (_) { }
 const blgTop = blgDlg.querySelector(".top");
 blgDlg.querySelector(".box").removeAttribute("aria-modal");
 blgTop.querySelector("b").insertAdjacentHTML("afterend", '<label class="op" title="그래프 창을 얼마나 비치게 할지 정해요 (기본 30%). 숫자가 클수록 뒤의 메모가 더 잘 보여요">투명도 <input type="range" min="0" max="90" step="5" aria-label="잔액 그래프 투명도"><output></output></label>' +
-    '<button type="button" data-through aria-pressed="false" title="그래프 창을 닫지 않고 뒤쪽 메모를 편집해요. 그래프를 누르면 다시 그래프 기능을 써요">뒤 메모 편집</button>' +
     '<button type="button" data-wz="out" title="창 크기를 줄여요">창 －</button><button type="button" data-wz="in" title="창 크기를 키워요">창 ＋</button>');
 blgDlg.insertAdjacentHTML("beforeend", '<div class="rs" title="끌어서 창 크기 조절" role="separator" aria-label="창 크기 조절"></div>');
-const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector(".op output"), blgThrough = blgTop.querySelector("[data-through]"), blgRs = blgDlg.querySelector(".rs");
+const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector(".op output"), blgRs = blgDlg.querySelector(".rs");
 
 // ----- 상단 버튼 배치: 1행 제목·투명도·최소화·기본화·닫기 / 2행 뒤 메모 편집·창 －·창 ＋·Y축 좌우 바꾸기·그림 복사·그림 저장 -----
 {
@@ -10669,7 +10600,7 @@ const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector
     xBtn.setAttribute("aria-label", "닫기");
     xBtn.appendChild(window.NEWMM_WINICON("x"));
     const t1 = blgTop.querySelector("b"), op1 = blgTop.querySelector(".op");
-    const rest = ["[data-through]", "[data-wz=out]", "[data-wz=in]", "[data-swap]", "[data-copy]", "[data-save]"].map(s => blgTop.querySelector(s));
+    const rest = ["[data-wz=out]", "[data-wz=in]", "[data-swap]", "[data-copy]", "[data-save]"].map(s => blgTop.querySelector(s));
     const wcg = document.createElement("div");
     wcg.className = "wcg";
     wcg.appendChild(mkWc("wc-min", "min", "최소화 (창 제목만 우측 하단에 남겨요)", "data-min"));
@@ -10745,12 +10676,6 @@ function blgPlace() {
     blgDlg.style.height = Math.round(b.h) + "px";
     blgApplyTr();
 }
-// [뒤 메모 편집] 상태: 창이 클릭을 가로막지 않고 뒤의 메모로 통과시켜요 (제목줄과 크기 조절 모서리만 남아요)
-function blgSetPass(v) {
-    blgPass = !!v;
-    blgDlg.classList.toggle("pass", blgPass);
-    blgThrough.setAttribute("aria-pressed", String(blgPass));
-}
 // 제목줄을 끌어 창 이동
 let blgMv = null, blgRz = null;
 blgTop.addEventListener("pointerdown", e => {
@@ -10815,60 +10740,9 @@ blgDlg.addEventListener("click", e => {
         blgPlace();
         blgSaveWin();
     }
-    else if (e.target.closest("[data-through]"))
-        blgSetPass(!blgPass);
 });
-// 클릭한 곳에 그래프(선·막대·글자)나 아래쪽 조작 버튼이 있는지
-function blgHit(e) {
-    const x = e.clientX, y = e.clientY, inRect = r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    if (!inRect(blgDlg.getBoundingClientRect()))
-        return false;
-    if (Array.from(blgDlg.querySelectorAll(".rg button, .sb button, .sb .tr")).some(el => inRect(el.getBoundingClientRect())))
-        return true;
-    const rc = blgCv.getBoundingClientRect();
-    if (!inRect(rc) || !rc.width || !rc.height)
-        return false;
-    const sx = blgCv.width / rc.width, sy = blgCv.height / rc.height, r = Math.round(6 * sx);
-    const x0 = Math.max(0, Math.round((x - rc.left) * sx) - r), y0 = Math.max(0, Math.round((y - rc.top) * sy) - r);
-    try {
-        const d = blgCv.getContext("2d").getImageData(x0, y0, Math.max(1, Math.min(blgCv.width - x0, 2 * r + 1)), Math.max(1, Math.min(blgCv.height - y0, 2 * r + 1))).data;
-        for (let i = 3; i < d.length; i += 4)
-            if (d[i] > 40)
-                return true;
-    }
-    catch (_) { }
-    return false;
-}
-let blgSwallow = 0;
-document.addEventListener("pointerdown", e => {
-    if (blgDlg.hidden)
-        return;
-    const inside = blgDlg.contains(e.target) || !!(window.NEWMM_PKWIN && !window.NEWMM_PKWIN.hidden && window.NEWMM_PKWIN.contains(e.target)); // 날짜 선택 창(달력)을 눌러도 [뒤 메모 편집]으로 바뀌지 않아요
-    if (!blgPass) {
-        if (!inside)
-            blgSetPass(true); // 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집]
-        return;
-    }
-    if (blgDlg.contains(e.target) && e.target.closest(".rg button, .sb"))
-        blgSetPass(false); // 아래쪽 조작 버튼·스크롤바는 누르는 즉시 동작해요
-    if (inside || (e.button || 0) > 0)
-        return;
-    if (blgHit(e)) { // 통과 상태에서 그래프를 누르면 다시 그래프 기능
-        blgSetPass(false);
-        blgSwallow = Date.now() + 800; // 이 누름이 뒤의 메모로 가지 않게 이어지는 click 도 막아요
-        e.preventDefault();
-        e.stopPropagation();
-        blgPoint(e);
-    }
-}, true);
 // 주간 메모·월간 메모의 가계부 줄을 누르면 그 주·그 달의 잔액 그래프 (날짜 줄 .cm-d 는 예전처럼 가계부 입력창)
 document.addEventListener("click", e => {
-    if (Date.now() < blgSwallow) {
-        blgSwallow = 0;
-        e.stopPropagation();
-        e.preventDefault();
-        return;
-    }
     const t = e.target;
     if (!t || !t.closest || t.closest("#blgDlg, .cm-d"))
         return;
@@ -10942,7 +10816,7 @@ function blgSetRange(from, to) {
 }
 document.addEventListener("pointerdown", e => {
     const t = e.target;
-    if (blgDlg.hidden || Date.now() < blgSwallow || !t || !t.closest || blgDlg.contains(t) || t.closest(".cm-d, .wk-money, .mm-money"))
+    if (blgDlg.hidden || !t || !t.closest || blgDlg.contains(t) || t.closest(".cm-d, .wk-money, .mm-money"))
         return;
     const p = WKP.find(q => q.sec && q.sec.contains(t));
     if (p && p.info && p.info.sun) {
