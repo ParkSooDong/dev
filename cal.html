@@ -8261,6 +8261,7 @@ function blgItShow() {
     blgItClear.hidden = !blgItSel.length;
     blgItCv.hidden = !blgItSel.length;
     blgDlg.classList.toggle("has-items", !!blgItSel.length);
+    blgSetTall(!!blgItSel.length);
 }
 function blgItPaint() {
     if (!blgItSel.length)
@@ -8288,7 +8289,8 @@ blgItCss.textContent = [
     "#blgDlg .it .hd button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
     "#blgDlg canvas.itcv { flex:none; height:220px; min-height:220px; }",
     "#blgDlg canvas.itcv[hidden] { display:none; }",
-    "#blgDlg.has-items .box > canvas:not(.itcv) { flex:0 0 auto; height:260px; }"
+    "#blgDlg.has-items .box > canvas:not(.itcv) { flex:1 0 260px; min-height:260px; }",
+    "#blgDlg.has-items canvas.itcv { flex:1 0 260px; height:auto; min-height:260px; }"
 ].join(" ");
 document.head.appendChild(blgItCss);
 blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목별 그래프 (많은 순)</b><button type="button" data-itmode="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별</button><button type="button" data-itmode="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별</button><button type="button" data-itclear>모두 해제</button></div><div class="ls"></div></div><canvas class="itcv" role="img" hidden></canvas>');
@@ -8592,6 +8594,14 @@ window.addEventListener("keydown", e => {
 const BLG_WIN_KEY = "memo-cal-graph-win";
 const BLG_MIN_W = 260, BLG_MIN_H = 300;
 const blgBoxPos = { x: NaN, y: NaN, w: 0, h: 0 };
+// 항목별 그래프를 켠 동안의 높이·세로 위치 (평소 창 크기 blgBoxPos 는 그대로 두었다가, 모두 해제하면 그 크기로 돌아가요)
+const blgTall = { on: false, h: 0, y: NaN, nowH: 0, nowY: 0 };
+function blgSetTall(on) {
+    if (on === blgTall.on)
+        return;
+    Object.assign(blgTall, { on, h: 0, y: NaN });
+    blgPlace();
+}
 let blgTr = 0.3, blgTrUser = false; // 투명도 기본 30% (슬라이더로 바꾼 값만 기억해요)
 try {
     const sv = JSON.parse(localStorage.getItem(BLG_WIN_KEY));
@@ -8661,6 +8671,7 @@ function blgSetMin(v) {
 }
 function blgResetDefault() {
     Object.assign(blgBoxPos, { x: NaN, y: NaN, w: 0, h: 0 });
+    Object.assign(blgTall, { h: 0, y: NaN });
     blgDlg.classList.remove("mini");
     blgPlace();
     blgSaveWin();
@@ -8704,10 +8715,17 @@ function blgPlace() {
     const keepX = Math.min(48, vw), keepY = Math.min(48, vh);
     b.x = Math.min(Math.max(keepX - b.w, b.x), vw - keepX);
     b.y = Math.min(Math.max(0, b.y), vh - keepY);
+    let y = b.y, h = b.h;
+    if (blgTall.on) { // 브라우저 세로폭이 허용하는 만큼 늘려요 (모자라면 창 안에 세로 스크롤바)
+        h = Math.max(Math.min(BLG_MIN_H, vh - 8), Math.min(blgTall.h || vh - 16, vh - 8));
+        y = Math.min(Math.max(0, Number.isFinite(blgTall.y) ? blgTall.y : Math.round((vh - h) / 2)), vh - keepY);
+    }
+    blgTall.nowH = h;
+    blgTall.nowY = y;
     blgDlg.style.left = Math.round(b.x) + "px";
-    blgDlg.style.top = Math.round(b.y) + "px";
+    blgDlg.style.top = Math.round(y) + "px";
     blgDlg.style.width = Math.round(b.w) + "px";
-    blgDlg.style.height = Math.round(b.h) + "px";
+    blgDlg.style.height = Math.round(h) + "px";
     blgApplyTr();
 }
 // 제목줄을 끌어 창 이동
@@ -8715,7 +8733,7 @@ let blgMv = null, blgRz = null;
 blgTop.addEventListener("pointerdown", e => {
     if ((e.button || 0) > 0 || e.target.closest("button, input, label, output") || blgDlg.classList.contains("mini"))
         return;
-    blgMv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: blgBoxPos.x, by: blgBoxPos.y };
+    blgMv = { id: e.pointerId, x: e.clientX, y: e.clientY, bx: blgBoxPos.x, by: blgTall.on ? blgTall.nowY : blgBoxPos.y };
     try {
         blgTop.setPointerCapture(e.pointerId);
     }
@@ -8726,7 +8744,10 @@ blgTop.addEventListener("pointermove", e => {
     if (!blgMv || e.pointerId !== blgMv.id)
         return;
     blgBoxPos.x = blgMv.bx + e.clientX - blgMv.x;
-    blgBoxPos.y = blgMv.by + e.clientY - blgMv.y;
+    if (blgTall.on)
+        blgTall.y = blgMv.by + e.clientY - blgMv.y;
+    else
+        blgBoxPos.y = blgMv.by + e.clientY - blgMv.y;
     blgPlace();
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgTop.addEventListener(t, e => {
@@ -8739,7 +8760,7 @@ blgTop.addEventListener("pointermove", e => {
 blgRs.addEventListener("pointerdown", e => {
     if ((e.button || 0) > 0)
         return;
-    blgRz = { id: e.pointerId, x: e.clientX, y: e.clientY, bw: blgBoxPos.w, bh: blgBoxPos.h };
+    blgRz = { id: e.pointerId, x: e.clientX, y: e.clientY, bw: blgBoxPos.w, bh: blgTall.on ? blgTall.nowH : blgBoxPos.h };
     try {
         blgRs.setPointerCapture(e.pointerId);
     }
@@ -8750,7 +8771,13 @@ blgRs.addEventListener("pointermove", e => {
     if (!blgRz || e.pointerId !== blgRz.id)
         return;
     blgBoxPos.w = Math.max(BLG_MIN_W, Math.min(blgRz.bw + e.clientX - blgRz.x, window.innerWidth - blgBoxPos.x));
-    blgBoxPos.h = Math.max(BLG_MIN_H, Math.min(blgRz.bh + e.clientY - blgRz.y, window.innerHeight - blgBoxPos.y));
+    const nh = Math.max(BLG_MIN_H, Math.min(blgRz.bh + e.clientY - blgRz.y, window.innerHeight - blgTall.nowY));
+    if (blgTall.on) {
+        blgTall.y = blgTall.nowY;
+        blgTall.h = nh;
+    }
+    else
+        blgBoxPos.h = nh;
     blgPlace();
 });
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgRs.addEventListener(t, e => {
@@ -8770,7 +8797,10 @@ blgDlg.addEventListener("click", e => {
     if (wz) {
         const f = wz.dataset.wz === "in" ? 1.25 : 0.8;
         blgBoxPos.w = Math.round(blgBoxPos.w * f);
-        blgBoxPos.h = Math.round(blgBoxPos.h * f);
+        if (blgTall.on)
+            blgTall.h = Math.round(blgTall.nowH * f);
+        else
+            blgBoxPos.h = Math.round(blgBoxPos.h * f);
         blgPlace();
         blgSaveWin();
     }
