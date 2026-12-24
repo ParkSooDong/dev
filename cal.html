@@ -8660,7 +8660,7 @@ renderCal = function () {
     return r;
 };
 
-/* ===== [툴바 보임] / [툴바 숨김]: 일 단위(월간)·주 단위·일 단위(연간) 화면마다 따로 기억해요 (기본: 보임) ===== */
+/* ===== [툴바 숨김] ↔ [툴바 보임] 버튼 하나: 일 단위(월간)·주 단위·일 단위(연간) 화면마다 따로 기억해요 (기본: 보임) ===== */
 const TBH_KEY = "memo-cal-tb-hide";
 let tbhOff = {};
 try {
@@ -8672,40 +8672,28 @@ tbhCss.id = "tbh-css";
 tbhCss.textContent = [
     "body.tbhide #tb, body.tbhide #tbar { display:none !important; }",
     "#tbhCtl { display:inline-flex; margin-left:2px; }",
-    "#tbhCtl button { font:inherit; font-size:12px; padding:2px 10px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }",
-    "#tbhCtl button + button { border-left:0; }",
-    "#tbhCtl button:first-child { border-radius:7px 0 0 7px; }",
-    "#tbhCtl button:last-child { border-radius:0 7px 7px 0; }",
-    "#tbhCtl button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }",
+    "#tbhCtl button { font:inherit; font-size:12px; padding:2px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:var(--ink); cursor:pointer; white-space:nowrap; }",
     "@media (max-width:720px) { #tbhCtl button { font-size:11px; padding:2px 7px; } }"
 ].join(" ");
 document.head.appendChild(tbhCss);
 const tbhCtl = document.createElement("span");
 tbhCtl.id = "tbhCtl";
-tbhCtl.setAttribute("role", "group");
-tbhCtl.setAttribute("aria-label", "서식 툴바");
-[["0", "툴바 보임"], ["1", "툴바 숨김"]].forEach(([v, name]) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.dataset.tbh = v;
-    b.textContent = name;
-    tbhCtl.appendChild(b);
-});
+const tbhBtn = document.createElement("button"); // 글자는 누르면 할 일이에요
+tbhBtn.type = "button";
+tbhCtl.appendChild(tbhBtn);
 viewCtl.insertBefore(tbhCtl, cmCtl);
 const tbhView = () => calView === "year" || lgFrom ? "year" : calView; // ⤢ 확대는 연간 화면의 설정을 따라요
 function tbhApply() {
     const off = !!tbhOff[tbhView()];
-    tbhCtl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.tbh === "1") === off)));
+    tbhBtn.textContent = off ? "툴바 보임" : "툴바 숨김";
+    tbhBtn.title = off ? "서식 툴바를 다시 보여요" : "서식 툴바를 숨겨요";
     if (document.body.classList.contains("tbhide") === off)
         return;
     document.body.classList.toggle("tbhide", off);
     window.dispatchEvent(new Event("resize"));
 }
-tbhCtl.addEventListener("click", e => {
-    const b = e.target.closest("button");
-    if (!b)
-        return;
-    tbhOff[tbhView()] = b.dataset.tbh === "1";
+tbhBtn.addEventListener("click", () => {
+    tbhOff[tbhView()] = !tbhOff[tbhView()];
     try {
         localStorage.setItem(TBH_KEY, JSON.stringify(tbhOff));
     }
