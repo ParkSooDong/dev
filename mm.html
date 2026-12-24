@@ -10340,6 +10340,16 @@ try {
 }
 catch (_) { }
 blgItSel = blgItSels[blgItMode];
+// 지금 보는 그래프: b=잔액 / c=분류별 / t=내용별 (마지막 선택을 기억해요)
+const BLG_VIEW_KEY = "memo-cal-graph-view";
+let blgView = "b", blgAuto = true; // blgAuto: 고른 항목이 없으면 가장 많은 항목을 한 번 골라 보여줘요
+try {
+    const sv = localStorage.getItem(BLG_VIEW_KEY);
+    if (sv === "c" || sv === "t")
+        blgView = blgItMode = sv;
+}
+catch (_) { }
+blgItSel = blgItSels[blgItMode];
 const blgItNorm = s => String(s || "").replace(/\\s+/g, "").toLowerCase();
 const blgItVal = r => lgBalOf({ h: lgH(r), a: r.a || 0 });
 const blgItMatch = (text, key) => blgItMode === "c" ? text === key : text.includes(key);
@@ -10374,6 +10384,27 @@ function blgItSeries(data) {
         return { name, color: blgItColor(name), day, has, sum, total, count };
     });
 }
+// 제목·범례를 그리고 다음 줄 위치를 돌려줘요
+function blgItHead(g, data, series, W) {
+    const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
+    const ink = v("--ink", "#1c1b19"), mute = v("--mute", "#76726a");
+    const small = W < 560, fs = small ? 10 : 12, font = (px, b) => (b ? "700 " : "") + px + "px " + getComputedStyle(document.body).fontFamily;
+    const pad = small ? 8 : 16;
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.font = font(small ? 13 : 17, true);
+    g.fillStyle = ink;
+    g.fillText(data.title.replace("가계부", BLG_IT_LABEL[blgItMode] + "별"), pad, pad + 8, W - pad * 2);
+    g.font = font(fs + 1, true);
+    const y = blgFlow(g, series.map(s => ["● " + s.name + " " + (s.total ? lgSigned(s.total) : "0") + " (" + s.count + "건)", s.color]), pad, pad + 32, W - pad * 2, fs + 7);
+    g.font = font(fs);
+    return blgFlow(g, [["■ 그날 증감(막대·" + (blgSwap ? "오른쪽" : "왼쪽") + " 축)", mute], ["━ 누적(선·" + (blgSwap ? "왼쪽" : "오른쪽") + " 축)", mute]], pad, y, W - pad * 2, fs + 7);
+}
+// 차트 영역(위 눈금~아래 눈금)이 전체 높이의 50% 이상이 되는 가장 낮은 높이
+function blgItNeed(W) {
+    const g = document.createElement("canvas").getContext("2d");
+    return Math.ceil(2 * (blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22));
+}
 function blgItDraw(cv, data, W, H, scale, at) {
     const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
     const C = { card: v("--card", "#fffefb"), ink: v("--ink", "#1c1b19"), mute: v("--mute", "#76726a"), line: v("--line", "#d9d5cb") };
@@ -10387,12 +10418,7 @@ function blgItDraw(cv, data, W, H, scale, at) {
         g.fillStyle = C.card;
         g.fillRect(0, 0, W, H);
     }
-    g.textBaseline = "middle";
-    g.textAlign = "left";
-    g.font = font(fs + 1, true);
-    const y = blgFlow(g, series.map(s => ["● [" + BLG_IT_LABEL[blgItMode] + "] " + s.name + " " + (s.total ? lgSigned(s.total) : "0") + " (" + s.count + "건)", s.color]), pad, pad + 4, W - pad * 2, fs + 7);
-    g.font = font(fs);
-    const y2 = blgFlow(g, [["■ 그날 증감(막대·" + (blgSwap ? "오른쪽" : "왼쪽") + " 축)", C.mute], ["━ 누적(선·" + (blgSwap ? "왼쪽" : "오른쪽") + " 축)", C.mute]], pad, y, W - pad * 2, fs + 7);
+    const y2 = blgItHead(g, data, series, W);
     g.font = font(fs);
     // 그날의 증감(막대)과 누적(선)은 Y축을 따로 써요 (위 그래프처럼 [Y축 좌우 바꾸기]를 따라요)
     const ax = blgAxes(series.reduce((a, s) => a.concat(s.day), [0]), series.reduce((a, s) => a.concat(s.sum), [0]));
@@ -10458,7 +10484,15 @@ function blgItDraw(cv, data, W, H, scale, at) {
 let blgItGeo = null;
 function blgItShow() {
     // 체크한 항목은 목록 맨 앞에 두고, 검색 중에도 계속 보여 줘요
-    const all = blgItList(blgData), q = blgItNorm(blgItFind.value), isOn = x => blgItSel.some(s => blgItNorm(s) === x.key);
+    let all = blgItList(blgData);
+    if (blgAuto) {
+        if (!blgItSel.length && all.length) {
+            blgItSel = blgItSels[blgItMode] = [all[0].name];
+            all = blgItList(blgData);
+        }
+        blgAuto = false;
+    }
+    const q = blgItNorm(blgItFind.value), isOn = x => blgItSel.some(s => blgItNorm(s) === x.key);
     const list = all.filter(isOn).concat(all.filter(x => !isOn(x) && x.key.includes(q)));
     const sig = JSON.stringify([blgItMode, q, list.map(x => [x.name, x.count]), blgItSel]);
     if (sig !== blgItSig) {
@@ -10485,21 +10519,18 @@ function blgItShow() {
             blgItBox.querySelectorAll("input").forEach(c => { if (c.value === focus)
                 c.focus({ preventScroll: true }); });
     }
-    blgItModes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.itmode === blgItMode)));
     blgItClear.hidden = !blgItSel.length;
-    blgItCv.hidden = !blgItSel.length;
-    blgDlg.classList.toggle("has-items", !!blgItSel.length);
-    blgSetTall(!!blgItSel.length);
 }
 function blgItPaint() {
-    if (!blgItSel.length)
+    if (blgItCv.hidden)
         return;
-    const W = Math.max(200, blgItCv.clientWidth), H = Math.max(160, blgItCv.clientHeight);
+    const W = Math.max(200, blgItCv.clientWidth), H = Math.max(120, blgItCv.clientHeight);
     blgItGeo = blgItDraw(blgItCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
     blgItCv.setAttribute("aria-label", "[" + BLG_IT_LABEL[blgItMode] + "]별 일별 증감·누적 그래프. " + blgItSeries(blgData).map(s => s.name + " " + lgWon(s.total)).join(", "));
 }
 function blgItSet(sel) {
     blgItSel = blgItSels[blgItMode] = sel;
+    blgAt = -1;
     try {
         localStorage.setItem(blgItMode === "c" ? BLG_IT_CAT_KEY : BLG_IT_KEY, JSON.stringify(sel));
     }
@@ -10516,13 +10547,15 @@ blgItCss.textContent = [
     "#blgDlg .it label small { color:var(--mute); }",
     "#blgDlg .it input.q { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:4px 8px; } #blgDlg .it .ls { align-content:flex-start; } @media (pointer:coarse) { #blgDlg .it input.q { font-size:16px; } }",
     "#blgDlg .it .hd button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
-    "#blgDlg canvas.itcv { flex:none; height:220px; min-height:220px; }",
-    "#blgDlg canvas.itcv[hidden] { display:none; }",
     "#blgDlg .box > canvas:not(.itcv) { flex:1 0 260px; min-height:260px; }",
-    "#blgDlg.has-items canvas.itcv { flex:1 0 260px; height:auto; min-height:260px; }"
+    "#blgDlg canvas[hidden], #blgDlg .it[hidden] { display:none; }",
+    "#blgDlg .vw { display:flex; gap:4px; flex:none; } #blgDlg .vw button { flex:1; min-width:0; padding:5px 4px; white-space:nowrap; }",
+    "#blgDlg .vw button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }"
 ].join(" ");
 document.head.appendChild(blgItCss);
-blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목별 그래프 (많은 순)</b><button type="button" data-itmode="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별</button><button type="button" data-itmode="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별</button><button type="button" data-itclear>모두 해제</button></div><input type="search" class="q" placeholder="항목 이름 검색" aria-label="항목 이름 검색" autocomplete="off"><div class="ls"></div></div><canvas class="itcv" role="img" hidden></canvas>');
+blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목 선택 (많은 순)</b><button type="button" data-itclear>모두 해제</button></div><input type="search" class="q" placeholder="항목 이름 검색" aria-label="항목 이름 검색" autocomplete="off"><div class="ls"></div></div><canvas class="itcv" tabindex="0" role="img" hidden></canvas>');
+blgCv.after(blgDlg.querySelector("canvas.itcv"));
+blgCv.insertAdjacentHTML("beforebegin", '<div class="vw" role="group" aria-label="그래프 종류"><button type="button" data-view="b">잔액 그래프</button><button type="button" data-view="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별 그래프</button><button type="button" data-view="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별 그래프</button></div>');
 const blgItBox = blgDlg.querySelector(".it .ls"), blgItClear = blgDlg.querySelector("[data-itclear]"), blgItCv = blgDlg.querySelector("canvas.itcv");
 const blgItFind = blgDlg.querySelector(".it input.q");
 blgItFind.addEventListener("input", () => {
@@ -10537,31 +10570,31 @@ blgItFind.addEventListener("input", () => {
 blgItBox.addEventListener("change", e => {
     const name = e.target.value, key = blgItNorm(name), on = e.target.checked;
     blgItSet(on ? blgItSel.concat(name) : blgItSel.filter(s => blgItNorm(s) !== key));
-    if (on)
-        blgItCv.scrollIntoView({ block: "nearest" });
 });
 blgItClear.addEventListener("click", () => blgItSet([]));
-const blgItModes = Array.from(blgDlg.querySelectorAll("[data-itmode]"));
-blgItModes.forEach(b => b.addEventListener("click", () => {
-    blgItMode = b.dataset.itmode;
-    blgItSel = blgItSels[blgItMode];
+function blgSetView(view) {
+    if (view === blgView)
+        return;
+    blgView = view;
+    if (view !== "b") {
+        blgItMode = view;
+        blgItSel = blgItSels[view];
+        blgAuto = true;
+    }
     blgItSig = "";
     blgItFind.value = "";
     blgItBox.style.minHeight = "";
+    blgAt = -1;
+    blgTall.h = 0; // 그래프마다 알맞은 높이로 다시 맞춰요
     try {
+        localStorage.setItem(BLG_VIEW_KEY, view);
         localStorage.setItem(BLG_IT_MODE_KEY, blgItMode);
     }
     catch (_) { }
+    blgPlace();
     blgShow();
-}));
-const blgItPoint = e => {
-    if (!blgItGeo)
-        return;
-    const i = Math.floor((e.clientX - blgItCv.getBoundingClientRect().left - blgItGeo.left) / blgItGeo.slot);
-    blgPick(i >= 0 && i < blgItGeo.n ? i : -1);
-};
-blgItCv.addEventListener("pointerdown", blgItPoint);
-blgItCv.addEventListener("pointermove", blgItPoint);
+}
+blgDlg.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => blgSetView(b.dataset.view)));
 // 스크롤바: 손잡이 위치·길이 = 보이는 기간
 function blgBar() {
     const r = blgRange(), total = r.max - r.min + 1, len = blgWin.to - blgWin.from + 1, W = blgTrack.clientWidth;
@@ -10580,14 +10613,30 @@ function blgBar() {
 function blgShow() {
     if (blgDlg.hidden || !blgData)
         return;
-    const W = Math.max(200, blgCv.clientWidth), H = Math.max(120, blgCv.clientHeight); // 창 크기를 따라가요
-    blgItShow();
-    blgGeo = blgDraw(blgCv, blgData, Math.max(200, blgCv.clientWidth), Math.max(120, blgCv.clientHeight), Math.max(2, window.devicePixelRatio || 1), blgAt);
-    blgItPaint();
-    blgBar();
-    blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
+    const bal = blgView === "b";
+    blgDlg.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === blgView)));
+    blgCv.hidden = !bal;
+    blgDlg.querySelector(".it").hidden = bal;
+    if (!bal)
+        blgItShow();
+    blgItCv.hidden = bal || !blgItSel.length;
+    if (!blgItCv.hidden) {
+        const need = blgItNeed(Math.max(200, blgItCv.clientWidth));
+        blgItCv.style.flex = "1 0 " + need + "px";
+        blgItCv.style.minHeight = need + "px";
+    }
     const p = blgData.days[blgAt];
-    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.h ? " · 가계수지 " + lgSigned(p.h) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") + blgItSeries(blgData).map(s => s.has[blgAt] ? " · [" + s.name + "] " + lgSigned(s.day[blgAt]) + " (누적 " + (s.sum[blgAt] ? lgSigned(s.sum[blgAt]) : "0") + ")" : "").join("") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
+    if (bal) {
+        blgGeo = blgDraw(blgCv, blgData, Math.max(200, blgCv.clientWidth), Math.max(120, blgCv.clientHeight), Math.max(2, window.devicePixelRatio || 1), blgAt); // 창 크기를 따라가요
+        blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
+        blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.h ? " · 가계수지 " + lgSigned(p.h) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
+    }
+    else {
+        blgItPaint();
+        const found = blgItSeries(blgData).map(s => s.has[blgAt] ? " · " + s.name + " " + lgSigned(s.day[blgAt]) + " (누적 " + (s.sum[blgAt] ? lgSigned(s.sum[blgAt]) : "0") + ")" : "").join("");
+        blgTip.textContent = !blgItSel.length ? "아래에서 항목을 고르면 그래프가 보여요" : p ? blgDay(p) + (found || " · 고른 항목의 내역이 없어요") : "그래프를 가리키거나 누르면 그날의 금액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
+    }
+    blgBar();
     if (blgRefit())
         blgShow();
 }
@@ -10648,6 +10697,7 @@ function blgOpen(from, to) {
         blgWin = blgDefaultWin();
     }
     blgSteps.length = 0;
+    blgAuto = blgView !== "b";
     blgData = blgCollect();
     blgAt = -1;
     blgDlg.classList.remove("mini");
@@ -10723,17 +10773,10 @@ blgTrack.addEventListener("pointermove", e => {
 ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgTrack.addEventListener(t, () => { blgDrag = null; }));
 const blgBlob = () => new Promise((ok, no) => {
     const cv = document.createElement("canvas");
-    blgDraw(cv, blgData, 1200, 630, 2, -1);
-    if (blgItSel.length) {
-        const low = document.createElement("canvas"), main = document.createElement("canvas");
-        main.width = cv.width;
-        main.height = cv.height;
-        main.getContext("2d").drawImage(cv, 0, 0);
-        blgItDraw(low, blgData, 1200, 360, 2, -1);
-        cv.height = main.height + low.height;
-        cv.getContext("2d").drawImage(main, 0, 0);
-        cv.getContext("2d").drawImage(low, 0, main.height);
-    }
+    if (blgView === "b" || !blgItSel.length)
+        blgDraw(cv, blgData, 1200, 630, 2, -1);
+    else
+        blgItDraw(cv, blgData, 1200, 630, 2, -1);
     cv.toBlob(b => b ? ok(b) : no(new Error("png")), "image/png");
 });
 async function blgCopy() {
@@ -10749,7 +10792,7 @@ async function blgCopy() {
     }
 }
 async function blgSaveImg() {
-    const name = blgData.file + ".png";
+    const name = (blgView === "b" || !blgItSel.length ? blgData.file : blgData.file.replace("가계부", BLG_IT_LABEL[blgItMode] + "별")) + ".png";
     try {
         const url = URL.createObjectURL(await blgBlob()), a = document.createElement("a");
         a.href = url;
@@ -10778,43 +10821,46 @@ blgDlg.addEventListener("click", e => {
         blgSaveImg();
 });
 const blgPoint = e => {
-    if (!blgGeo)
+    const geo = e.currentTarget === blgItCv ? blgItGeo : blgGeo;
+    if (!geo)
         return;
-    const i = Math.floor((e.clientX - blgCv.getBoundingClientRect().left - blgGeo.left) / blgGeo.slot);
-    blgPick(i >= 0 && i < blgGeo.n ? i : -1);
+    const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - geo.left) / geo.slot);
+    blgPick(i >= 0 && i < geo.n ? i : -1);
 };
 // 두 손가락으로 벌리거나 오므리면 확대·축소 (마지막 날짜를 고정)
 const blgPts = new Map();
 let blgPinch = null;
 const blgPair = () => { const p = Array.from(blgPts.values()); return { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1 }; };
-blgCv.addEventListener("pointerdown", e => {
-    blgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    try {
-        blgCv.setPointerCapture(e.pointerId);
-    }
-    catch (_) { }
-    if (blgPts.size === 2 && blgGeo) {
-        blgPinch = { d: blgPair().d, to: blgWin.to, len: blgWin.to - blgWin.from + 1 };
-        blgAt = -1;
-    }
-    else if (blgPts.size === 1)
-        blgPoint(e);
-});
-blgCv.addEventListener("pointermove", e => {
-    if (blgPts.has(e.pointerId))
+[blgCv, blgItCv].forEach(cv => {
+    cv.addEventListener("pointerdown", e => {
         blgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (blgPts.size === 2 && blgPinch) {
-        const p = blgPinch, n = Math.max(BLG_MIN_SPAN, Math.min(p.to - blgRange().min + 1, Math.round(p.len * p.d / blgPair().d)));
-        blgSetWin(p.to - n + 1, p.to);
-    }
-    else if (blgPts.size === 0 || blgPts.has(e.pointerId))
-        blgPoint(e);
+        try {
+            cv.setPointerCapture(e.pointerId);
+        }
+        catch (_) { }
+        if (blgPts.size === 2) {
+            blgPinch = { d: blgPair().d, to: blgWin.to, len: blgWin.to - blgWin.from + 1 };
+            blgAt = -1;
+        }
+        else if (blgPts.size === 1)
+            blgPoint(e);
+    });
+    cv.addEventListener("pointermove", e => {
+        if (blgPts.has(e.pointerId))
+            blgPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (blgPts.size === 2 && blgPinch) {
+            const p = blgPinch, n = Math.max(BLG_MIN_SPAN, Math.min(p.to - blgRange().min + 1, Math.round(p.len * p.d / blgPair().d)));
+            blgSetWin(p.to - n + 1, p.to);
+        }
+        else if (blgPts.size === 0 || blgPts.has(e.pointerId))
+            blgPoint(e);
+    });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(t => cv.addEventListener(t, e => {
+        blgPts.delete(e.pointerId);
+        if (blgPts.size !== 2)
+            blgPinch = null;
+    }));
 });
-["pointerup", "pointercancel", "lostpointercapture"].forEach(t => blgCv.addEventListener(t, e => {
-    blgPts.delete(e.pointerId);
-    if (blgPts.size !== 2)
-        blgPinch = null;
-}));
 window.addEventListener("keydown", e => {
     if (blgDlg.hidden || !blgDlg.contains(document.activeElement))
         return;
@@ -10848,12 +10894,6 @@ const BLG_MIN_W = 260, BLG_MIN_H = 300;
 const blgBoxPos = { x: NaN, y: NaN, w: 0, h: 0 };
 // 창 높이는 먼저 세로 스크롤바가 생기지 않는 가장 낮은 높이로 정해요. h: 직접 조절한 높이(0 = 자동), free: 창을 직접 옮겼는지
 const blgTall = { on: false, h: 0, free: false, nowH: 0, nowY: 0 };
-function blgSetTall(on) {
-    if (on === blgTall.on)
-        return;
-    Object.assign(blgTall, { on, h: 0, free: false });
-    blgPlace();
-}
 let blgTr = 0.3, blgTrUser = false; // 투명도 기본 30% (슬라이더로 바꾼 값만 기억해요)
 try {
     const sv = JSON.parse(localStorage.getItem(BLG_WIN_KEY));
@@ -11089,11 +11129,13 @@ mlgBox.title = "눌러서 이 달의 가계부 그래프 보기";
 // 창 크기가 바뀌면 그래프를 새 크기로 다시 그려요
 if (window.ResizeObserver) {
     let blgRaf = 0;
-    new ResizeObserver(() => {
+    const blgRo = new ResizeObserver(() => {
         if (blgRaf)
             return;
         blgRaf = requestAnimationFrame(() => { blgRaf = 0; blgShow(); });
-    }).observe(blgCv);
+    });
+    blgRo.observe(blgCv);
+    blgRo.observe(blgItCv);
 }
 window.addEventListener("resize", () => { if (!blgDlg.hidden) blgPlace(); });
 blgApplyTr();
@@ -11147,7 +11189,7 @@ const blgButton = id => {
     b.type = "button";
     b.id = id;
     b.textContent = "가계부 그래프";
-    b.title = "날짜별 잔액을 그래프로 보고, 그림으로 복사·저장해요";
+    b.title = "잔액·분류별·내용별 그래프를 골라 보고, 그림으로 복사·저장해요";
     b.addEventListener("click", e => { e.stopPropagation(); blgOpen(); });
     return b;
 };
