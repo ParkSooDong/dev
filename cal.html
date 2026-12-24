@@ -77,7 +77,7 @@ const TICKER_URL = "guide/notice_ticker.html";
 (() => {
     const bc = !!document.getElementById("mslot"), st = document.createElement("style");
     st.textContent = ":root{--tk-h:26px}#ticker{position:fixed;top:0;left:0;right:0;z-index:90;box-sizing:border-box;height:calc(var(--tk-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden;background:var(--bg);border-bottom:1px solid rgba(128,128,128,.35);font:13px/25px system-ui,sans-serif;white-space:nowrap;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}"
-        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px}"
+        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px;color:var(--mfg)}"
         + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
               : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
     document.head.appendChild(st);
@@ -121,6 +121,7 @@ const TICKER_URL = "guide/notice_ticker.html";
     addEventListener("resize", build);
     load(); setInterval(load, 600000); requestAnimationFrame(frame);
 })();
+
 const DB_DOWNLOAD_URLS = [
     "guide/new_clover.jpg", // DB1
     "", // DB2
