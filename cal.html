@@ -1384,7 +1384,7 @@ window.NEWMM_APPS = { "cal": `\u003c!DOCTYPE html>
 #calNav #calPick svg {
   display: block;
 }
-/* ===== 날짜 선택 창 (calPick): [잔액 그래프]처럼 화면 위에 떠 있는 창 (끌어서 이동 · 크기 조절 · 투명도) =====
+/* ===== 날짜 선택 창 (calPick): [가계부 그래프]처럼 화면 위에 떠 있는 창 (끌어서 이동 · 크기 조절 · 투명도) =====
    가 연도 / 나 연간 달력·1~12월 버튼 / 다 월간 달력. 창은 [닫기]로만 닫혀요. */
 .pkwin {
   position: fixed;
@@ -4020,8 +4020,8 @@ document.getElementById("calNextY").addEventListener("click", () => { if (zoomI 
    처음 화면은 다(지금 보는 달). 가·나·다 어디서든 위쪽의 연도·월을 눌러 오갈 수 있고, 날짜는 다에서 날짜를 누르는 순간 그 날짜로 이동해요.
    날짜를 눌러도 창은 닫히지 않아요. 창은 [닫기]로만 닫혀요.
    이동 방식: 날짜 칸 확대 중이면 그 날짜 칸으로, 주 단위면 그 날짜가 든 주로, 일(연간)이면 그 날짜가 든 달·날짜 칸으로, 일(월간)이면 그 달의 날짜 칸으로.
-   창은 [잔액 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
-   [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요. */
+   창은 [가계부 그래프]처럼 떠 있어요: 제목줄을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절 · 투명도(기본 20%) · [창 －]·[창 ＋] · [그림 복사]·[그림 저장].
+   [가계부 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요. */
 /* 창 제어 아이콘(최소화·기본화·닫기): 글자 없이 도형(SVG)으로 그려요 */
 window.NEWMM_WINICON = function (kind) {
     const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg");
@@ -4098,7 +4098,7 @@ window.NEWMM_WINICON = function (kind) {
     }
     catch (_) {
         return null;
-    } }; // [잔액 그래프] 창 (아래쪽에서 만들어져요)
+    } }; // [가계부 그래프] 창 (아래쪽에서 만들어져요)
     // ----- 두 창 중 누른 창이 앞으로 -----
     function front(w) {
         const o = w === win ? otherWin() : win;
@@ -4432,7 +4432,7 @@ window.NEWMM_WINICON = function (kind) {
         win.appendChild(box);
         win.appendChild(rs);
         document.body.appendChild(win);
-        window.NEWMM_PKWIN = win; // [잔액 그래프]가 이 창을 '같은 창'으로 알아봐요
+        window.NEWMM_PKWIN = win; // [가계부 그래프]가 이 창을 '같은 창'으로 알아봐요
         // 제목줄을 끌어 창 이동
         let mv = null, rz = null;
         topBar.addEventListener("click", e => { if (win.classList.contains("mini") && !e.target.closest("button"))
@@ -4806,7 +4806,7 @@ window.NEWMM_WINICON = function (kind) {
         applyZoom();
         S.fx = false;
     }
-    // [잔액 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요
+    // [가계부 그래프]와 같이 떠 있으면 누른 창이 앞으로 나와요
     document.addEventListener("pointerdown", e => {
         if (!win || win.hidden)
             return;
@@ -5421,7 +5421,7 @@ function lgNorm(r) {
         o.fa = String(r.fa);
     return o;
 }
-/* ===== 잔액 기준: 월간·주·연간 3개 화면과 잔액 그래프가 함께 따르는 설정 (all=가계수지+자산변동 / h=가계수지 / a=자산변동) ===== */
+/* ===== 잔액 기준: 월간·주·연간 3개 화면과 가계부 그래프가 함께 따르는 설정 (all=가계수지+자산변동 / h=가계수지 / a=자산변동) ===== */
 const LG_BAL_KEY = "memo-cal-lg-bal";
 let lgBalMode = "all";
 try {
@@ -5562,7 +5562,7 @@ lgEl.id = "ledger";
 lgEl.innerHTML = '\u003cdiv class="lg-bar">\u003cspan class="lg-areas" role="group" aria-label="보이는 영역">\u003cbutton type="button" data-area="money">가계부 영역\u003c/button>\u003cbutton type="button" data-area="memo">메모 영역\u003c/button>\u003cbutton type="button" data-area="all">모든 영역\u003c/button>\u003c/span>\u003cspan class="lg-hctl">\u003clabel for="lgH">행 높이\u003c/label>\u003cinput type="number" id="lgHN" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" inputmode="numeric" aria-label="행 높이 숫자 입력" title="행 높이를 숫자로 직접 입력해요 (Enter 또는 다른 곳을 누르면 적용)">\u003cinput type="range" id="lgH" min="' + LG_H_MIN + '" max="' + LG_H_MAX + '" step="14" title="모든 행의 행 높이를 늘리거나 줄여요">\u003c/span>\u003c/div>\u003cdiv class="lg-scroll">\u003cdiv class="lg-grid">\u003c/div>\u003c/div>';
 document.getElementById("edwrap").appendChild(lgEl);
 const lgAreaEl = lgEl.querySelector(".lg-areas"); // [보이는 영역]은 [화면 구성] 창으로 옮겨요
-const lgBar = lgEl.querySelector(".lg-bar"); // 영역·잔액 그래프·행 높이: 아래에서 화면 구성 줄(툴바 위)로 옮겨요
+const lgBar = lgEl.querySelector(".lg-bar"); // 영역·가계부 그래프·행 높이: 아래에서 화면 구성 줄(툴바 위)로 옮겨요
 const lgScroll = lgEl.querySelector(".lg-scroll"), lgGrid = lgEl.querySelector(".lg-grid"), lgSlider = lgEl.querySelector("#lgH"), lgNum = lgEl.querySelector("#lgHN");
 const lgCells = []; // lgCells[월 0~11][일 1~31]
 for (let m = 0; m \u003c 12; m++) {
@@ -7169,7 +7169,7 @@ lgBalBtns.className = "vp-row";
     b.addEventListener("click", () => lgSetBal(v, true));
     lgBalBtns.appendChild(b);
 });
-lgBalNote.textContent = "전일·차일·전주·차주 잔액과 잔액 그래프에 한꺼번에 적용돼요. (기본: 가계수지+자산변동)";
+lgBalNote.textContent = "전일·차일·전주·차주 잔액과 가계부 그래프에 한꺼번에 적용돼요. (기본: 가계수지+자산변동)";
 lgBalNote.style.cssText = "display:block;margin-top:4px;font-size:11.5px;color:var(--mute);line-height:1.4;";
 lgBalBox.append(lgBalName, lgBalBtns, lgBalNote);
 viewPick.insertBefore(lgBalBox, viewPick.lastChild);
@@ -7202,15 +7202,15 @@ function lgSetBal(v, keep) {
     }
     catch (_) { }
     try {
-        blgRefresh(); // 열려 있는 잔액 그래프
+        blgRefresh(); // 열려 있는 가계부 그래프
     }
     catch (_) { }
 }
-/* 잔액 그래프를 여는 곳을 더 늘려요: [화면 구성] 창, 날짜별 가계부 입력창 위쪽 (헤더 버튼이 안 보이는 화면에서도 열 수 있게) */
+/* 가계부 그래프를 여는 곳을 더 늘려요: [화면 구성] 창, 날짜별 가계부 입력창 위쪽 (헤더 버튼이 안 보이는 화면에서도 열 수 있게) */
 {
     const gb = document.createElement("button"), gr = document.createElement("div");
     gb.type = "button";
-    gb.textContent = "잔액 그래프 열기";
+    gb.textContent = "가계부 그래프 열기";
     gb.addEventListener("click", () => {
         closeViewPick();
         blgOpen();
@@ -7222,7 +7222,7 @@ function lgSetBal(v, keep) {
     const tb = document.createElement("button");
     tb.type = "button";
     tb.dataset.blg = "1";
-    tb.textContent = "잔액 그래프";
+    tb.textContent = "가계부 그래프";
     tb.title = "날짜별 잔액을 그래프로 봐요";
     tb.addEventListener("click", () => blgOpen());
     lgQ(".top").insertBefore(tb, lgQ(".top [data-x]"));
@@ -7699,7 +7699,7 @@ lgClose = function () {
 };
 cmSetArea(cmArea, false);
 
-/* ===== [잔액 그래프]: 일간 잔액(차일이월) 그래프 창 =====
+/* ===== [가계부 그래프]: 일간 잔액(차일이월) 그래프 창 =====
    - [가계부 영역]·[모든 영역]에서만 버튼이 보여요. 화면에서 보고 있는 날짜까지, 주 단위·일 단위(월간)는 1개월, 일 단위(연간)는 1년
    - 아래 스크롤바: ◀ ▶ 1주일, 빈 영역 1개월씩 이동. 손잡이를 끌면 이동, 손잡이 양 끝을 끌면 기간 늘리기·줄이기
    - 가계수지는 왼쪽 Y축, 자산변동·잔액은 오른쪽 Y축 ([Y축 좌우 바꾸기] 로 맞바꿔요)
@@ -7763,7 +7763,7 @@ document.head.appendChild(blgCss);
 const blgDlg = document.createElement("div");
 blgDlg.id = "blgDlg";
 blgDlg.hidden = true;
-blgDlg.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="잔액 그래프"><div class="top"><b>잔액 그래프</b>\u003cbutton type="button" data-swap title="왼쪽·오른쪽 Y축 위치를 서로 바꿔요">Y축 좌우 바꾸기\u003c/button>\u003cbutton type="button" data-copy>그림 복사\u003c/button><button type="button" data-save>그림 저장</button><button type="button" data-x>닫기</button></div>\u003ccanvas tabindex="0" role="img">\u003c/canvas>\u003cdiv class="rg">\u003cbutton type="button" data-zoom="out" title="보이는 기간을 2배로 (축소)">－ 축소\u003c/button>\u003cspan aria-live="polite">\u003c/span>\u003cbutton type="button" data-zoom="in" title="보이는 기간을 절반으로 (확대)">＋ 확대\u003c/button>\u003c/div>\u003cdiv class="sb">\u003cbutton type="button" data-sb="-1" aria-label="1주일 이전" title="1주일 이전">◀\u003c/button>\u003cdiv class="tr" title="빈 곳을 누르면 1개월씩 이동">\u003cdiv class="th" tabindex="0" role="scrollbar" aria-label="보이는 기간" aria-orientation="horizontal" title="가운데를 끌면 이동, 양 끝 진한 부분을 끌면 확대·축소">\u003ci data-edge="l">\u003c/i>\u003ci data-edge="r">\u003c/i>\u003c/div>\u003c/div>\u003cbutton type="button" data-sb="1" aria-label="1주일 이후" title="1주일 이후">▶\u003c/button>\u003c/div>\u003cdiv class="tip" aria-live="polite"></div></div>';
+blgDlg.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="가계부 그래프"><div class="top"><b>가계부 그래프</b>\u003cbutton type="button" data-swap title="왼쪽·오른쪽 Y축 위치를 서로 바꿔요">Y축 좌우 바꾸기\u003c/button>\u003cbutton type="button" data-copy>그림 복사\u003c/button><button type="button" data-save>그림 저장</button><button type="button" data-x>닫기</button></div>\u003ccanvas tabindex="0" role="img">\u003c/canvas>\u003cdiv class="rg">\u003cbutton type="button" data-zoom="out" title="보이는 기간을 2배로 (축소)">－ 축소\u003c/button>\u003cspan aria-live="polite">\u003c/span>\u003cbutton type="button" data-zoom="in" title="보이는 기간을 절반으로 (확대)">＋ 확대\u003c/button>\u003c/div>\u003cdiv class="sb">\u003cbutton type="button" data-sb="-1" aria-label="1주일 이전" title="1주일 이전">◀\u003c/button>\u003cdiv class="tr" title="빈 곳을 누르면 1개월씩 이동">\u003cdiv class="th" tabindex="0" role="scrollbar" aria-label="보이는 기간" aria-orientation="horizontal" title="가운데를 끌면 이동, 양 끝 진한 부분을 끌면 확대·축소">\u003ci data-edge="l">\u003c/i>\u003ci data-edge="r">\u003c/i>\u003c/div>\u003c/div>\u003cbutton type="button" data-sb="1" aria-label="1주일 이후" title="1주일 이후">▶\u003c/button>\u003c/div>\u003cdiv class="tip" aria-live="polite"></div></div>';
 document.body.appendChild(blgDlg);
 const blgCv = blgDlg.querySelector("canvas"), blgTip = blgDlg.querySelector(".tip"), blgTrack = blgDlg.querySelector(".sb .tr"), blgThumb = blgDlg.querySelector(".sb .th"), blgRg = blgDlg.querySelector(".rg span");
 let blgData = null, blgGeo = null, blgAt = -1, blgBack = null;
@@ -7865,10 +7865,10 @@ function blgCollect() {
         th += lgOffF("h") ? 0 : s.h;
         tas += lgOffF("a") ? 0 : s.a;
         count += lgShown(list).length;
-        days.push({ y: t.y, m: t.m + 1, d: t.d, wd: t.wd, today: n === today, has: lgShown(list).length > 0, h: lgOffF("h") ? 0 : s.h, a: lgOffF("a") ? 0 : s.a, bal });
+        days.push({ y: t.y, m: t.m + 1, d: t.d, wd: t.wd, today: n === today, has: lgShown(list).length > 0, h: lgOffF("h") ? 0 : s.h, a: lgOffF("a") ? 0 : s.a, bal, rows: lgShown(list) });
     }
     const dot = p => p.y + "." + (p.m + 1) + "." + p.d;
-    return { title: "잔액 그래프 " + dot(a) + " ~ " + dot(z) + (lgBalTag() ? " " + lgBalTag() : ""), word: ["전일이월", "차일이월"], file: "잔액그래프 " + dkey(a.y, a.m, a.d) + "~" + dkey(z.y, z.m, z.d), start, end: bal, th, tas, count, days };
+    return { title: "가계부 그래프 " + dot(a) + " ~ " + dot(z) + (lgBalTag() ? " " + lgBalTag() : ""), word: ["전일이월", "차일이월"], file: "가계부그래프 " + dkey(a.y, a.m, a.d) + "~" + dkey(z.y, z.m, z.d), start, end: bal, th, tas, count, days };
 }
 const blgDay = p => String(p.y).slice(2) + "." + p.m + "." + p.d + ".(" + CAL_WD[p.wd] + ")";
 // 눈금 간격: 1·2·2.5·5 × 10의 거듭제곱
@@ -8092,6 +8092,233 @@ function blgDraw(cv, data, W, H, scale, at) {
     }
     return { left, slot, n };
 }
+/* ===== 항목별 그래프: 가계부 [내용] 또는 [분류]를 골라 일별 증감(막대)과 누적(선)을 보여줘요 ===== */
+// 항목 이름이 [내용]에 들어 있으면 그 항목이에요 (띄어쓰기는 무시: '매매 손익' = '매매손익')
+const BLG_IT_KEY = "memo-cal-graph-items";
+const BLG_IT_COLORS = ["#e8590c", "#0b7285", "#2b8a3e", "#c2255c", "#5f3dc4", "#8f5b00", "#1971c2", "#495057"];
+let blgItSel = [], blgItSig = "";
+try {
+    const sv = JSON.parse(localStorage.getItem(BLG_IT_KEY));
+    if (Array.isArray(sv))
+        blgItSel = sv.filter(s => typeof s === "string" && s);
+}
+catch (_) { }
+// 묶는 기준: t=[내용] (이름이 들어 있으면 합산) / c=[분류] (이름이 같으면 합산). 고른 항목은 기준마다 따로 기억해요
+const BLG_IT_MODE_KEY = "memo-cal-graph-item-mode", BLG_IT_CAT_KEY = "memo-cal-graph-cats";
+const BLG_IT_LABEL = { t: "내용", c: "분류" };
+let blgItMode = "t";
+const blgItSels = { t: blgItSel, c: [] };
+try {
+    const sv = JSON.parse(localStorage.getItem(BLG_IT_CAT_KEY));
+    if (Array.isArray(sv))
+        blgItSels.c = sv.filter(s => typeof s === "string" && s);
+    if (localStorage.getItem(BLG_IT_MODE_KEY) === "c")
+        blgItMode = "c";
+}
+catch (_) { }
+blgItSel = blgItSels[blgItMode];
+const blgItNorm = s => String(s || "").replace(/\\s+/g, "").toLowerCase();
+const blgItVal = r => lgBalOf({ h: lgH(r), a: r.a || 0 });
+const blgItMatch = (text, key) => blgItMode === "c" ? text === key : text.includes(key);
+const blgItColor = name => BLG_IT_COLORS[Math.max(0, blgItSel.indexOf(name)) % BLG_IT_COLORS.length];
+function blgItList(data) {
+    const rows = [], names = new Map();
+    data.days.forEach(p => p.rows.forEach(r => {
+        const key = blgItNorm(r[blgItMode]);
+        if (!key)
+            return;
+        rows.push(key);
+        if (!names.has(key))
+            names.set(key, String(r[blgItMode]).trim());
+    }));
+    blgItSel.forEach(s => { if (!names.has(blgItNorm(s)))
+        names.set(blgItNorm(s), s); }); // 이 기간에 없어도 선택한 항목은 남겨요
+    return Array.from(names, ([key, name]) => ({ name, key, count: rows.filter(t => blgItMatch(t, key)).length }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "ko"));
+}
+// 선택한 항목마다 날짜별 금액(day)·누적(sum)
+function blgItSeries(data) {
+    return blgItSel.map(name => {
+        const key = blgItNorm(name);
+        let total = 0, count = 0;
+        const day = [], has = [], sum = data.days.map(p => {
+            const hit = p.rows.filter(r => blgItMatch(blgItNorm(r[blgItMode]), key)), v = hit.reduce((a, r) => a + blgItVal(r), 0);
+            count += hit.length;
+            day.push(v);
+            has.push(hit.length > 0);
+            return total += v;
+        });
+        return { name, color: blgItColor(name), day, has, sum, total, count };
+    });
+}
+function blgItDraw(cv, data, W, H, scale, at) {
+    const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
+    const C = { card: v("--card", "#fffefb"), ink: v("--ink", "#1c1b19"), mute: v("--mute", "#76726a"), line: v("--line", "#d9d5cb") };
+    const small = W < 560, fs = small ? 10 : 12, font = (px, b) => (b ? "700 " : "") + px + "px " + getComputedStyle(document.body).fontFamily;
+    const series = blgItSeries(data), days = data.days, n = days.length, pad = small ? 8 : 16;
+    cv.width = Math.round(W * scale);
+    cv.height = Math.round(H * scale);
+    const g = cv.getContext("2d");
+    g.setTransform(scale, 0, 0, scale, 0, 0);
+    if (cv !== blgItCv) {
+        g.fillStyle = C.card;
+        g.fillRect(0, 0, W, H);
+    }
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.font = font(fs + 1, true);
+    const y = blgFlow(g, series.map(s => ["● [" + BLG_IT_LABEL[blgItMode] + "] " + s.name + " " + (s.total ? lgSigned(s.total) : "0") + " (" + s.count + "건)", s.color]), pad, pad + 4, W - pad * 2, fs + 7);
+    g.font = font(fs);
+    const y2 = blgFlow(g, [["■ 그날 증감(막대·" + (blgSwap ? "오른쪽" : "왼쪽") + " 축)", C.mute], ["━ 누적(선·" + (blgSwap ? "왼쪽" : "오른쪽") + " 축)", C.mute]], pad, y, W - pad * 2, fs + 7);
+    g.font = font(fs);
+    // 그날의 증감(막대)과 누적(선)은 Y축을 따로 써요 (위 그래프처럼 [Y축 좌우 바꾸기]를 따라요)
+    const ax = blgAxes(series.reduce((a, s) => a.concat(s.day), [0]), series.reduce((a, s) => a.concat(s.sum), [0]));
+    const up = ax.up, down = ax.down, ticks = [];
+    for (let k = -down; k <= up; k++)
+        ticks.push(k);
+    const dl = ticks.map(k => blgShort(k * ax.left, ax.left)), cl = ticks.map(k => blgShort(k * ax.right, ax.right));
+    const labels = blgSwap ? cl : dl, labels2 = blgSwap ? dl : cl; // 화면 왼쪽, 오른쪽
+    const widest = list => Math.max.apply(null, list.map(t => g.measureText(t).width));
+    const left = pad + widest(labels) + 6, right = W - pad - widest(labels2) - 8, top = y2 + 6, bottom = H - 22;
+    const slot = (right - left) / n, unit = (bottom - top) / (up + down), zeroY = bottom - down * unit;
+    const px = i => left + slot * (i + .5), py = val => zeroY - val / ax.right * unit; // py: 누적 축
+    const rule = (x1, y1, x2, y2, color, width) => { g.beginPath(); g.strokeStyle = color; g.lineWidth = width || 1; g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
+    ticks.forEach((k, i) => {
+        const ty = zeroY - k * unit;
+        rule(left, ty, right, ty, k ? C.line : C.mute, k ? 1 : 1.5);
+        g.fillStyle = C.mute;
+        g.textAlign = "right";
+        g.fillText(labels[i], left - 6, ty);
+        g.textAlign = "left";
+        g.fillText(labels2[i], right + 6, ty);
+    });
+    g.textAlign = "center";
+    const gap = Math.max(1, Math.ceil((small ? 40 : 52) / slot));
+    for (let i = n - 1; i >= 0; i -= gap) {
+        g.fillStyle = C.mute;
+        g.fillText(days[i].m + "." + days[i].d, Math.min(W - 18, px(i)), bottom + 11);
+    }
+    // 그날의 증감: 막대 (항목이 여럿이면 하루 칸 안에 나란히)
+    const bw = slot * .8 / (series.length || 1);
+    series.forEach((s, k) => {
+        g.globalAlpha = .45;
+        g.fillStyle = s.color;
+        s.day.forEach((val, i) => {
+            if (!val)
+                return;
+            const h = Math.max(1, Math.abs(val) / ax.left * unit);
+            g.fillRect(left + slot * (i + .1) + bw * k, val > 0 ? zeroY - h : zeroY, Math.max(.75, bw - (bw > 4 ? 1 : 0)), h);
+        });
+        g.globalAlpha = 1;
+    });
+    // 누적: 선
+    series.forEach(s => {
+        g.beginPath();
+        g.moveTo(left, zeroY);
+        s.sum.forEach((val, i) => { g.lineTo(left + slot * i, py(val)); g.lineTo(left + slot * (i + 1), py(val)); });
+        g.strokeStyle = s.color;
+        g.lineWidth = 2;
+        g.lineJoin = "round";
+        g.stroke();
+        if (n <= 120)
+            s.has.forEach((h, i) => { if (h) {
+                g.beginPath();
+                g.arc(px(i), py(s.sum[i]), small ? 2.5 : 3.5, 0, Math.PI * 2);
+                g.fillStyle = s.color;
+                g.fill();
+            } });
+    });
+    if (at >= 0 && at < n)
+        rule(px(at), top, px(at), bottom, C.ink, 1);
+    return { left, slot, n };
+}
+let blgItGeo = null;
+function blgItShow() {
+    const list = blgItList(blgData), sig = JSON.stringify([blgItMode, list.map(x => [x.name, x.count]), blgItSel]);
+    if (sig !== blgItSig) {
+        blgItSig = sig;
+        const top = blgItBox.scrollTop, focus = blgItBox.contains(document.activeElement) ? document.activeElement.value : null;
+        blgItBox.textContent = "";
+        list.forEach(x => {
+            const lab = document.createElement("label"), cb = document.createElement("input"), num = document.createElement("small");
+            cb.type = "checkbox";
+            cb.value = x.name;
+            cb.checked = blgItSel.some(s => blgItNorm(s) === x.key);
+            num.textContent = x.count + "건";
+            if (cb.checked)
+                lab.style.color = blgItColor(blgItSel.find(s => blgItNorm(s) === x.key));
+            lab.append(cb, document.createTextNode(x.name), num);
+            blgItBox.appendChild(lab);
+        });
+        if (!list.length)
+            blgItBox.textContent = "이 기간에는 [" + BLG_IT_LABEL[blgItMode] + "]을(를) 적은 가계부가 없어요";
+        blgItBox.scrollTop = top;
+        if (focus !== null)
+            blgItBox.querySelectorAll("input").forEach(c => { if (c.value === focus)
+                c.focus({ preventScroll: true }); });
+    }
+    blgItModes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.itmode === blgItMode)));
+    blgItClear.hidden = !blgItSel.length;
+    blgItCv.hidden = !blgItSel.length;
+    blgDlg.classList.toggle("has-items", !!blgItSel.length);
+}
+function blgItPaint() {
+    if (!blgItSel.length)
+        return;
+    const W = Math.max(200, blgItCv.clientWidth), H = Math.max(160, blgItCv.clientHeight);
+    blgItGeo = blgItDraw(blgItCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
+    blgItCv.setAttribute("aria-label", "[" + BLG_IT_LABEL[blgItMode] + "]별 일별 증감·누적 그래프. " + blgItSeries(blgData).map(s => s.name + " " + lgWon(s.total)).join(", "));
+}
+function blgItSet(sel) {
+    blgItSel = blgItSels[blgItMode] = sel;
+    try {
+        localStorage.setItem(blgItMode === "c" ? BLG_IT_CAT_KEY : BLG_IT_KEY, JSON.stringify(sel));
+    }
+    catch (_) { }
+    blgShow();
+}
+const blgItCss = document.createElement("style");
+blgItCss.textContent = [
+    "#blgDlg .it { flex:none; display:flex; flex-direction:column; gap:4px; font-size:13px; }",
+    "#blgDlg .it .hd { display:flex; align-items:center; gap:8px; } #blgDlg .it .hd b { margin-right:auto; }",
+    "#blgDlg .it .hd button { font-size:12px; padding:2px 8px; }",
+    "#blgDlg .it .ls { display:flex; flex-wrap:wrap; gap:4px; max-height:78px; overflow:auto; }",
+    "#blgDlg .it label { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; cursor:pointer; white-space:nowrap; }",
+    "#blgDlg .it label small { color:var(--mute); }",
+    "#blgDlg .it .hd button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
+    "#blgDlg canvas.itcv { flex:none; height:220px; min-height:220px; }",
+    "#blgDlg canvas.itcv[hidden] { display:none; }",
+    "#blgDlg.has-items .box > canvas:not(.itcv) { flex:0 0 auto; height:260px; }"
+].join(" ");
+document.head.appendChild(blgItCss);
+blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목별 그래프 (많은 순)</b><button type="button" data-itmode="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별</button><button type="button" data-itmode="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별</button><button type="button" data-itclear>모두 해제</button></div><div class="ls"></div></div><canvas class="itcv" role="img" hidden></canvas>');
+const blgItBox = blgDlg.querySelector(".it .ls"), blgItClear = blgDlg.querySelector("[data-itclear]"), blgItCv = blgDlg.querySelector("canvas.itcv");
+blgItBox.addEventListener("change", e => {
+    const name = e.target.value, key = blgItNorm(name), on = e.target.checked;
+    blgItSet(on ? blgItSel.concat(name) : blgItSel.filter(s => blgItNorm(s) !== key));
+    if (on)
+        blgItCv.scrollIntoView({ block: "nearest" });
+});
+blgItClear.addEventListener("click", () => blgItSet([]));
+const blgItModes = Array.from(blgDlg.querySelectorAll("[data-itmode]"));
+blgItModes.forEach(b => b.addEventListener("click", () => {
+    blgItMode = b.dataset.itmode;
+    blgItSel = blgItSels[blgItMode];
+    blgItSig = "";
+    try {
+        localStorage.setItem(BLG_IT_MODE_KEY, blgItMode);
+    }
+    catch (_) { }
+    blgShow();
+}));
+const blgItPoint = e => {
+    if (!blgItGeo)
+        return;
+    const i = Math.floor((e.clientX - blgItCv.getBoundingClientRect().left - blgItGeo.left) / blgItGeo.slot);
+    blgPick(i >= 0 && i < blgItGeo.n ? i : -1);
+};
+blgItCv.addEventListener("pointerdown", blgItPoint);
+blgItCv.addEventListener("pointermove", blgItPoint);
 // 스크롤바: 손잡이 위치·길이 = 보이는 기간
 function blgBar() {
     const r = blgRange(), total = r.max - r.min + 1, len = blgWin.to - blgWin.from + 1, W = blgTrack.clientWidth;
@@ -8111,11 +8338,13 @@ function blgShow() {
     if (blgDlg.hidden || !blgData)
         return;
     const W = Math.max(200, blgCv.clientWidth), H = Math.max(120, blgCv.clientHeight); // 창 크기를 따라가요
-    blgGeo = blgDraw(blgCv, blgData, W, H, Math.max(2, window.devicePixelRatio || 1), blgAt);
+    blgItShow();
+    blgGeo = blgDraw(blgCv, blgData, Math.max(200, blgCv.clientWidth), Math.max(120, blgCv.clientHeight), Math.max(2, window.devicePixelRatio || 1), blgAt);
+    blgItPaint();
     blgBar();
     blgCv.setAttribute("aria-label", blgData.title + ". " + blgData.word[0] + " " + lgWon(blgData.start) + ", " + blgData.word[1] + " " + lgWon(blgData.end) + ". 좌우 화살표로 날짜별 잔액을 볼 수 있어요");
     const p = blgData.days[blgAt];
-    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.h ? " · 가계수지 " + lgSigned(p.h) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
+    blgTip.textContent = p ? blgDay(p) + " · 잔액 " + lgWon(p.bal) + (p.h ? " · 가계수지 " + lgSigned(p.h) : "") + (p.a ? " · 자산변동 " + lgSigned(p.a) : "") + blgItSeries(blgData).map(s => s.has[blgAt] ? " · [" + s.name + "] " + lgSigned(s.day[blgAt]) + " (누적 " + (s.sum[blgAt] ? lgSigned(s.sum[blgAt]) : "0") + ")" : "").join("") : "그래프를 가리키거나 누르면 그날의 잔액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
 }
 function blgPick(i) {
     if (!blgData)
@@ -8241,6 +8470,16 @@ blgTrack.addEventListener("pointermove", e => {
 const blgBlob = () => new Promise((ok, no) => {
     const cv = document.createElement("canvas");
     blgDraw(cv, blgData, 1200, 630, 2, -1);
+    if (blgItSel.length) {
+        const low = document.createElement("canvas"), main = document.createElement("canvas");
+        main.width = cv.width;
+        main.height = cv.height;
+        main.getContext("2d").drawImage(cv, 0, 0);
+        blgItDraw(low, blgData, 1200, 360, 2, -1);
+        cv.height = main.height + low.height;
+        cv.getContext("2d").drawImage(main, 0, 0);
+        cv.getContext("2d").drawImage(low, 0, main.height);
+    }
     cv.toBlob(b => b ? ok(b) : no(new Error("png")), "image/png");
 });
 async function blgCopy() {
@@ -8345,7 +8584,7 @@ window.addEventListener("keydown", e => {
         blgPick(blgAt < 0 ? (step > 0 ? 0 : blgData.days.length - 1) : Math.max(0, blgAt + step));
     }
 }, true);
-/* ===== 잔액 그래프 창: 화면 위에 떠 있는 창 (끌어서 이동 · 모서리로 크기 조절 · 투명도) =====
+/* ===== 가계부 그래프 창: 화면 위에 떠 있는 창 (끌어서 이동 · 모서리로 크기 조절 · 투명도) =====
    - 창 안의 클릭은 모두 그래프가 받아요. 창 밖을 누르면 그래프를 닫지 않고 뒤의 메모를 고칠 수 있어요
    - 제목줄을 끌면 창 이동, 오른쪽 아래 모서리를 끌면 크기 조절, [창 －]·[창 ＋]는 창 크기를 80%·125%로 바꿔요 (보이는 기간의 확대·축소는 그래프 아래 [－ 축소]·[＋ 확대])
    - 투명도: 기본 30%, 슬라이더로 0~90%. 창의 위치·크기·투명도는 이 브라우저에 기억해요
@@ -8367,7 +8606,7 @@ try {
 catch (_) { }
 const blgTop = blgDlg.querySelector(".top");
 blgDlg.querySelector(".box").removeAttribute("aria-modal");
-blgTop.querySelector("b").insertAdjacentHTML("afterend", '<label class="op" title="그래프 창을 얼마나 비치게 할지 정해요 (기본 30%). 숫자가 클수록 뒤의 메모가 더 잘 보여요">투명도 <input type="range" min="0" max="90" step="5" aria-label="잔액 그래프 투명도"><output></output></label>' +
+blgTop.querySelector("b").insertAdjacentHTML("afterend", '<label class="op" title="그래프 창을 얼마나 비치게 할지 정해요 (기본 30%). 숫자가 클수록 뒤의 메모가 더 잘 보여요">투명도 <input type="range" min="0" max="90" step="5" aria-label="가계부 그래프 투명도"><output></output></label>' +
     '<button type="button" data-wz="out" title="창 크기를 줄여요">창 －</button><button type="button" data-wz="in" title="창 크기를 키워요">창 ＋</button>');
 blgDlg.insertAdjacentHTML("beforeend", '<div class="rs" title="끌어서 창 크기 조절" role="separator" aria-label="창 크기 조절"></div>');
 const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector(".op output"), blgRs = blgDlg.querySelector(".rs");
@@ -8536,7 +8775,7 @@ blgDlg.addEventListener("click", e => {
         blgSaveWin();
     }
 });
-// 주간 메모·월간 메모의 가계부 줄을 누르면 그 주·그 달의 잔액 그래프 (날짜 줄 .cm-d 는 예전처럼 가계부 입력창)
+// 주간 메모·월간 메모의 가계부 줄을 누르면 그 주·그 달의 가계부 그래프 (날짜 줄 .cm-d 는 예전처럼 가계부 입력창)
 document.addEventListener("click", e => {
     const t = e.target;
     if (!t || !t.closest || t.closest("#blgDlg, .cm-d"))
@@ -8564,11 +8803,11 @@ WKP.forEach(p => {
         return;
     p.money.tabIndex = 0;
     p.money.setAttribute("role", "button");
-    p.money.title = "눌러서 이 주의 잔액 그래프 보기";
+    p.money.title = "눌러서 이 주의 가계부 그래프 보기";
 });
 mlgBox.tabIndex = 0;
 mlgBox.setAttribute("role", "button");
-mlgBox.title = "눌러서 이 달의 잔액 그래프 보기";
+mlgBox.title = "눌러서 이 달의 가계부 그래프 보기";
 // 창 크기가 바뀌면 그래프를 새 크기로 다시 그려요
 if (window.ResizeObserver) {
     let blgRaf = 0;
@@ -8629,7 +8868,7 @@ const blgButton = id => {
     const b = document.createElement("button");
     b.type = "button";
     b.id = id;
-    b.textContent = "잔액 그래프";
+    b.textContent = "가계부 그래프";
     b.title = "날짜별 잔액을 그래프로 보고, 그림으로 복사·저장해요";
     b.addEventListener("click", e => { e.stopPropagation(); blgOpen(); });
     return b;
