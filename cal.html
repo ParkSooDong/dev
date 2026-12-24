@@ -8234,7 +8234,10 @@ function blgItDraw(cv, data, W, H, scale, at) {
 }
 let blgItGeo = null;
 function blgItShow() {
-    const list = blgItList(blgData), sig = JSON.stringify([blgItMode, list.map(x => [x.name, x.count]), blgItSel]);
+    // 체크한 항목은 목록 맨 앞에 두고, 검색 중에도 계속 보여 줘요
+    const all = blgItList(blgData), q = blgItNorm(blgItFind.value), isOn = x => blgItSel.some(s => blgItNorm(s) === x.key);
+    const list = all.filter(isOn).concat(all.filter(x => !isOn(x) && x.key.includes(q)));
+    const sig = JSON.stringify([blgItMode, q, list.map(x => [x.name, x.count]), blgItSel]);
     if (sig !== blgItSig) {
         blgItSig = sig;
         const top = blgItBox.scrollTop, focus = blgItBox.contains(document.activeElement) ? document.activeElement.value : null;
@@ -8250,7 +8253,9 @@ function blgItShow() {
             lab.append(cb, document.createTextNode(x.name), num);
             blgItBox.appendChild(lab);
         });
-        if (!list.length)
+        if (q && !list.some(x => x.key.includes(q)))
+            blgItBox.append("'" + blgItFind.value.trim() + "' 검색 결과가 없어요");
+        if (!all.length && !list.length)
             blgItBox.textContent = "이 기간에는 [" + BLG_IT_LABEL[blgItMode] + "]을(를) 적은 가계부가 없어요";
         blgItBox.scrollTop = top;
         if (focus !== null)
@@ -8286,6 +8291,7 @@ blgItCss.textContent = [
     "#blgDlg .it .ls { display:flex; flex-wrap:wrap; gap:4px; max-height:78px; overflow:auto; }",
     "#blgDlg .it label { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; cursor:pointer; white-space:nowrap; }",
     "#blgDlg .it label small { color:var(--mute); }",
+    "#blgDlg .it input.q { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:6px; padding:4px 8px; } #blgDlg .it .ls { align-content:flex-start; } @media (pointer:coarse) { #blgDlg .it input.q { font-size:16px; } }",
     "#blgDlg .it .hd button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
     "#blgDlg canvas.itcv { flex:none; height:220px; min-height:220px; }",
     "#blgDlg canvas.itcv[hidden] { display:none; }",
@@ -8293,8 +8299,18 @@ blgItCss.textContent = [
     "#blgDlg.has-items canvas.itcv { flex:1 0 260px; height:auto; min-height:260px; }"
 ].join(" ");
 document.head.appendChild(blgItCss);
-blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목별 그래프 (많은 순)</b><button type="button" data-itmode="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별</button><button type="button" data-itmode="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별</button><button type="button" data-itclear>모두 해제</button></div><div class="ls"></div></div><canvas class="itcv" role="img" hidden></canvas>');
+blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목별 그래프 (많은 순)</b><button type="button" data-itmode="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별</button><button type="button" data-itmode="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별</button><button type="button" data-itclear>모두 해제</button></div><input type="search" class="q" placeholder="항목 이름 검색" aria-label="항목 이름 검색" autocomplete="off"><div class="ls"></div></div><canvas class="itcv" role="img" hidden></canvas>');
 const blgItBox = blgDlg.querySelector(".it .ls"), blgItClear = blgDlg.querySelector("[data-itclear]"), blgItCv = blgDlg.querySelector("canvas.itcv");
+const blgItFind = blgDlg.querySelector(".it input.q");
+blgItFind.addEventListener("input", () => {
+    // 검색하는 동안 목록 높이를 유지해 창이 들썩이지 않게 해요
+    if (!blgItFind.value)
+        blgItBox.style.minHeight = "";
+    else if (!blgItBox.style.minHeight)
+        blgItBox.style.minHeight = blgItBox.offsetHeight + "px";
+    blgShow();
+    blgItBox.scrollTop = 0;
+});
 blgItBox.addEventListener("change", e => {
     const name = e.target.value, key = blgItNorm(name), on = e.target.checked;
     blgItSet(on ? blgItSel.concat(name) : blgItSel.filter(s => blgItNorm(s) !== key));
@@ -8307,6 +8323,8 @@ blgItModes.forEach(b => b.addEventListener("click", () => {
     blgItMode = b.dataset.itmode;
     blgItSel = blgItSels[blgItMode];
     blgItSig = "";
+    blgItFind.value = "";
+    blgItBox.style.minHeight = "";
     try {
         localStorage.setItem(BLG_IT_MODE_KEY, blgItMode);
     }
