@@ -817,13 +817,14 @@ window.NEWMM_AREAS = {
     [dAll, dNone, dOk, dNo].forEach(b => { b.type = "button"; });
     const drow1 = el("div", "areaRow"); drow1.append(dAll, dNone, dsumEl);
     const drow2 = el("div", "areaRow"); drow2.style.cssText = "justify-content:flex-end;margin-top:10px"; drow2.append(dOk, dNo);
-    const dLay = el("button", "", "배치(Layout)만 삭제"); dLay.type = "button"; dLay.id = "layDelBtn";
+    const dLay = el("button", "", "전체 배치(Layout) 삭제"); dLay.type = "button"; dLay.id = "layDelBtn";
     dLay.addEventListener("click", () => {
         if (!window.deleteLayout || !confirm("이 화면의 배치(Layout)만 지우고 처음 모양으로 되돌릴까요? 메모 내용은 그대로예요. DB 모드에서는 같은 화면을 쓰는 다른 PC에도 적용돼요.")) return;
         window.deleteLayout(); delClose(); areaToast("배치를 처음 모양으로 되돌렸어요");
     });
-    const drow3 = el("div", "areaRow"); drow3.append(dLay, el("span", "sum", "메모 내용은 남아요"));
-    dbox.append(el("h3", "", "영역 메모 삭제"), el("p", "", "지울 영역을 체크하세요. 체크한 영역의 메모(본문·표·그림 포함)가 모두 삭제돼요. 숨겨 둔 영역도 고를 수 있어요."), dgrid, drow1, drow3, drow2);
+    const drow3 = el("div", ""); drow3.style.cssText = "margin-top:14px;padding-top:12px;border-top:1px solid var(--line)";
+    drow3.append(el("h3", "", "화면 배치(Layout) 삭제"), el("p", "", "위의 영역 체크와 상관없이 화면 전체의 배치를 처음 모양으로 되돌려요. 영역별로는 지울 수 없고, 메모 내용은 남아요."), dLay);
+    dbox.append(el("h3", "", "영역 메모 삭제"), el("p", "", "지울 영역을 체크하세요. 체크한 영역의 메모(본문·표·그림 포함)가 모두 삭제돼요. 숨겨 둔 영역도 고를 수 있어요."), dgrid, drow1, drow2, drow3);
     del.append(dbox); document.body.append(del);
     window.parent.NEWMM_SHARED_DOM.mountWipeSection(window, dbox, "memo");
 
