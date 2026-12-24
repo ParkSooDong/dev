@@ -8430,6 +8430,15 @@ blgDlg.querySelector("[data-swap]").insertAdjacentHTML("beforebegin", '<label cl
 const blgRatioSel = blgDlg.querySelector(".ratio select");
 // 다른 화면에서 [기본값으로 초기화]를 해도 열려 있는 그래프가 바로 따라가요
 window.addEventListener("storage", e => {
+    if (e.newValue === null && (e.key === BLG_IT_KEY || e.key === BLG_IT_CAT_KEY)) {
+        blgItSels[e.key === BLG_IT_CAT_KEY ? "c" : "t"] = [];
+        blgItSel = blgItSels[blgItMode];
+        blgItSig = "";
+        blgAuto = true;
+        if (!blgDlg.hidden)
+            blgShow();
+        return;
+    }
     if (e.newValue !== null || (e.key !== BLG_RATIO_KEY && e.key !== BLG_VIEW_KEY))
         return;
     if (e.key === BLG_RATIO_KEY)
@@ -10629,7 +10638,7 @@ document.getElementById("resetAll").addEventListener("click", async () => {
     try {
         localStorage.removeItem(TKEY); localStorage.removeItem("mm-datecalc-hist"); localStorage.removeItem("mm-datecalc-n"); window.dispatchEvent(new Event("mm-datecalc-reset"));
         localStorage.removeItem("memo-font");
-        localStorage.removeItem("memo-cal-graph-win"); ["memo-cal-graph-ratios", "memo-cal-graph-ratio", "memo-cal-graph-view", "memo-cal-graph-item-mode"].forEach(k => localStorage.removeItem(k)); localStorage.removeItem("memo-cal-pick-win");
+        localStorage.removeItem("memo-cal-graph-win"); ["memo-cal-graph-ratios", "memo-cal-graph-ratio", "memo-cal-graph-view", "memo-cal-graph-item-mode", "memo-cal-graph-items", "memo-cal-graph-cats"].forEach(k => localStorage.removeItem(k)); localStorage.removeItem("memo-cal-pick-win");
         localStorage.removeItem("memo-split");
         window.clearLayoutPrefs && window.clearLayoutPrefs();
     }
