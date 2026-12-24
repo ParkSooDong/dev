@@ -163,36 +163,53 @@ const DB_DOWNLOAD_URLS = [
 ];
 /* ===== 상단 티커: 파일명은 아래 TICKER_URL 만 바꾸면 돼요 ===== */
 const TICKER_URL = "guide/notice_ticker.html";
-
-let text = "";
-
-const build = () => {
-  const s = document.createElement("span");
-  s.textContent = text;
-
-  const ticker = document.querySelector("#ticker");
-  ticker.innerHTML = "";
-  ticker.appendChild(s);
-};
-
-const load = () => fetch(TICKER_URL, { cache: "no-store" })
-  .then(r => r.ok ? r.text() : Promise.reject(r.status))
-  .then(html => {
-    const d = new DOMParser().parseFromString(html, "text/html");
-
-    d.querySelectorAll("script,style").forEach(n => n.remove());
-
-    const t = d.body.textContent.replace(/\s+/g, " ").trim();
-
-    if (t !== text) {
-      text = t;
-      build();
-    }
-  })
-  .catch(err => console.warn("Ticker load error:", err));
-
-load();
-setInterval(load, 30000);
+(() => {
+    const bc = !!document.getElementById("mslot"), st = document.createElement("style");
+    st.textContent = ":root{--tk-h:26px}#ticker{position:fixed;top:0;left:0;right:0;z-index:90;box-sizing:border-box;height:calc(var(--tk-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden;background:var(--bg);border-bottom:1px solid rgba(128,128,128,.35);font:13px/25px system-ui,sans-serif;white-space:nowrap;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}"
+        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px;color:var(--mfg)}"
+        + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
+              : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
+    document.head.appendChild(st);
+    const box = document.createElement("div"), track = document.createElement("div");
+    box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
+    const BASE_SPEED = 60; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
+    let text = "", period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0;
+    const build = () => {
+        track.textContent = "";
+        if (!text) { period = 0; return; }
+        const add = () => { const s = document.createElement("span"); s.textContent = text; track.appendChild(s); return s; };
+        period = add().getBoundingClientRect().width;
+        for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add();
+    };
+    const load = () => fetch(TICKER_URL, { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(html => {
+        const d = new DOMParser().parseFromString(html, "text/html");
+        d.querySelectorAll("script,style").forEach(n => n.remove());
+        const t = d.body.textContent.replace(/\s+/g, " ").trim();
+        if (t !== text) { text = t; build(); }
+    }).catch(e => console.warn("ticker", TICKER_URL, e));
+    const engage = e => { hover = true; anchor = e.clientX; live = 0; };
+    const leave = () => { hover = false; clearTimeout(idle); };
+    box.addEventListener("pointerenter", engage);
+    box.addEventListener("pointerdown", engage);
+    box.addEventListener("pointerleave", leave);
+    box.addEventListener("pointercancel", leave);
+    box.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") leave(); });
+    box.addEventListener("pointermove", e => {
+        if (!hover) engage(e);
+        const d = e.clientX - anchor, n = Math.abs(d);
+        live = n < 10 ? 0 : (n < 80 ? 40 : n < 200 ? 160 : 320) * (d < 0 ? 1 : -1); /* 왼쪽으로 움직이면 왼쪽으로 흘러요 */
+        if (live) keep = live;
+        clearTimeout(idle);
+        idle = setTimeout(() => { anchor = e.clientX; live = 0; }, 350);
+    });
+    const frame = now => {
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+        if (period > 0) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
+        requestAnimationFrame(frame);
+    };
+    addEventListener("resize", build);
+    load(); setInterval(load, 600000); requestAnimationFrame(frame);
+})();
 
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 날씨 효과(눈·비·안개·황사·번개·계절 입자·맑은 날 햇살): 헤더의 [타이머]와 [날짜 계산기] 사이 작은 아이콘 토글 (기본값: 켬) =====
