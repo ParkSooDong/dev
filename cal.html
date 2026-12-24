@@ -7800,7 +7800,7 @@ blgCss.textContent = [
     "#blgDlg .top button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }",
     "#blgDlg .rs { position:absolute; right:0; bottom:0; width:26px; height:26px; cursor:nwse-resize; touch-action:none; pointer-events:auto; border-radius:0 0 12px 0; background:linear-gradient(135deg, transparent 0 52%, var(--mute) 52% 60%, transparent 60% 72%, var(--mute) 72% 80%, transparent 80%); }",
     "#blgDlg.pass { pointer-events:none; }",
-    "#blgDlg.pass .top, #blgDlg.pass .rs { pointer-events:auto; }",
+    "#blgDlg.pass .top, #blgDlg.pass .rs, #blgDlg.pass .rg button, #blgDlg.pass .sb { pointer-events:auto; }",
     "#blgDlg.pass .box { border-style:dashed; }",
     "#blgDlg.pass .top b::after { content:' · 뒤 메모 편집 중 (그래프를 누르면 다시 사용)'; font-weight:400; font-size:11px; color:var(--mute); }",
     "@media (max-width:720px) { #blgDlg .top button { padding:4px 7px; font-size:12px; } #blgDlg .top .op input { width:64px; } }",
@@ -7884,6 +7884,8 @@ function blgAnchor() {
     return sel >= first && sel \u003c= last ? sel : same;
 }
 ["pointerdown", "focusin"].forEach(type => document.addEventListener(type, e => {
+    if (!blgDlg.hidden && blgPass && !blgDlg.contains(e.target) && blgHit(e))
+        return; // [뒤 메모 편집] 중에 그래프를 누른 것은 뒤의 날짜 칸을 고른 게 아니에요
     const el = e.target.closest && e.target.closest(".calcell, .wkmemo .cm-d[data-k], #ledger .lg-cell[data-k]");
     if (!el)
         return;
@@ -8642,6 +8644,8 @@ document.addEventListener("pointerdown", e => {
             blgSetPass(true); // 창 밖(뒤의 메모 등)을 누르면 [뒤 메모 편집]
         return;
     }
+    if (blgDlg.contains(e.target) && e.target.closest(".rg button, .sb"))
+        blgSetPass(false); // 아래쪽 조작 버튼·스크롤바는 누르는 즉시 동작해요
     if (inside || (e.button || 0) > 0)
         return;
     if (blgHit(e)) { // 통과 상태에서 그래프를 누르면 다시 그래프 기능
