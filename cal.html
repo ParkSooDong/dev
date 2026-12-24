@@ -72,8 +72,57 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - DB_DOWNLOAD_URLS 는 위 DB_URL_INPUTS 와 줄 순서가 1:1 이에요. 빈 문자열이면 눌러도 아무 일도 없어요.
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_cal.html";
+/* ===== 상단 티커: 파일명은 아래 TICKER_URL 만 바꾸면 돼요 ===== */
+const TICKER_URL = "guide/notice_ticker.html";
+(() => {
+    const bc = !!document.getElementById("mslot"), st = document.createElement("style");
+    st.textContent = ":root{--tk-h:26px}#ticker{position:fixed;top:0;left:0;right:0;z-index:90;box-sizing:border-box;height:calc(var(--tk-h) + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);overflow:hidden;background:var(--bg);border-bottom:1px solid rgba(128,128,128,.35);font:13px/25px system-ui,sans-serif;white-space:nowrap;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}"
+        + "#ticker div{display:flex;width:max-content;will-change:transform}#ticker span{flex:none;padding-right:80px}"
+        + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
+              : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
+    document.head.appendChild(st);
+    const box = document.createElement("div"), track = document.createElement("div");
+    box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
+    const BASE_SPEED = 60; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
+    let text = "", period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0;
+    const build = () => {
+        track.textContent = "";
+        if (!text) { period = 0; return; }
+        const add = () => { const s = document.createElement("span"); s.textContent = text; track.appendChild(s); return s; };
+        period = add().getBoundingClientRect().width;
+        for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add();
+    };
+    const load = () => fetch(TICKER_URL, { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject(r.status)).then(html => {
+        const d = new DOMParser().parseFromString(html, "text/html");
+        d.querySelectorAll("script,style").forEach(n => n.remove());
+        const t = d.body.textContent.replace(/\s+/g, " ").trim();
+        if (t !== text) { text = t; build(); }
+    }).catch(e => console.warn("ticker", TICKER_URL, e));
+    const engage = e => { hover = true; anchor = e.clientX; live = 0; };
+    const leave = () => { hover = false; clearTimeout(idle); };
+    box.addEventListener("pointerenter", engage);
+    box.addEventListener("pointerdown", engage);
+    box.addEventListener("pointerleave", leave);
+    box.addEventListener("pointercancel", leave);
+    box.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") leave(); });
+    box.addEventListener("pointermove", e => {
+        if (!hover) engage(e);
+        const d = e.clientX - anchor, n = Math.abs(d);
+        live = n < 10 ? 0 : (n < 80 ? 40 : n < 200 ? 160 : 320) * (d < 0 ? 1 : -1); /* 왼쪽으로 움직이면 왼쪽으로 흘러요 */
+        if (live) keep = live;
+        clearTimeout(idle);
+        idle = setTimeout(() => { anchor = e.clientX; live = 0; }, 350);
+    });
+    const frame = now => {
+        const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+        if (period > 0) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
+        requestAnimationFrame(frame);
+    };
+    addEventListener("resize", build);
+    load(); setInterval(load, 600000); requestAnimationFrame(frame);
+})();
 const DB_DOWNLOAD_URLS = [
-    "", // DB1
+    "guide/new_clover.jpg", // DB1
     "", // DB2
     "", // DB3
     "", // DB4
@@ -10607,35 +10656,48 @@ document.addEventListener("keydown", e => {
 document.getElementById("resetAll").addEventListener("click", async () => {
     if (!confirm("타이머 목표 시각을 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
         return;
-    if (typeof window.NEWMM_RESET_WEATHER_LOCATION === "function") window.NEWMM_RESET_WEATHER_LOCATION();
     const clearMemo = memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기");
-    if (clearMemo) memoAll.value = "";
-    if (clearMemo) {
+    /* 확인이 끝나기 전에는 화면·설정을 바꾸지 않아요: DB 연결과 저장(PC 모드는 브라우저 저장)이 확인된 뒤에만 초기화 */
+    const resetBtn = document.getElementById("resetAll");
+    if (resetBtn.disabled) return;
+    resetBtn.disabled = true;
+    const before = memoAll.value;
+    let changed = false, step = "DB 연결";
+    const store = async () => {
+        if (!useFb) { if (!saveLocal()) throw new Error("local save"); return; }
+        dirty = true;
+        editAt = Date.now();
+        while (saving)
+            await new Promise(r => setTimeout(r, 100));
+        await save(false, true);
+        if (dirty) throw new Error("db save");
+    };
+    try {
         if (useFb) {
-            dirty = true;
-            editAt = Date.now();
-            while (saving)
-                await new Promise(r => setTimeout(r, 100));
-            await save(false, true);
-            if (dirty) {
-                say("DB에 메모 삭제를 저장하지 못해 초기화를 중단했어요", "err");
-                return;
-            }
+            if (!ready || !dbSet || switching || connecting) throw new Error("not connected");
+            const r = await fetchT(URL_AT, { cache: "no-store" }, 10000);
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            const at = await r.json();
+            if (typeof at === "number" && at > knownAt) { step = "다른 기기의 새 메모 확인"; throw new Error("newer"); }
         }
-        else
+        step = useFb ? "DB 저장" : "브라우저 저장";
+        await store();
+        changed = true;
+        if (clearMemo) memoAll.value = "";
+        if (typeof visIdx !== "undefined" && typeof setVisibleAreaCount === "function" && visIdx.join() !== "0,1,2") setVisibleAreaCount(3);
+        await store();
+    } catch (e) {
+        console.warn("reset", e);
+        if (changed) { /* 바꾼 내용을 되돌려 다시 저장해요 */
+            memoAll.value = before;
+            if (useFb) { dirty = true; editAt = Date.now(); schedule(); }
             saveLocal();
-    }
-    /* 표시 영역·붙여 보기·배치 초기화: 저장이 막히기 전에, 현재 작업공간(PC·DBn)에 반영해요 */
-    if (typeof visIdx !== "undefined" && typeof setVisibleAreaCount === "function" && visIdx.join() !== "0,1,2") {
-        setVisibleAreaCount(3);
-        if (useFb) {
-            dirty = true;
-            editAt = Date.now();
-            while (saving)
-                await new Promise(r => setTimeout(r, 100));
-            await save(false, true);
         }
+        resetBtn.disabled = false;
+        say(step + "을(를) 확인하지 못해 초기화하지 않았어요", "err");
+        return;
     }
+    if (typeof window.NEWMM_RESET_WEATHER_LOCATION === "function") window.NEWMM_RESET_WEATHER_LOCATION();
     saveLocal();
     try { localStorage.removeItem("memo-flush"); localStorage.removeItem("memo-flush-bar"); } catch (e) { }
     await (window.clearLayoutPrefs && window.clearLayoutPrefs()); /* DB 사용 중이면 DB 의 배치도 처음 상태가 된 뒤 새로고침 */
