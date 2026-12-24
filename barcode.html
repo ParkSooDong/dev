@@ -664,8 +664,26 @@ window.NEWMM_AREAS = {
     const ctl = el("span"); ctl.id = "areaCountCtl";
     const pickBtn = el("button", "fbbtn", ""); pickBtn.type = "button"; pickBtn.id = "areaPickBtn"; pickBtn.title = "보일 영역을 고르고 영역별 화면 비율을 바꿔요 (기본: 가·나·다, 100%)";
     const delBtn = el("button", "fbbtn dng", "영역 삭제"); delBtn.type = "button"; delBtn.id = "areaDelBtn"; delBtn.title = "영역을 골라 그 영역의 메모를 모두 지웁니다 (전체 또는 체크한 영역만)";
-    ctl.append(pickBtn, delBtn);
+    // [툴바 숨김] ↔ [툴바 보임]: 버튼 하나로 서식 툴바를 숨기거나 보여요 (이 브라우저에 기억, 기본: 보임)
+    const TBH_KEY = "barcode-tb-hide";
+    const tbhBtn = el("button", "fbbtn"); tbhBtn.type = "button"; tbhBtn.id = "tbhBtn";
+    let tbhOff = false;
+    try { tbhOff = localStorage.getItem(TBH_KEY) === "1"; } catch (_) { }
+    css.textContent += " body.tbhide #tb, body.tbhide #tbar { display:none !important; }";
+    const tbhApply = () => {
+        tbhBtn.textContent = tbhOff ? "툴바 보임" : "툴바 숨김";
+        tbhBtn.title = tbhOff ? "서식 툴바를 다시 보여요" : "서식 툴바를 숨겨요";
+        document.body.classList.toggle("tbhide", tbhOff);
+        window.dispatchEvent(new Event("resize")); // 메모 영역 크기를 다시 맞춰요
+    };
+    tbhBtn.addEventListener("click", () => {
+        tbhOff = !tbhOff;
+        try { localStorage.setItem(TBH_KEY, tbhOff ? "1" : "0"); } catch (_) { }
+        tbhApply();
+    });
+    ctl.append(pickBtn, tbhBtn, delBtn);
     const hdr = document.querySelector("header"); if (hdr) hdr.append(ctl);
+    tbhApply();
 
     const pick = el("div"); pick.id = "areaPick"; pick.hidden = true; pick.setAttribute("role", "dialog"); pick.setAttribute("aria-label", "표시 영역 선택");
     const pgrid = el("div", "areaGrid"); const pcb = [];
