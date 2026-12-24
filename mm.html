@@ -10350,6 +10350,15 @@ try {
 }
 catch (_) { }
 blgItSel = blgItSels[blgItMode];
+// 분류별·내용별 그래프에서 차트 영역이 차지하는 세로 비율(%)
+const BLG_RATIO_KEY = "memo-cal-graph-ratio", BLG_RATIOS = [50, 55, 60, 65, 70, 75, 80];
+let blgRatio = 50;
+try {
+    const sv = Number(localStorage.getItem(BLG_RATIO_KEY));
+    if (BLG_RATIOS.includes(sv))
+        blgRatio = sv;
+}
+catch (_) { }
 const blgItNorm = s => String(s || "").replace(/\\s+/g, "").toLowerCase();
 const blgItVal = r => lgBalOf({ h: lgH(r), a: r.a || 0 });
 const blgItMatch = (text, key) => blgItMode === "c" ? text === key : text.includes(key);
@@ -10400,10 +10409,10 @@ function blgItHead(g, data, series, W) {
     g.font = font(fs);
     return blgFlow(g, [["■ 그날 증감(막대·" + (blgSwap ? "오른쪽" : "왼쪽") + " 축)", mute], ["━ 누적(선·" + (blgSwap ? "왼쪽" : "오른쪽") + " 축)", mute]], pad, y, W - pad * 2, fs + 7);
 }
-// 차트 영역(위 눈금~아래 눈금)이 전체 높이의 50% 이상이 되는 가장 낮은 높이
+// 차트 영역(위 눈금~아래 눈금)이 전체 높이의 선택한 비율 이상이 되는 가장 낮은 높이
 function blgItNeed(W) {
     const g = document.createElement("canvas").getContext("2d");
-    return Math.ceil(2 * (blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22));
+    return Math.ceil((blgItHead(g, blgData, blgItSeries(blgData), W) + 6 + 22) * 100 / (100 - blgRatio));
 }
 function blgItDraw(cv, data, W, H, scale, at) {
     const css = getComputedStyle(document.documentElement), v = (name, d) => css.getPropertyValue(name).trim() || d;
@@ -10549,11 +10558,17 @@ blgItCss.textContent = [
     "#blgDlg .it .hd button[aria-pressed=true] { background:var(--ink); color:var(--card); border-color:var(--ink); }",
     "#blgDlg .box > canvas:not(.itcv) { flex:1 0 260px; min-height:260px; }",
     "#blgDlg canvas[hidden], #blgDlg .it[hidden] { display:none; }",
+    "#blgDlg .ratio { display:inline-flex; align-items:center; gap:4px; font-size:12px; white-space:nowrap; } #blgDlg .ratio[hidden] { display:none; }",
+    "#blgDlg .ratio select { font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:3px 4px; }",
+    "#blgDlg.fold .it .ls, #blgDlg.fold .it input.q { display:none; }",
+    "#blgDlg.tight .box { gap:3px; padding:6px 8px; } #blgDlg.tight .top { gap:3px; } #blgDlg.tight .tip { min-height:0; font-size:11px; line-height:1.3; } #blgDlg.tight .tip[data-hint] { display:none; }",
+    "#blgDlg.tight .top button, #blgDlg.tight .vw button, #blgDlg.tight .it .hd button { padding-top:2px; padding-bottom:2px; } #blgDlg.tight .rg button { height:28px; } #blgDlg.tight .sb button, #blgDlg.tight .sb .tr { height:26px; } #blgDlg.tight .top button.wc { height:22px; }",
+    "@media (pointer:coarse) { #blgDlg.tight .rg button, #blgDlg.tight .sb button, #blgDlg.tight .sb .tr { height:32px; } }",
     "#blgDlg .vw { display:flex; gap:4px; flex:none; } #blgDlg .vw button { flex:1; min-width:0; padding:5px 4px; white-space:nowrap; }",
     "#blgDlg .vw button[aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }"
 ].join(" ");
 document.head.appendChild(blgItCss);
-blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목 선택 (많은 순)</b><button type="button" data-itclear>모두 해제</button></div><input type="search" class="q" placeholder="항목 이름 검색" aria-label="항목 이름 검색" autocomplete="off"><div class="ls"></div></div><canvas class="itcv" tabindex="0" role="img" hidden></canvas>');
+blgDlg.querySelector(".box").insertAdjacentHTML("beforeend", '<div class="it"><div class="hd"><b>항목 선택 (많은 순)</b><button type="button" data-fold></button><button type="button" data-itclear>모두 해제</button></div><input type="search" class="q" placeholder="항목 이름 검색" aria-label="항목 이름 검색" autocomplete="off"><div class="ls"></div></div><canvas class="itcv" tabindex="0" role="img" hidden></canvas>');
 blgCv.after(blgDlg.querySelector("canvas.itcv"));
 blgCv.insertAdjacentHTML("beforebegin", '<div class="vw" role="group" aria-label="그래프 종류"><button type="button" data-view="b">잔액 그래프</button><button type="button" data-view="c" title="[분류]가 같은 줄을 날짜별로 합산해요">분류별 그래프</button><button type="button" data-view="t" title="[내용]에 항목 이름이 들어 있는 줄을 날짜별로 합산해요">내용별 그래프</button></div>');
 const blgItBox = blgDlg.querySelector(".it .ls"), blgItClear = blgDlg.querySelector("[data-itclear]"), blgItCv = blgDlg.querySelector("canvas.itcv");
@@ -10569,6 +10584,7 @@ blgItFind.addEventListener("input", () => {
 });
 blgItBox.addEventListener("change", e => {
     const name = e.target.value, key = blgItNorm(name), on = e.target.checked;
+    blgFold = false;
     blgItSet(on ? blgItSel.concat(name) : blgItSel.filter(s => blgItNorm(s) !== key));
 });
 blgItClear.addEventListener("click", () => blgItSet([]));
@@ -10576,6 +10592,7 @@ function blgSetView(view) {
     if (view === blgView)
         return;
     blgView = view;
+    blgFold = null;
     if (view !== "b") {
         blgItMode = view;
         blgItSel = blgItSels[view];
@@ -10595,6 +10612,53 @@ function blgSetView(view) {
     blgShow();
 }
 blgDlg.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => blgSetView(b.dataset.view)));
+// 세로스크롤 줄이기: 화면에 다 안 들어가면 ① 항목 목록을 접고 ② 여백을 줄여요
+let blgFold = null; // null=자동 / true=접기 / false=펼치기 (사용자가 고른 값)
+const blgFoldBtn = blgDlg.querySelector("[data-fold]");
+const blgFoldUi = () => {
+    const folded = blgDlg.classList.contains("fold");
+    blgFoldBtn.textContent = folded ? "목록 펼치기" : "목록 접기";
+    blgFoldBtn.setAttribute("aria-expanded", String(!folded));
+};
+function blgFit() {
+    if (blgDlg.hidden || blgDlg.classList.contains("mini"))
+        return;
+    const box = blgDlg.querySelector(".box"), top = box.scrollTop, height = blgDlg.style.height, max = window.innerHeight - 8;
+    const over = () => blgDlg.offsetHeight > max, item = blgView !== "b";
+    blgDlg.style.height = "auto";
+    blgDlg.classList.remove("tight");
+    blgDlg.classList.toggle("fold", item && blgFold === true);
+    if (item && blgFold === null && over())
+        blgDlg.classList.add("fold");
+    if (over())
+        blgDlg.classList.add("tight");
+    blgDlg.style.height = height;
+    box.scrollTop = top;
+    blgFoldUi();
+}
+blgFoldBtn.addEventListener("click", () => {
+    blgFold = !blgDlg.classList.contains("fold");
+    blgAt = -1;
+    blgTall.h = 0;
+    blgPlace();
+    blgShow();
+});
+// 차트 높이 비율 선택 (버튼 줄에 두고, 분류별·내용별에서만 보여요)
+blgDlg.querySelector("[data-swap]").insertAdjacentHTML("beforebegin", '<label class="ratio" title="그래프 세로높이에서 차트 영역이 차지하는 비율">차트 높이 <select aria-label="차트 높이 비율">' + BLG_RATIOS.map(n => '<option value="' + n + '">' + n + '%</option>').join("") + '</select></label>');
+const blgRatioSel = blgDlg.querySelector(".ratio select");
+blgRatioSel.value = String(blgRatio);
+blgRatioSel.addEventListener("change", () => {
+    blgRatio = Number(blgRatioSel.value);
+    blgFold = null;
+    try {
+        localStorage.setItem(BLG_RATIO_KEY, String(blgRatio));
+    }
+    catch (_) { }
+    blgAt = -1;
+    blgTall.h = 0;
+    blgPlace();
+    blgShow();
+});
 // 스크롤바: 손잡이 위치·길이 = 보이는 기간
 function blgBar() {
     const r = blgRange(), total = r.max - r.min + 1, len = blgWin.to - blgWin.from + 1, W = blgTrack.clientWidth;
@@ -10610,12 +10674,13 @@ function blgBar() {
     blgRg.textContent = a.y + "." + pad(a.m + 1) + "." + pad(a.d) + " ~ " + (z.y === a.y ? "" : z.y + ".") + pad(z.m + 1) + "." + pad(z.d) + " (" + len + "일)";
     return { total, len, W, w };
 }
-function blgShow() {
+function blgShow(depth) {
     if (blgDlg.hidden || !blgData)
         return;
     const bal = blgView === "b";
     blgDlg.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === blgView)));
     blgCv.hidden = !bal;
+    blgDlg.querySelector(".ratio").hidden = bal;
     blgDlg.querySelector(".it").hidden = bal;
     if (!bal)
         blgItShow();
@@ -10636,18 +10701,20 @@ function blgShow() {
         const found = blgItSeries(blgData).map(s => s.has[blgAt] ? " · " + s.name + " " + lgSigned(s.day[blgAt]) + " (누적 " + (s.sum[blgAt] ? lgSigned(s.sum[blgAt]) : "0") + ")" : "").join("");
         blgTip.textContent = !blgItSel.length ? "아래에서 항목을 고르면 그래프가 보여요" : p ? blgDay(p) + (found || " · 고른 항목의 내역이 없어요") : "그래프를 가리키거나 누르면 그날의 금액이 보여요 · 두 손가락으로 벌리면 확대, 오므리면 축소";
     }
+    blgTip.toggleAttribute("data-hint", blgAt < 0);
     blgBar();
-    if (blgRefit())
-        blgShow();
+    const again = typeof depth === "number" ? depth : 0;
+    if (again < 3 && blgRefit())
+        blgShow(again + 1);
 }
 // 내용 높이가 달라지면 창 높이를 다시 맞춰요 (날짜를 가리키는 동안에는 모자랄 때만 늘려요)
 function blgRefit() {
     const box = blgDlg.querySelector(".box");
     if (blgDlg.classList.contains("mini") || (blgAt >= 0 && box.scrollHeight <= box.clientHeight + 1))
         return false;
-    const before = blgDlg.style.height;
+    const state = () => blgDlg.style.height + "|" + blgDlg.className, before = state();
     blgPlace();
-    return blgDlg.style.height !== before;
+    return state() !== before;
 }
 function blgPick(i) {
     if (!blgData)
@@ -10698,6 +10765,7 @@ function blgOpen(from, to) {
     }
     blgSteps.length = 0;
     blgAuto = blgView !== "b";
+    blgFold = null;
     blgData = blgCollect();
     blgAt = -1;
     blgDlg.classList.remove("mini");
@@ -10936,7 +11004,7 @@ const blgOp = blgTop.querySelector(".op input"), blgOpOut = blgTop.querySelector
     xBtn.setAttribute("aria-label", "닫기");
     xBtn.appendChild(window.NEWMM_WINICON("x"));
     const t1 = blgTop.querySelector("b"), op1 = blgTop.querySelector(".op");
-    const rest = ["[data-wz=out]", "[data-wz=in]", "[data-swap]", "[data-copy]", "[data-save]"].map(s => blgTop.querySelector(s));
+    const rest = ["[data-wz=out]", "[data-wz=in]", ".ratio", "[data-swap]", "[data-copy]", "[data-save]"].map(s => blgTop.querySelector(s));
     const wcg = document.createElement("div");
     wcg.className = "wcg";
     wcg.appendChild(mkWc("wc-min", "min", "최소화 (창 제목만 우측 하단에 남겨요)", "data-min"));
@@ -11004,6 +11072,8 @@ function blgPlace() {
     // 좌우에는 최소 48px, 아래쪽에는 최소 48px의 조작 가능한 부분을 남겨요.
     const keepX = Math.min(48, vw), keepY = Math.min(48, vh);
     b.x = Math.min(Math.max(keepX - b.w, b.x), vw - keepX);
+    blgDlg.style.width = Math.round(b.w) + "px";
+    blgFit();
     let h = blgTall.h;
     if (!h) { // 내용이 스크롤 없이 다 들어가는 가장 낮은 높이를 재요
         const box = blgDlg.querySelector(".box"), top = box.scrollTop;
