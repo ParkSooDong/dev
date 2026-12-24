@@ -11592,7 +11592,7 @@ function fetchT(u, o, ms) {
     return window.parent.NEWMM_SHARED_DOM.fetchWithTimeout(fetch.bind(window), AbortController, setTimeout, clearTimeout, u, o, ms);
 }
 async function fetchRemote() {
-    return window.parent.NEWMM_SHARED_DOM.fetchRemoteJson(fetchT, URL_MEMO);
+    return window.parent.NEWMM_SHARED_DOM.fetchRemoteJson((u, o) => fetchT(u, o, 30000), URL_MEMO); /* 메모 불러오기는 30초까지 기다려요 */
 }
 async function save(unloading, force) {
     clearTimers();
@@ -11774,7 +11774,7 @@ async function connect() {
     }
     catch (e) {
         if (useFb && g === gen)
-            say("불러오기 실패. " + dbName() + " 주소와 규칙을 확인해 주세요", "err");
+            say("불러오기 실패 (" + (e && e.name === "AbortError" ? "30초 안에 다 받지 못함" : String((e && e.message) || e).slice(0, 60)) + "). " + dbName() + " 다시 시도해요", "err");
     }
     finally {
         if (g === gen) {
