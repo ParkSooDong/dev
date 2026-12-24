@@ -1432,15 +1432,15 @@ const memoAll = {
         /* 같은 브라우저의 다른 탭에서 배치를 바꾸면 바로 따라가요 */
         window.addEventListener("storage", e => { if (e.key === stOf().k) { cur = null; apply(); } });
     }
-    window.clearLayoutPrefs = () => { try {
+    window.clearLayoutPrefs = () => { let p; try {
         const ks = ["memo-split-v", "memo-split-h", "memo-split", "memo-layout-m", "memo-layout-n", "memo-layout-x"], re = /-m$/;
         for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
             if (k && ((k.indexOf(KP) === 0 && re.test(k)) || k.indexOf("memo-area-ratios-") === 0)) ks.push(k);
         }
         ks.forEach(k => localStorage.removeItem(k));
-        if (useFb && BASE) { const at = Date.now(); fetch(BASE + "/memoLayout/m.json", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at, layout: JSON.stringify({ f: false, at }) }) }).catch(() => { }); }
-    } catch (e) { } cur = null; };
+        if (useFb && BASE) { const at = Date.now(); p = fetch(BASE + "/memoLayout/m.json", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ at, layout: JSON.stringify({ f: false, at }) }) }).catch(() => { }); }
+    } catch (e) { } cur = null; return p; };
     const reset = () => { const a = arr(); a.splice(0, a.length, ...dflt()); apply(); keep(); };
     const axisInfo = () => { const v = mode() === "v", m = visIdx.length, axis = v ? box.clientHeight : box.clientWidth, avail = Math.max(0, axis - (flush ? 0 : 10) * (m - 1)); return { v, m, avail, min: Math.max(0, Math.min(MINT, Math.floor(avail / m))) }; };
     const fit = (sz, total, min) => {
@@ -2443,7 +2443,20 @@ document.getElementById("resetAll").addEventListener("click", async () => {
         else
             saveLocal();
     }
-    if (useFb) saveLocal(); /* 작업공간(PC·DBn)은 바꾸지 않아요. 못 보낸 수정 표시까지 그대로 보관 */
+    /* 표시 영역·붙여 보기·배치 초기화: 저장이 막히기 전에, 현재 작업공간(PC·DBn)에 반영해요 */
+    if (typeof visIdx !== "undefined" && typeof setVisibleAreaCount === "function" && visIdx.join() !== "0,1,2") {
+        setVisibleAreaCount(3);
+        if (useFb) {
+            dirty = true;
+            editAt = Date.now();
+            while (saving)
+                await new Promise(r => setTimeout(r, 100));
+            await save(false, true);
+        }
+    }
+    saveLocal();
+    try { localStorage.removeItem("memo-flush"); localStorage.removeItem("memo-flush-bar"); } catch (e) { }
+    await (window.clearLayoutPrefs && window.clearLayoutPrefs()); /* DB 사용 중이면 DB 의 배치도 처음 상태가 된 뒤 새로고침 */
     window.__NEWMM_RESETTING__ = true; /* 이후 어떤 저장도 화면의 메모를 다른 저장공간(PC·다른 DB)에 복사하지 못하게 막아요 */
     resetting = true;
     useFb = false;
