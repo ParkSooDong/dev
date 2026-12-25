@@ -22574,29 +22574,121 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
 <script>/* ===== 메모 내용 메일 보내기 ===== */
 (function () {
   const URL_MAIL = "https://script.google.com/macros/s/AKfycbwbKTWNAUZH1Ge23cTSL9mqEivm8CdwecDdEKhsItJ39za9CMvwQ9O4vs39_sp7VbI/exec";
-  let last = null;
+  const NAMES = "가나다라마바사아자차카타파하";
   // 현재 문서와 그 안의 iframe 모두에서 메모 영역을 찾음
   const docs = d => [d, ...[...d.querySelectorAll("iframe")].flatMap(f => f.contentDocument ? docs(f.contentDocument) : [])];
-  const editors = () => docs(document).flatMap(d => [...d.querySelectorAll(".rich")]);
+  // 고를 수 있는 곳: 메모 영역(가~하)과 화면에 보이는 달력 메모 칸
+  const targets = () => {
+    const list = [];
+    docs(document).forEach(d => {
+      const w = d.defaultView;
+      if (w.frameElement && w.frameElement.closest("[inert]")) return; // 숨겨진 화면
+      const shown = el => el && el.getClientRects().length && w.getComputedStyle(el).visibility !== "hidden";
+      if (w.NEWMM_AREAS && shown(d.getElementById("edwrap"))) [...NAMES].forEach((n, i) => {
+        const el = d.getElementById(i ? "memo" + (i + 1) : "memo");
+        if (el) list.push({ el, name: n + " 영역", show: () => w.NEWMM_AREAS.reveal(i) });
+      });
+      d.querySelectorAll(".rich:not(.lg-ed)").forEach(el => {
+        if (/^memo\d*$/.test(el.id) || !shown(el)) return;
+        const near = (box, sel) => { const x = el.closest(box); const y = x && x.querySelector(sel); return y ? y.textContent.trim() : ""; };
+        const name = el.id === "monthMemoBody" ? "월간 메모" : el.id === "yearMemoBody" ? "연간 메모" : el.id === "alwaysMemoBody" ? "상시 메모"
+          : el.classList.contains("wk-body") ? "주간 메모 " + (near(":has(> .wk-head)", ".wk-label") || [...d.querySelectorAll(".wk-body")].filter(shown).indexOf(el) + 1 + "번째")
+          : "날짜 칸 " + (near(".calcell", ".calhd").match(/\d+\.\d+\.[일월화수목금토]/) || [near(".calcell", ".calhd")])[0];
+        list.push({ el, name, show: () => el.scrollIntoView({ block: "center" }) });
+      });
+    });
+    return list;
+  };
   const filled = x => x && (x.textContent.trim() || x.querySelector("img,table"));
-  setInterval(() => { const a = docs(document).map(d => d.activeElement).find(x => x && x.classList.contains("rich")); if (a) last = a; }, 300);
-  // 티커의 '개발자에게 메일 보내기' 링크를 눌렀을 때 동작
-  document.addEventListener("click", e => {
-    const link = e.target.closest && e.target.closest("#ticker a");
-    if (!link || e.defaultPrevented || link.href !== URL_MAIL) return;
-    const ed = last && last.isConnected && filled(last) ? last : editors().find(filled);
-    if (!ed) return; // 모든 메모가 비어 있으면 기존 문의 창이 열림
-    if (!confirm("메모 내용을 메일로 보낼까요?\n[취소]를 누르면 기존 문의 창이 열립니다.\n\n" + ed.innerText.slice(0, 100))) return;
-    e.preventDefault();
+
+  const style = document.createElement("style");
+  style.textContent = `
+    .mm-box{box-sizing:border-box;width:min(420px,92vw);padding:18px;border:1px solid #bbb;border-radius:12px;background:#fff;color:#1c1b19;font:14px/1.6 sans-serif;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+    dialog.mm-box::backdrop{background:rgba(0,0,0,.4)}
+    div.mm-box{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647}
+    .mm-box h3{margin:0 0 6px;font-size:16px}
+    .mm-box p{margin:0 0 10px}
+    .mm-box select{width:100%;box-sizing:border-box;padding:7px;font:inherit}
+    .mm-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .mm-box button{font:inherit;padding:6px 14px;border:1px solid #999;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+    .mm-box button.go{background:#1971c2;border-color:#1971c2;color:#fff}`;
+  document.head.appendChild(style);
+
+  let box = null;
+  const close = () => { if (box) { box.remove(); box = null; } };
+  function open(tag, html, actions) {
+    close();
+    box = document.createElement(tag);
+    box.className = "mm-box";
+    box.innerHTML = html + '<div class="mm-row"></div>';
+    actions.forEach(([label, fn, cls]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.className = cls || ""; b.onclick = fn;
+      box.querySelector(".mm-row").appendChild(b);
+    });
+    document.body.appendChild(box);
+    if (tag === "dialog") { box.addEventListener("cancel", close); box.showModal(); }
+  }
+
+  // 1단계: 어느 영역에 작성할지 고르기
+  function choose() {
+    const list = targets();
+    if (!list.length) { window.open(URL_MAIL, "_blank", "noopener"); return; }
+    open("dialog",
+      '<h3>개발자에게 메일 보내기</h3><p>메시지를 작성할 곳을 골라 주세요. 선택한 곳의 <b>내용 전체</b>가 전송되므로 비어 있는 곳을 권합니다.</p><select aria-label="작성할 곳"></select>',
+      [["여기에 작성하기", () => write(list[+box.querySelector("select").value]), "go"],
+       ["문의 창으로 작성", () => { close(); window.open(URL_MAIL, "_blank", "noopener"); }],
+       ["취소", close]]);
+    const sel = box.querySelector("select");
+    list.forEach(({ el, name }, i) => {
+      const t = el.textContent.trim().replace(/\s+/g, " ").slice(0, 20);
+      sel.add(new Option(name + " — " + (filled(el) ? (t || "그림·표") : "비어 있음"), i));
+    });
+    const empty = list.findIndex(x => !filled(x.el));
+    sel.value = empty < 0 ? 0 : empty;
+  }
+
+  // 2단계: 작성하는 동안 아래쪽에 안내창을 띄워 둠
+  function write(t) {
+    if (!t.el.isConnected) { choose(); return; }
+    t.show();
+    open("div",
+      "<p><b></b>에 메시지를 작성해 주세요. 다 쓰신 뒤 [작성 완료]를 누르세요.</p>",
+      [["작성 완료", () => check(t), "go"], ["다시 선택", choose], ["취소", close]]);
+    box.querySelector("b").textContent = t.name;
+    setTimeout(() => t.el.focus(), 50);
+  }
+
+  // 3단계: 보내기 전 최종 확인
+  function check(t) {
+    const ed = t.el;
+    if (!ed.isConnected) { choose(); return; } // 달력이 다시 그려진 경우
+    if (!filled(ed)) { box.querySelector("p").textContent = t.name + "이(가) 비어 있습니다. 메시지를 쓴 뒤 [작성 완료]를 눌러 주세요."; return; }
+    open("dialog",
+      "<h3>이 내용을 보낼까요?</h3><p></p>",
+      [["보내기", () => { send(ed); close(); }, "go"], ["더 작성하기", () => write(t)], ["취소", close]]);
+    const text = ed.innerText.trim();
+    box.querySelector("p").textContent = t.name + ": " + (text.slice(0, 200) || "(그림·표)") + (text.length > 200 ? " …" : "");
+  }
+
+  function send(ed) {
     const c = ed.cloneNode(true);
     c.querySelectorAll("table").forEach(t => t.style.borderCollapse = "collapse");
     c.querySelectorAll("td,th").forEach(x => { x.style.border = "1px solid #999"; x.style.padding = "4px"; });
     const f = document.createElement("form");
     f.method = "post"; f.action = URL_MAIL; f.target = "_blank"; f.acceptCharset = "UTF-8";
     [["html", c.innerHTML], ["text", ed.innerText]].forEach(([n, v]) => {
-      const i = document.createElement("textarea"); i.name = n; i.value = v; f.appendChild(i);
+      const t = document.createElement("textarea"); t.name = n; t.value = v; f.appendChild(t);
     });
     f.hidden = true; document.body.appendChild(f); f.submit(); f.remove();
+  }
+
+  // 티커의 '개발자에게 메일 보내기' 링크를 눌렀을 때 동작
+  document.addEventListener("click", e => {
+    const link = e.target.closest && e.target.closest("#ticker a");
+    if (!link || e.defaultPrevented || link.href !== URL_MAIL) return;
+    e.preventDefault();
+    choose();
   });
 })();</script>
 </body>
