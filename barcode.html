@@ -14977,5 +14977,33 @@ window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",
   bg.addEventListener("input",calc);bg.addEventListener("change",calc);
 })();
 </script>
+<script>/* ===== 메모 내용 메일 보내기 ===== */
+(function () {
+  const URL_MAIL = "https://script.google.com/macros/s/AKfycbwbKTWNAUZH1Ge23cTSL9mqEivm8CdwecDdEKhsItJ39za9CMvwQ9O4vs39_sp7VbI/exec";
+  let last = null;
+  // 현재 문서와 그 안의 iframe 모두에서 메모 영역을 찾음
+  const docs = d => [d, ...[...d.querySelectorAll("iframe")].flatMap(f => f.contentDocument ? docs(f.contentDocument) : [])];
+  const editors = () => docs(document).flatMap(d => [...d.querySelectorAll(".rich")]);
+  const filled = x => x && (x.textContent.trim() || x.querySelector("img,table"));
+  setInterval(() => { const a = docs(document).map(d => d.activeElement).find(x => x && x.classList.contains("rich")); if (a) last = a; }, 300);
+  // 티커의 '개발자에게 메일 보내기' 링크를 눌렀을 때 동작
+  document.addEventListener("click", e => {
+    const link = e.target.closest && e.target.closest("#ticker a");
+    if (!link || e.defaultPrevented || link.href !== URL_MAIL) return;
+    const ed = last && last.isConnected && filled(last) ? last : editors().find(filled);
+    if (!ed) return; // 모든 메모가 비어 있으면 기존 문의 창이 열림
+    if (!confirm("메모 내용을 메일로 보낼까요?\n[취소]를 누르면 기존 문의 창이 열립니다.\n\n" + ed.innerText.slice(0, 100))) return;
+    e.preventDefault();
+    const c = ed.cloneNode(true);
+    c.querySelectorAll("table").forEach(t => t.style.borderCollapse = "collapse");
+    c.querySelectorAll("td,th").forEach(x => { x.style.border = "1px solid #999"; x.style.padding = "4px"; });
+    const f = document.createElement("form");
+    f.method = "post"; f.action = URL_MAIL; f.target = "_blank"; f.acceptCharset = "UTF-8";
+    [["html", c.innerHTML], ["text", ed.innerText]].forEach(([n, v]) => {
+      const i = document.createElement("textarea"); i.name = n; i.value = v; f.appendChild(i);
+    });
+    f.hidden = true; document.body.appendChild(f); f.submit(); f.remove();
+  });
+})();</script>
 </body>
 </html>
