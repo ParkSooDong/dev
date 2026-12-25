@@ -4758,7 +4758,7 @@ document.addEventListener("click", async e => {
           const reader=new FileReader();
           reader.onload=()=>{
             const dataUrl=String(reader.result||"");
-            if(/^data:audio\//i.test(dataUrl)){
+            if(/^data:audio\\//i.test(dataUrl)){
               const oldUrl=st.objectUrl;
               au.src=dataUrl;au.load();st.objectUrl=null;
               if(oldUrl)URL.revokeObjectURL(oldUrl);
@@ -4781,7 +4781,7 @@ document.addEventListener("click", async e => {
     } else if(action==="save") {
       try {
         let blob=st.blob;
-        if(!blob && au.src && /^data:audio\//i.test(au.src)) blob=await (await fetch(au.src)).blob();
+        if(!blob && au.src && /^data:audio\\//i.test(au.src)) blob=await (await fetch(au.src)).blob();
         if(!blob || !blob.size){alert("저장할 녹음 파일이 없습니다. 먼저 녹음을 완료해 주세요.");return;}
         const mime=(blob.type||"audio/webm").toLowerCase();
         const ext=mime.includes("ogg")?"ogg":mime.includes("mp4")?"m4a":mime.includes("mpeg")?"mp3":mime.includes("wav")?"wav":mime.includes("aac")?"aac":"webm";
