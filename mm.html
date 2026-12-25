@@ -25095,5 +25095,30 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
     const first = pick();
     create(first, () => show(first));
 })();</script>
+<script>/* ===== 메모 내용 메일 보내기 ===== */
+(function () {
+  const URL_MAIL = "https://script.google.com/macros/s/AKfycbwRdLX4P9ASBBSiv1M58fvYCpUUtIokpUHdq-NBdPnZ2--EBr44kmVbs3ZHkXKWmoo/exec";
+  let last = null;
+  const memoDoc = () => [...document.querySelectorAll("iframe")].map(f => f.contentDocument).find(d => d && d.getElementById("memo"));
+  setInterval(() => { const d = memoDoc(), a = d && d.activeElement; if (a && a.classList.contains("rich")) last = a; }, 500);
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = "✉️ 메모 메일 보내기";
+  b.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:99999;padding:8px 12px;cursor:pointer";
+  b.onclick = () => {
+    const d = memoDoc(), ed = (last && last.isConnected) ? last : d && d.getElementById("memo");
+    if (!ed || (!ed.textContent.trim() && !ed.querySelector("img,table"))) return alert("보낼 메모가 없어요.");
+    if (!confirm("선택한 영역의 메모를 개발자에게 메일로 보낼까요?\n\n" + ed.innerText.slice(0, 100))) return;
+    const c = ed.cloneNode(true);
+    c.querySelectorAll("table").forEach(t => t.style.borderCollapse = "collapse");
+    c.querySelectorAll("td,th").forEach(x => { x.style.border = "1px solid #999"; x.style.padding = "4px"; });
+    const f = document.createElement("form");
+    f.method = "post"; f.action = URL_MAIL; f.target = "_blank"; f.acceptCharset = "UTF-8";
+    [["html", c.innerHTML], ["text", ed.innerText]].forEach(([n, v]) => {
+      const i = document.createElement("textarea"); i.name = n; i.value = v; f.appendChild(i);
+    });
+    f.hidden = true; document.body.appendChild(f); f.submit(); f.remove();
+  };
+  document.body.appendChild(b);
+})();</script>
 </body>
 </html>
