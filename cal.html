@@ -9679,50 +9679,134 @@ const textLines = h => {
     box.querySelectorAll("tr").forEach(r => r.replaceWith(tn(NL + Array.from(r.cells).map(c => c.textContent.replace(/\\s+/g, " ").trim()).join(" | ") + NL)));\n    box.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach(n => { n.insertBefore(tn(NL), n.firstChild); n.appendChild(tn(NL)); });
     return box.textContent.split(NL).map(x => x.split(NBSP).join(" ").split(ZW).join("").replace(/ +/g, " ").replace(/ [|]$/, "").trim()).filter(Boolean);
 };
-const linesOfK = k => { // 비교할 줄: 영역에 따라 메모(제목·본문)와 가계부 줄
-    const wk = isWk(k), t = titleOf(k), memo = wk || pkArea() !== "money" ? (t ? ["제목: " + t] : []).concat(textLines(htmlOf(k))) : [];
-    return wk || pkArea() === "memo" ? memo : memo.concat((ledger.get(k) || []).map(r => "가계부: " + lgRowLine(r)));
+// 하이퍼링크·그림·녹음·파일은 글과 따로, 추가·교체·삭제를 비교해요
+const WIDGET = "[data-att],[data-record-widget]";
+const MEDIA = [["link", "링크", "a[href]"], ["img", "그림", "img"], ["audio", "녹음", "audio"], ["att", "파일", "[data-att]"]];
+const mediaList = (root, type, sel) => [...root.querySelectorAll(sel)].filter(e => type === "att" || type === "audio" || !e.closest(WIDGET)).map(e => {
+    const g = k => e.getAttribute(k) || "";
+    if (type === "att") return { node: e, data: g("data-b64") || g("data-url"), name: g("data-name"), size: +g("data-size") || 0 };
+    return { node: e, data: g(type === "link" ? "href" : "src") || (e.querySelector("source") || e).getAttribute("src") || "", name: "" };
+}).filter(x => x.data || x.name);
+const mediaCmp = (rootA, rootB) => MEDIA.map(([type, label, sel]) => {
+    const P = mediaList(rootA, type, sel), Q = mediaList(rootB, type, sel), key = x => JSON.stringify([x.name, x.data]);
+    const ops = seqDiff(P.map(key), Q.map(key)), rows = [];
+    for (let k = 0; k \u003c ops.length;) {
+        if (ops[k][0] === "e") { const [, i, j] = ops[k++]; rows.push({ t: "eq", a: P[i], b: Q[j], i, j }); continue; }
+        const ds = [], is = [];
+        while (k \u003c ops.length && ops[k][0] !== "e") { (ops[k][0] === "d" ? ds : is).push(ops[k]); k++; }
+        for (let q = 0; q \u003c Math.max(ds.length, is.length); q++) {
+            const i = ds[q] ? ds[q][1] : -1, j = is[q] ? is[q][2] : -1, a = P[i], b = Q[j];
+            rows.push({ t: a && b ? "chg" : a ? "del" : "add", word: a && b ? (a.data === b.data ? "이름 변경" : "교체") : a ? "삭제" : "추가", a, b, i, j });
+        }
+    }
+    const diff = rows.filter(r => r.t !== "eq"), n = w => diff.filter(r => r.t === w).length;
+    return { type, label, rows, diff, sum: label + ": " + (diff.length ? "다른 곳 " + diff.length + "건 (교체 " + n("chg") + " · 삭제 " + n("del") + " · 추가 " + n("add") + ")" : "일치") };
+}).filter(m => m.rows.length);
+const mediaView = (type, x) => {
+    const el = document.createElement(type === "img" ? "img" : type === "audio" ? "audio" : "span");
+    if (type === "img") { el.src = x.data; el.style.cssText = "max-width:100%;max-height:140px"; }
+    else if (type === "audio") { el.setAttribute("src", x.data); el.setAttribute("controls", ""); el.style.maxWidth = "100%"; }
+    else el.textContent = type === "att" ? x.name + " (" + x.size.toLocaleString() + " B)" : x.data;
+    el.style.wordBreak = "break-all";
+    return el;
 };
-// 줄 단위 비교(LCS): 같음(eq) / 바뀜(chg) / 지워짐(del) / 새로 생김(add)
-const lcsRows = (A, B) => {\n    // 엑셀을 거치며 달라진 표기(초 생략, false/FALSE)는 같게 보고 비교\n    {\n    const S = x => x;\n        const hasSec = L => L.some(x => /\\d{4}-\\d\\d-\\d\\d \\d{1,2}:\\d\\d:\\d\\d/.test(S(x)));\n        const cut = hasSec(A) !== hasSec(B);\n        const nk = s => { s = s.replace(/\\b(true|false)\\b/gi, m => m.toUpperCase()); return cut ? s.replace(/(\\d{4}-\\d\\d-\\d\\d) 0?(\\d{1,2}:\\d\\d)(:\\d\\d)?/g, \"$1 $2\") : s; };\n    A = A.map(nk); B = B.map(nk);\n    }\n    // 한쪽만 표이면 칸 구분( | )과 띄어쓰기를 같게 보고 비교\n    const isTb = L => L.some(x => x.includes(" | "));\n    if (isTb(A) !== isTb(B)) [A, B] = [A, B].map(L => L.map(x => x.replace(/\\|/g, " ").replace(/\\s+/g, " ").trim()));
-    const n = A.length, m = B.length;
-    if (n * m > 4000000) {
-        const rows = [], t = Math.max(n, m);
-        for (let i = 0; i \u003c t; i++) rows.push(i \u003c n && i \u003c m ? (A[i] === B[i] ? { t: "eq", a: A[i], b: B[i] } : { t: "chg", a: A[i], b: B[i] }) : (i \u003c n ? { t: "del", a: A[i] } : { t: "add", b: B[i] }));
-        return rows;
-    }
-    const w = m + 1, dp = new Uint16Array((n + 1) * w);
-    for (let i = n - 1; i >= 0; i--)
-        for (let j = m - 1; j >= 0; j--)
-            dp[i * w + j] = A[i] === B[j] ? dp[(i + 1) * w + j + 1] + 1 : Math.max(dp[(i + 1) * w + j], dp[i * w + j + 1]);
+const linesOfK = k => { // 비교할 내용: 제목·본문·가계부를 따로 비교 (본문 결과는 메모장 비교와 같아요)
+    const wk = isWk(k), t = titleOf(k), memo = wk || pkArea() !== "money";
+    const plain = s => ({ n: s });
+    return { html: memo ? htmlOf(k) : "", title: memo && t ? [plain(t)] : [], body: memo ? bodyLines(htmlOf(k)) : [],
+        money: wk || pkArea() === "memo" ? [] : (ledger.get(k) || []).map(r => plain(lgRowLine(r))) };
+};
+// 아래 bodyLines·seqDiff·hunks·wordDiff 는 메모장 비교와 같은 규칙이에요
+const bodyLines = html => {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = html;
+    const out = [];
+    let cur = { t: "" }, inTr = 0;
+    const flush = () => { cur.t = cur.t.split(String.fromCharCode(8288)).join(""); if (cur.t.split(ZW).join("").trim()) out.push(cur); cur = { t: "" }; };
+    const brk = () => { if (inTr) cur.t += " "; else flush(); };
+    const cellBefore = c => { for (let p = c.previousElementSibling; p; p = p.previousElementSibling) if (!p.classList.contains("cmpgap") && !p.classList.contains("cmp-serial-cell")) return true; return false; };
+    (function walk(n) {
+        for (const c of n.childNodes) {
+            if (c.nodeType === 3) cur.t += c.nodeValue;
+            else if (c.nodeType === 1) {
+                const tg = c.nodeName.toUpperCase();
+                if (c.classList.contains("cmpgap") || c.classList.contains("cmp-serial-cell")) continue;
+                if (tg === "BR") { brk(); continue; }
+                if (tg === "TD" || tg === "TH") { if (cellBefore(c)) cur.t += "\\t"; walk(c); continue; }
+                if (tg === "TR") { flush(); cur.tr = true; inTr++; walk(c); inTr--; flush(); continue; }
+                if (tg === "STYLE" || tg === "SCRIPT" || tg === "SVG" || tg === "AUDIO" || c.matches(WIDGET)) continue;
+                const blk = /^(DIV|P|LI|TR|H[1-6]|BLOCKQUOTE|PRE|UL|OL|TABLE|HR)$/.test(tg);
+                if (blk) brk();
+                walk(c);
+                if (blk) brk();
+            }
+        }
+    })(tpl.content);
+    flush();
+    for (const L of out) L.n = L.t.split(ZW).join("").split(NBSP).join(" ").split("\\t").map(x => x.replace(/\\s+/g, " ").trim()).join("\\t");
+    return out.filter(L => L.n.replace(/\\t/g, "") !== "");
+};
+const seqDiff = (a, b) => {
+    let s = 0;
+    while (s \u003c a.length && s \u003c b.length && a[s] === b[s]) s++;
+    let ea = a.length, eb = b.length;
+    while (ea > s && eb > s && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
     const ops = [];
-    let i = 0, j = 0;
-    while (i \u003c n && j \u003c m) {
-        if (A[i] === B[j]) { ops.push({ t: "eq", a: A[i], b: B[j] }); i++; j++; }
-        else if (dp[(i + 1) * w + j] >= dp[i * w + j + 1]) ops.push({ t: "del", a: A[i++] });
-        else ops.push({ t: "add", b: B[j++] });
+    for (let i = 0; i \u003c s; i++) ops.push(["e", i, i]);
+    const n = ea - s, m = eb - s;
+    if (n || m) {
+        if ((n + 1) * (m + 1) \u003c= 25e6) {
+            const w = m + 1, L = new Uint16Array((n + 1) * w);
+            for (let i = n - 1; i >= 0; i--)
+                for (let j = m - 1; j >= 0; j--)
+                    L[i * w + j] = a[s + i] === b[s + j] ? L[(i + 1) * w + j + 1] + 1 : Math.max(L[(i + 1) * w + j], L[i * w + j + 1]);
+            let i = 0, j = 0;
+            while (i \u003c n || j \u003c m) {
+                if (i \u003c n && j \u003c m && a[s + i] === b[s + j]) { ops.push(["e", s + i, s + j]); i++; j++; }
+                else if (j >= m || (i \u003c n && L[(i + 1) * w + j] >= L[i * w + j + 1])) { ops.push(["d", s + i, -1]); i++; }
+                else { ops.push(["i", -1, s + j]); j++; }
+            }
+        }
+        else {
+            const sa = new Set(a.slice(s, ea)), sb = new Set(b.slice(s, eb));
+            for (let i = s; i \u003c ea; i++) if (!sb.has(a[i])) ops.push(["d", i, -1]);
+            for (let j = s; j \u003c eb; j++) if (!sa.has(b[j])) ops.push(["i", -1, j]);
+        }
     }
-    while (i \u003c n) ops.push({ t: "del", a: A[i++] });
-    while (j \u003c m) ops.push({ t: "add", b: B[j++] });
-    const rows = [];
-    let k = 0;
-    while (k \u003c ops.length) {
-        if (ops[k].t === "eq") { rows.push(ops[k++]); continue; }
-        const dels = [], adds = [];
-        while (k \u003c ops.length && ops[k].t !== "eq") { (ops[k].t === "del" ? dels : adds).push(ops[k]); k++; }
-        const c = Math.max(dels.length, adds.length);
-        for (let x = 0; x \u003c c; x++) { const d = dels[x], a = adds[x]; rows.push(d && a ? { t: "chg", a: d.a, b: a.b } : (d || a)); }
+    for (let k = 0; k \u003c a.length - ea; k++) ops.push(["e", ea + k, eb + k]);
+    return ops;
+};
+const lineRows = (A, B) => {
+    // 메모장과 같은 표기 보정 (초 생략, false/FALSE, 한쪽만 표)
+    const hasSec = L => L.some(x => /\\d{4}-\\d\\d-\\d\\d \\d{1,2}:\\d\\d:\\d\\d/.test(x.n));
+    const cut = hasSec(A) !== hasSec(B), flat = A.some(L => L.tr) !== B.some(L => L.tr);
+    for (const L of [...A, ...B]) {
+        L.n = L.n.replace(/\\b(true|false)\\b/gi, m => m.toUpperCase());
+        if (cut) L.n = L.n.replace(/(\\d{4}-\\d\\d-\\d\\d) 0?(\\d{1,2}:\\d\\d)(:\\d\\d)?/g, "$1 $2");
+        if (flat) L.n = L.n.replace(/\\s+/g, " ").trim();
+    }
+    const ops = seqDiff(A.map(l => l.n), B.map(l => l.n)), rows = [];
+    for (let k = 0; k \u003c ops.length;) {
+        if (ops[k][0] === "e") { rows.push({ t: "eq", a: A[ops[k][1]].n, b: B[ops[k][2]].n }); k++; continue; }
+        const ds = [], is = [];
+        while (k \u003c ops.length && ops[k][0] !== "e") { (ops[k][0] === "d" ? ds : is).push(ops[k]); k++; }
+        for (let q = 0; q \u003c Math.max(ds.length, is.length); q++) {
+            const a = ds[q] && A[ds[q][1]].n, b = is[q] && B[is[q][2]].n;
+            rows.push(ds[q] && is[q] ? { t: "chg", a, b } : ds[q] ? { t: "del", a } : { t: "add", b });
+        }
     }
     return rows;
 };
-// 바뀐 줄에서 달라진 가운데 부분만 표시 (앞·뒤가 같은 글자는 그대로)
-const midMark = (a, b) => {
-    const mn = Math.min(a.length, b.length);
-    let p = 0, s = 0;
-    while (p \u003c mn && a[p] === b[p]) p++;
-    while (s \u003c mn - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
-    const f = t => escH(t.slice(0, p)) + (t.length - p - s > 0 ? "\u003cmark>" + escH(t.slice(p, t.length - s)) + "\u003c/mark>" : "") + escH(t.slice(t.length - s));
-    return [f(a), f(b)];
+const wordDiff = (x, y) => { // 바뀐 줄은 단어 단위로 달라진 곳만 표시
+    const tok = s => s.match(/[^\\s]+|\\s+/g) || [], a = tok(x), b = tok(y);
+    let ha = "", hb = "";
+    const show1 = s => escH(s).split("\\t").join(" | "), mark = s => "\u003cmark>" + show1(s) + "\u003c/mark>";
+    for (const [t, i, j] of seqDiff(a, b)) {
+        if (t === "e") { ha += show1(a[i]); hb += show1(b[j]); }
+        else if (t === "d") ha += mark(a[i]);
+        else hb += mark(b[j]);
+    }
+    return [ha, hb];
 };
 const calMonthsWithMemo = () => [...new Set([...store.keys(), ...titles.keys(), ...ledger.keys()].filter(pkHas).map(k => k.slice(0, 7)))].sort();
 // 비교: 달력 모양에서 날짜 2개를 고르고 [비교]를 누르면 나란히 비교해 줘요
@@ -9754,17 +9838,37 @@ function openCompare() {
     };
     const result = ks => {
         syncStore();
-        const ka = ks[0], kb = ks[1], A = linesOfK(ka), B = linesOfK(kb), rows = lcsRows(A, B), c = { eq: 0, chg: 0, del: 0, add: 0 };
-        rows.forEach(r => { c[r.t]++; });
-        const same = !c.chg && !c.del && !c.add;
-        let h = '\u003ch3>비교 결과\u003c/h3>\u003cp class="hint" style="margin:0 0 6px">' + (!rows.length ? "두 날짜 모두 비교할 글자가 없어요" : same ? "두 날짜의 내용이 같아요" : "같은 줄 " + c.eq + " · 바뀐 줄 " + c.chg + " · 지워진 줄 " + c.del + " · 새로 생긴 줄 " + c.add) + '\u003c/p>\u003cdiv class="cmpr">\u003cdiv class="ch">원본 · ' + escH(lblK(ka)) + '\u003c/div>\u003cdiv class="ch">변경본 · ' + escH(lblK(kb)) + '\u003c/div>';
-        rows.forEach(r => {
-            if (r.t === "eq") h += "\u003cdiv>" + escH(r.a) + "\u003c/div>\u003cdiv>" + escH(r.b) + "\u003c/div>";
-            else if (r.t === "chg") { const m = midMark(r.a, r.b); h += '\u003cdiv class="c">' + m[0] + '\u003c/div>\u003cdiv class="c">' + m[1] + "\u003c/div>"; }
-            else if (r.t === "del") h += '\u003cdiv class="d">' + escH(r.a) + '\u003c/div>\u003cdiv class="g">\u003c/div>';
-            else h += '\u003cdiv class="g">\u003c/div>\u003cdiv class="a">' + escH(r.b) + "\u003c/div>";
-        });
-        show(h + '\u003c/div>\u003cdiv class="acts">\u003cbutton type="button" data-back>다시 고르기\u003c/button>\u003cbutton type="button" class="ok" data-x>닫기\u003c/button>\u003c/div>');
+        const ka = ks[0], kb = ks[1], A = linesOfK(ka), B = linesOfK(kb);
+        const txt = s => escH(s).split("\\t").join(" | ");
+        let cells = "", total = 0, any = 0;
+        const sums = [];
+        for (const [key, name] of [["title", "제목"], ["body", "본문"], ["money", "가계부"]]) {
+            const rows = lineRows(A[key], B[key]), c = { eq: 0, chg: 0, del: 0, add: 0 };
+            if (!A[key].length && !B[key].length) continue;
+            rows.forEach(r => { c[r.t]++; });
+            const n = c.chg + c.del + c.add;
+            any++; total += n;
+            sums.push(name + ": " + (n ? "다른 곳 " + n + "건 (변경 " + c.chg + " · 삭제 " + c.del + " · 추가 " + c.add + ")" : "일치"));
+            cells += '\u003cdiv class="ch" style="grid-column:1/-1;position:static">' + name + "\u003c/div>";
+            rows.forEach(r => {
+                if (r.t === "eq") cells += "\u003cdiv>" + txt(r.a) + "\u003c/div>\u003cdiv>" + txt(r.b) + "\u003c/div>";
+                else if (r.t === "chg") { const m = wordDiff(r.a, r.b); cells += '\u003cdiv class="c">' + m[0] + '\u003c/div>\u003cdiv class="c">' + m[1] + "\u003c/div>"; }
+                else if (r.t === "del") cells += '\u003cdiv class="d">' + txt(r.a) + '\u003c/div>\u003cdiv class="g">\u003c/div>';
+                else cells += '\u003cdiv class="g">\u003c/div>\u003cdiv class="a">' + txt(r.b) + "\u003c/div>";
+            });
+        }
+        const doc = h => { const t = document.createElement("template"); t.innerHTML = h; return t.content; };
+        for (const m of mediaCmp(doc(A.html), doc(B.html))) {
+            any++; total += m.diff.length; sums.push(m.sum);
+            cells += '\u003cdiv class="ch" style="grid-column:1/-1;position:static">' + m.label + "\u003c/div>";
+            const view = (x, no) => x ? m.label + " " + (no + 1) + "\u003cbr>" + mediaView(m.type, x).outerHTML : "";
+            for (const r of m.rows) {
+                const cls = side => r.t === "eq" ? "" : r.t === "chg" ? "c" : r[side] ? (side === "a" ? "d" : "a") : "g";
+                cells += '\u003cdiv class="' + cls("a") + '">' + view(r.a, r.i) + '\u003c/div>\u003cdiv class="' + cls("b") + '">' + view(r.b, r.j) + "\u003c/div>";
+            }
+        }
+        const msg = !any ? "두 날짜 모두 비교할 내용이 없어요" : sums.join(" / ");
+        show('\u003ch3>비교 결과\u003c/h3>\u003cp class="hint" style="margin:0 0 6px">' + (any && !total ? "✔ 두 날짜의 내용이 같아요 — " : "") + msg + '\u003c/p>\u003cdiv class="cmpr">\u003cdiv class="ch">원본 · ' + escH(lblK(ka)) + '\u003c/div>\u003cdiv class="ch">변경본 · ' + escH(lblK(kb)) + "\u003c/div>" + cells + '\u003c/div>\u003cdiv class="acts">\u003cbutton type="button" data-back>다시 고르기\u003c/button>\u003cbutton type="button" class="ok" data-x>닫기\u003c/button>\u003c/div>');
         wideDlg();
         q("[data-back]").addEventListener("click", pick);
         q("[data-x]").addEventListener("click", close);
