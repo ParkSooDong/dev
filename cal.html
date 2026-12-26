@@ -9686,7 +9686,7 @@ const linesOfK = k => { // 비교할 줄: 영역에 따라 메모(제목·본문
     return wk || pkArea() === "memo" ? memo : memo.concat((ledger.get(k) || []).map(r => "가계부: " + lgRowLine(r)));
 };
 // 줄 단위 비교(LCS): 같음(eq) / 바뀜(chg) / 지워짐(del) / 새로 생김(add)
-const lcsRows = (A, B) => {\n    // 한쪽만 표이면 칸 구분( | )과 띄어쓰기를 같게 보고 비교\n    const isTb = L => L.some(x => x.includes(" | "));\n    if (isTb(A) !== isTb(B)) [A, B] = [A, B].map(L => L.map(x => x.split(" | ").join(" ").replace(/\\s+/g, " ").trim()));
+const lcsRows = (A, B) => {\n    // 엑셀을 거치며 달라진 표기(초 생략, false/FALSE)는 같게 보고 비교\n    {\n    const S = x => x;\n        const hasSec = L => L.some(x => /\\d{4}-\\d\\d-\\d\\d \\d{1,2}:\\d\\d:\\d\\d/.test(S(x)));\n        const cut = hasSec(A) !== hasSec(B);\n        const nk = s => { s = s.replace(/\\b(true|false)\\b/gi, m => m.toUpperCase()); return cut ? s.replace(/(\\d{4}-\\d\\d-\\d\\d) 0?(\\d{1,2}:\\d\\d)(:\\d\\d)?/g, \"$1 $2\") : s; };\n    A = A.map(nk); B = B.map(nk);\n    }\n    // 한쪽만 표이면 칸 구분( | )과 띄어쓰기를 같게 보고 비교\n    const isTb = L => L.some(x => x.includes(" | "));\n    if (isTb(A) !== isTb(B)) [A, B] = [A, B].map(L => L.map(x => x.split(" | ").join(" ").replace(/\\s+/g, " ").trim()));
     const n = A.length, m = B.length;
     if (n * m > 4000000) {
         const rows = [], t = Math.max(n, m);
