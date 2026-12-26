@@ -1830,7 +1830,7 @@ document.addEventListener("keydown", e => {
                     }
                     if (tg === "TR") {
                         flush();
-                        inTr++;
+                        cur.tr = true; inTr++;
                         walk(c);
                         inTr--;
                         flush();
@@ -2289,7 +2289,7 @@ document.addEventListener("keydown", e => {
         wrapEl.classList.add("cmpm");
         layout();
         document.getElementById("edsplit").scrollTop = 0; // 왼쪽(원본) / 오른쪽(변경본) 으로 나란히, 스크롤바는 하나
-        const A = linesOf(edO), B = linesOf(edN);
+        const A = linesOf(edO), B = linesOf(edN);\n        // 한쪽만 표이면 칸 구분(탭)과 띄어쓰기를 같게 보고 비교\n        if (A.some(L => L.tr) !== B.some(L => L.tr))\n            for (const L of [...A, ...B])\n                L.n = L.n.replace(/\\s+/g, \" \").trim();
         st = { A, B };
         panel.hidden = false;
         listEl.textContent = "";
