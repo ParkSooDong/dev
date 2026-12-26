@@ -9676,9 +9676,7 @@ const textLines = h => {
     box.querySelectorAll("img").forEach(n => n.replaceWith(tn(" [그림] ")));
     box.querySelectorAll("audio,script,style").forEach(n => n.remove());
     box.querySelectorAll("br").forEach(n => n.replaceWith(tn(NL)));
-    box.querySelectorAll("td,th").forEach(c => c.appendChild(tn(" | ")));
-    box.querySelectorAll("tr").forEach(r => r.appendChild(tn(NL)));
-    box.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach(n => { n.insertBefore(tn(NL), n.firstChild); n.appendChild(tn(NL)); });
+    box.querySelectorAll("tr").forEach(r => r.replaceWith(tn(NL + Array.from(r.cells).map(c => c.textContent.replace(/\\s+/g, " ").trim()).join(" | ") + NL)));\n    box.querySelectorAll("div,p,li,h1,h2,h3,h4,h5,h6,blockquote,pre").forEach(n => { n.insertBefore(tn(NL), n.firstChild); n.appendChild(tn(NL)); });
     return box.textContent.split(NL).map(x => x.split(NBSP).join(" ").split(ZW).join("").replace(/ +/g, " ").replace(/ [|]$/, "").trim()).filter(Boolean);
 };
 const linesOfK = k => { // 비교할 줄: 영역에 따라 메모(제목·본문)와 가계부 줄
@@ -9686,7 +9684,7 @@ const linesOfK = k => { // 비교할 줄: 영역에 따라 메모(제목·본문
     return wk || pkArea() === "memo" ? memo : memo.concat((ledger.get(k) || []).map(r => "가계부: " + lgRowLine(r)));
 };
 // 줄 단위 비교(LCS): 같음(eq) / 바뀜(chg) / 지워짐(del) / 새로 생김(add)
-const lcsRows = (A, B) => {\n    // 엑셀을 거치며 달라진 표기(초 생략, false/FALSE)는 같게 보고 비교\n    {\n    const S = x => x;\n        const hasSec = L => L.some(x => /\\d{4}-\\d\\d-\\d\\d \\d{1,2}:\\d\\d:\\d\\d/.test(S(x)));\n        const cut = hasSec(A) !== hasSec(B);\n        const nk = s => { s = s.replace(/\\b(true|false)\\b/gi, m => m.toUpperCase()); return cut ? s.replace(/(\\d{4}-\\d\\d-\\d\\d) 0?(\\d{1,2}:\\d\\d)(:\\d\\d)?/g, \"$1 $2\") : s; };\n    A = A.map(nk); B = B.map(nk);\n    }\n    // 한쪽만 표이면 칸 구분( | )과 띄어쓰기를 같게 보고 비교\n    const isTb = L => L.some(x => x.includes(" | "));\n    if (isTb(A) !== isTb(B)) [A, B] = [A, B].map(L => L.map(x => x.split(" | ").join(" ").replace(/\\s+/g, " ").trim()));
+const lcsRows = (A, B) => {\n    // 엑셀을 거치며 달라진 표기(초 생략, false/FALSE)는 같게 보고 비교\n    {\n    const S = x => x;\n        const hasSec = L => L.some(x => /\\d{4}-\\d\\d-\\d\\d \\d{1,2}:\\d\\d:\\d\\d/.test(S(x)));\n        const cut = hasSec(A) !== hasSec(B);\n        const nk = s => { s = s.replace(/\\b(true|false)\\b/gi, m => m.toUpperCase()); return cut ? s.replace(/(\\d{4}-\\d\\d-\\d\\d) 0?(\\d{1,2}:\\d\\d)(:\\d\\d)?/g, \"$1 $2\") : s; };\n    A = A.map(nk); B = B.map(nk);\n    }\n    // 한쪽만 표이면 칸 구분( | )과 띄어쓰기를 같게 보고 비교\n    const isTb = L => L.some(x => x.includes(" | "));\n    if (isTb(A) !== isTb(B)) [A, B] = [A, B].map(L => L.map(x => x.replace(/\\|/g, " ").replace(/\\s+/g, " ").trim()));
     const n = A.length, m = B.length;
     if (n * m > 4000000) {
         const rows = [], t = Math.max(n, m);
