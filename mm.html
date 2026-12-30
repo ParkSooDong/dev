@@ -14304,7 +14304,8 @@ function draw(tb,c){
  return cv.toDataURL('image/png');
 }
 function changed(node){var ed=node.closest('[contenteditable=true]');if(ed)ed.dispatchEvent(new Event('input',{bubbles:true}));}
-function options(tb,a,b){
+function options(tb,a,b,old){
+ var oc=old?JSON.parse(old.getAttribute('data-chart')):null;
  var r1=Math.min(a.parentNode.rowIndex,b.parentNode.rowIndex),r2=Math.max(a.parentNode.rowIndex,b.parentNode.rowIndex);
  var c1=Math.min(a.cellIndex,b.cellIndex),c2=Math.max(a.cellIndex,b.cellIndex),sample=tb.rows[r2],cols=[],x=0;
  for(var i=c2;i>=c1;i--){if(isNaN(num(sample.cells[i])))x=i;else cols.unshift(i);}
@@ -14312,15 +14313,17 @@ function options(tb,a,b){
  var m=box(),type=el('select'),pos=el('select'),checks=[];
  Object.keys(TYPES).forEach(function(k){var o=el('option',TYPES[k]);o.value=k;type.appendChild(o);});
  [['below','표 아래'],['right','표 오른쪽']].forEach(function(p){var o=el('option',p[1]);o.value=p[0];pos.appendChild(o);});
- m.append('종류',type,'위치',pos);
+ if(oc){type.value=oc.type;m.append('종류',type);}else m.append('종류',type,'위치',pos);
  cols.forEach(function(i){var l=el('label'),k=el('input');k.type='checkbox';k.checked=true;k.value=i;l.append(k,txt(tb.rows[r1].cells[i])||'열'+(i+1));checks.push(k);m.appendChild(l);});
- m.append(el('button','그리기',function(){
+ m.append(el('button',old?'적용':'그리기',function(){
   var pick=checks.filter(function(k){return k.checked;}).map(function(k){return Number(k.value);});
   if(type.value==='candle'){if(4>pick.length){alert('캔들은 시가·고가·저가·종가 4개 열이 필요해요');return;}pick=pick.slice(0,5);}
   if(!pick.length)return;
   var cid=tb.getAttribute('data-cid')||'c'+Date.now().toString(36);tb.setAttribute('data-cid',cid);
   var c={id:cid,type:type.value,r1:r1,r2:r2===tb.rows.length-1?-1:r2,cols:pick,x:x};
+  if(oc&&oc.type2)c.type2=oc.type2;
   var url=draw(tb,c);if(!url){alert('그릴 값이 없어요');return;}
+  if(old){old.src=url;old.alt=TYPES[c.type]+' 그래프';old.setAttribute('data-chart',JSON.stringify(c));m.remove();changed(old);return;}
   var img=el('img');img.src=url;img.setAttribute('width','480');img.alt=TYPES[c.type]+' 그래프';img.setAttribute('data-chart',JSON.stringify(c));
   if(pos.value==='right'){img.setAttribute('data-wrap','right');tb.before(img);}else tb.after(el('br'),img);
   m.remove();changed(img);
@@ -14328,14 +14331,14 @@ function options(tb,a,b){
 }
 var picking=null;
 function stop(){if(!picking)return;picking.bar.remove();if(picking.a)picking.a.style.outline='';picking=null;}
-function begin(){stop();var b=box(),s=el('span','그래프 영역의 첫 칸을 누르세요 (제목 행 포함 가능)');b.append(s,el('button','취소',stop));picking={bar:b,msg:s,a:null};}
+function begin(old){stop();var b=box(),s=el('span','그래프 영역의 첫 칸을 누르세요 (제목 행 포함 가능)');b.append(s,el('button','취소',stop));picking={bar:b,msg:s,a:null,old:old};}
 ['pointerdown','mousedown','click'].forEach(function(t){D.addEventListener(t,function(e){
  if(!picking||picking.bar.contains(e.target))return;
  var cell=e.target.closest('[contenteditable=true] td,[contenteditable=true] th');if(!cell)return;
  e.preventDefault();e.stopPropagation();if(t!=='click')return;
  if(!picking.a){picking.a=cell;cell.style.outline='3px solid #339af0';picking.msg.textContent='마지막 칸을 누르세요';return;}
  var a=picking.a,tb=a.closest('table');if(cell.closest('table')!==tb)return;
- stop();options(tb,a,cell);
+ var old=picking.old;stop();options(tb,a,cell,old);
 },true);});
 var unlink=null;
 function panel(img){
@@ -14349,6 +14352,7 @@ function panel(img){
   choose('Y축',c.cols.length>=4?['candle','bar','line','area']:['bar','line','area'],c.type,function(v){c.type2=type2(c);c.type=v;});
   if(has2)choose('보조 Y축',['bar','line','area'],type2(c),function(v){c.type2=v;});
  }
+ if(!img.hasAttribute('data-layers'))unlink.append(el('button','범위 다시 선택',function(){unlink.remove();unlink=null;begin(img);}));
  unlink.append(el('button','그림으로 변환 (연동 해제)',function(){img.removeAttribute('data-chart');img.alt='그래프 그림';changed(img);unlink.remove();unlink=null;}));
 }
 D.addEventListener('click',function(e){
