@@ -54,13 +54,8 @@ window.NEWMM_HOLIDAY_CUSTOM = {
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
-    "", // DB2: 비워 두면 DB2를 만들지 않음
-    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
-    "", // DB4: 비워 두면 DB4를 만들지 않음
-    "", // DB5: 비워 두면 만들지 않음
-    "", // DB6: 비워 두면 만들지 않음
-    "" // DB7: 비워 두면 만들지 않음
+  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
+  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
@@ -78,9 +73,14 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - DB_DOWNLOAD_URLS 는 위 DB_URL_INPUTS 와 줄 순서가 1:1 이에요. 빈 문자열이면 눌러도 아무 일도 없어요.
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_cal.html";
-const DB_URL_INPUTS = [
-  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
+const DB_DOWNLOAD_URLS = [
+    "", // DB1
+    "", // DB2
+    "", // DB3
+    "", // DB4
+    "", // DB5
+    "", // DB6
+    "" // DB7
 ];
 /* 티커 닫기 버튼이 나오는 시간(분): 페이지를 연 뒤 이 시간이 지나면 X 버튼이 생기고, 눌러야 티커가 사라져요 (0 이면 티커를 표시하지 않음) */
 const TICKER_DURATION_MIN = 5;
