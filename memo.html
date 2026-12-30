@@ -83,7 +83,7 @@ const TICKER_URL = "guide/notice_ticker.html";
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 상단 티커 동작 =====
    - 티커 파일의 <div class="post"> 하나가 게시물 1개 (아래에 있을수록 최신, 처음에는 맨 마지막 게시물 표시)
-   - 마우스를 올린 상태에서 PgUp = 직전, PgDn = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음 */
+   - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음 */
 (() => {
     const duration = TICKER_DURATION_MIN * 60000, started = Date.now();
     if (!(duration > 0)) return;
@@ -95,7 +95,7 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     document.head.appendChild(st);
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
-    const BASE_SPEED = 60; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
+    const BASE_SPEED = 70; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
     let posts = [], at = 0, nodes = [], period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0, done = false;
     const build = () => {
         track.textContent = ""; period = 0;
@@ -193,9 +193,9 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     };
     const go = step => show(at + step);
     const onKey = e => {
-        if (done || !hover || (e.key !== "PageUp" && e.key !== "PageDown") || e.ctrlKey || e.altKey || e.metaKey) return;
+        if (done || !hover || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); e.stopImmediatePropagation(); /* 티커 위에서는 화면 스크롤·달력 이동 대신 게시물을 넘겨요 */
-        if (!e.repeat) go(e.key === "PageUp" ? -1 : 1);
+        if (!e.repeat) go(e.key === "ArrowUp" ? -1 : 1);
     };
     /* 입력 커서가 iframe 안에 있어도 키를 받도록, 같은 출처의 iframe 에도 연결해요 */
     const watchKeys = w => {
