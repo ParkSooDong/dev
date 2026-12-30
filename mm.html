@@ -14260,14 +14260,22 @@ function draw(tb,c){
  var d=data(tb,c),n=d.rows.length;if(!n)return '';
  var cv=D.createElement('canvas'),W=960,H=560,L=100,T=50,vol=c.type==='candle'&&d.names.length>4,RT=vol?100:20,B=50;cv.width=W;cv.height=H;
  var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.font='20px sans-serif';
- var all=[],dec=0;d.rows.forEach(function(o){o.v.forEach(function(x,j){if(isNaN(x)||(vol&&j===4))return;all.push(x);var p=String(x).split('.')[1];if(p)dec=Math.max(dec,Math.min(5,p.length));});});
- var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all);
- if(c.type==='bar'){if(lo>0)lo=0;if(0>hi)hi=0;}
- var pad=(hi-lo)*0.05||Math.abs(hi)*0.01||1; if(lo!==0)lo-=pad; hi+=pad;
+ var med=d.names.map(function(_,k){var a=d.rows.map(function(o){return Math.abs(o.v[k]);}).filter(function(x){return x>0;}).sort(function(p,q){return p-q;});return a.length?a[Math.floor(a.length/2)]:0;});
+ var side=med.map(function(m){return c.type!=='candle'&&m>0&&med[0]>0&&(m>med[0]*5||med[0]>m*5)?1:0;});
+ function scale(s){
+  var all=[],dec=0;d.rows.forEach(function(o){o.v.forEach(function(x,j){if(isNaN(x)||side[j]!==s||(vol&&j===4))return;all.push(x);var p=String(x).split('.')[1];if(p)dec=Math.max(dec,Math.min(5,p.length));});});
+  if(!all.length)return null;
+  var lo=Math.min.apply(null,all),hi=Math.max.apply(null,all);
+  if(c.type==='bar'){if(lo>0)lo=0;if(0>hi)hi=0;}
+  var pad=(hi-lo)*0.05||Math.abs(hi)*0.01||1;if(lo!==0)lo-=pad;hi+=pad;
+  return {lo:lo,hi:hi,dec:dec};
+ }
+ var axes=[scale(0),scale(1)];if(axes[1])RT=100;
  var pw=W-L-RT,ph=H-T-B,step=pw/n;
- function X(i){return L+step*(i+0.5);} function Y(v){return T+ph*(hi-v)/(hi-lo);}
- g.strokeStyle='#ddd';g.fillStyle='#555';g.textAlign='right';
- for(var k=0;5>=k;k++){var v=lo+(hi-lo)*k/5,y=Y(v);g.beginPath();g.moveTo(L,y);g.lineTo(W-RT,y);g.stroke();g.fillText(v.toFixed(dec),L-8,y+6);}
+ function X(i){return L+step*(i+0.5);} function Y(v,s){var a=axes[s||0];return T+ph*(a.hi-v)/(a.hi-a.lo);}
+ g.strokeStyle='#ddd';
+ for(var k=0;5>=k;k++){var y=T+ph-ph*k/5;g.beginPath();g.moveTo(L,y);g.lineTo(W-RT,y);g.stroke();
+  axes.forEach(function(a,s){if(!a)return;g.fillStyle='#555';g.textAlign=s?'left':'right';g.fillText((a.lo+(a.hi-a.lo)*k/5).toFixed(a.dec),s?W-RT+8:L-8,y+6);});}
  g.textAlign='center';var gap=Math.ceil(n/7);
  for(var i=0;n>i;i+=gap){var s=d.rows[i].x,p=s.indexOf('-');if(s.indexOf(':')>0&&p>0)s=s.slice(p+1,p+6);g.fillText(s.slice(0,12),X(i),H-18);}
  if(vol){var vm=Math.max.apply(null,d.rows.map(function(o){return o.v[4]||0;}))||1,top=vm*3,vw=Math.max(2,step*0.65);
@@ -14279,12 +14287,12 @@ function draw(tb,c){
    g.fillRect(X(i)-w/2,Y(Math.max(a[0],a[3])),w,Math.max(2,Math.abs(Y(a[0])-Y(a[3]))));});
  }else d.names.forEach(function(name,k){
   g.strokeStyle=g.fillStyle=COL[k%6];g.lineWidth=3;
-  var pts=[];d.rows.forEach(function(o,i){if(!isNaN(o.v[k]))pts.push([X(i),Y(o.v[k]),o.v[k]]);});
-  if(c.type==='bar'){var w=step*0.8/d.names.length,z=Y(Math.max(lo,0));pts.forEach(function(q){g.fillRect(q[0]-step*0.4+w*k,Math.min(q[1],z),Math.max(1,w),Math.abs(z-q[1]));});}
+  var pts=[];d.rows.forEach(function(o,i){if(!isNaN(o.v[k]))pts.push([X(i),Y(o.v[k],side[k]),o.v[k]]);});
+  if(c.type==='bar'){var w=step*0.8/d.names.length,z=Y(Math.max(axes[side[k]].lo,0),side[k]);pts.forEach(function(q){g.fillRect(q[0]-step*0.4+w*k,Math.min(q[1],z),Math.max(1,w),Math.abs(z-q[1]));});}
   else if(pts.length){g.beginPath();pts.forEach(function(q,i){if(i)g.lineTo(q[0],q[1]);else g.moveTo(q[0],q[1]);});g.stroke();
    if(c.type==='area'){g.lineTo(pts[pts.length-1][0],T+ph);g.lineTo(pts[0][0],T+ph);g.globalAlpha=0.2;g.fill();g.globalAlpha=1;}}
  });
- g.textAlign='left';var lx=L;(c.type==='candle'?['캔들 ('+d.names.slice(0,4).join(', ')+')'+(vol?' · '+d.names[4]+' (오른쪽 축)':'')]:d.names).forEach(function(name,k){g.fillStyle=c.type==='candle'?'#333':COL[k%6];g.fillText(name,lx,30);lx+=g.measureText(name).width+24;});
+ g.textAlign='left';var lx=L;(c.type==='candle'?['캔들 ('+d.names.slice(0,4).join(', ')+')'+(vol?' · '+d.names[4]+' (오른쪽 축)':'')]:d.names.map(function(t,k){return side[k]?t+' (오른쪽 축)':t;})).forEach(function(name,k){g.fillStyle=c.type==='candle'?'#333':COL[k%6];g.fillText(name,lx,30);lx+=g.measureText(name).width+24;});
  return cv.toDataURL('image/png');
 }
 function changed(node){var ed=node.closest('[contenteditable=true]');if(ed)ed.dispatchEvent(new Event('input',{bubbles:true}));}
