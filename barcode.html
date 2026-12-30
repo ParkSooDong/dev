@@ -135,13 +135,7 @@ window.NEWMM_HOLIDAY_CUSTOM = {
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
-    "", // DB2: 비워 두면 DB2를 만들지 않음
-    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
-    "", // DB4: 비워 두면 DB4를 만들지 않음
-    "", // DB5: 비워 두면 만들지 않음
-    "", // DB6: 비워 두면 만들지 않음
-    "" // DB7: 비워 두면 만들지 않음
+  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app"     // DB1
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
