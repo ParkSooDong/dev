@@ -10,9 +10,9 @@
 /* 떠다니는 클로버: 마우스(터치)에서 먼 곳에서만 움직이고, 클릭은 그대로 아래로 전달돼요 */
 (() => {
   const SIZE = 48, img = document.createElement("img");
-  img.src = "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cpath%20id=%27l%27%20d=%27M31%2031C17%2034%203%2030%203%2020C3%2013%208%2011%2013%2013C11%208%2013%203%2020%203C30%203%2034%2017%2031%2031Z%27%20fill=%27%23def4be%27%20stroke=%27%232a893d%27%20stroke-width=%273%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%28-1%200%200%201%2064%200%29%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%281%200%200%20-1%200%2064%29%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27rotate%28180%2032%2032%29%27/%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cg%20stroke=%27%23fff%27%20stroke-width=%2711%27%3E%3Cpath%20id=%27p%27%20d=%27M12%2024v27M12%2033a9%209%200%201%201%200%202%27/%3E%3Cpath%20id=%27e%27%20d=%27M37%2033h15c0-14-17-13-16%200%200%2011%2011%2012%2016%206%27/%3E%3C/g%3E%3Cuse%20href=%27%23p%27%20stroke=%27%232a893d%27%20stroke-width=%275.5%27/%3E%3Cuse%20href=%27%23e%27%20stroke=%27%23d6006c%27%20stroke-width=%275.5%27/%3E%3C/g%3E%3C/svg%3E";
+  img.src = "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%27-10%20-10%2084%2084%27%3E%3Cstyle%3E.a,.b,.c,.d%7Banimation:6s%20ease-in-out%202s%20infinite%7D.a%7Banimation-name:a%7D.b%7Banimation-name:b%7D.c%7Banimation-name:c%7D.d%7Banimation-name:d%7D@keyframes%20a%7B8%25%7Btransform:translate(-9px,-9px)%7D16%25,100%25%7Btransform:none%7D%7D@keyframes%20b%7B8%25%7Btransform:translate(9px,-9px)%7D16%25,100%25%7Btransform:none%7D%7D@keyframes%20c%7B8%25%7Btransform:translate(-9px,9px)%7D16%25,100%25%7Btransform:none%7D%7D@keyframes%20d%7B8%25%7Btransform:translate(9px,9px)%7D16%25,100%25%7Btransform:none%7D%7D.f%7Btransform-origin:32px%2032px;animation:f%20.7s%20ease-in-out%20infinite%20alternate%7D@keyframes%20f%7Bto%7Btransform:scale(.86)%20rotate(7deg)%7D%7D@media%20(prefers-reduced-motion:reduce)%7B.a,.b,.c,.d,.f%7Banimation:none%7D%7D%3C/style%3E%3Cg%20class=%27a%27%3E%3Cg%20class=%27f%27%3E%3Cpath%20id=%27l%27%20d=%27M31%2031C17%2034%203%2030%203%2020C3%2013%208%2011%2013%2013C11%208%2013%203%2020%203C30%203%2034%2017%2031%2031Z%27%20fill=%27%23def4be%27%20stroke=%27%232a893d%27%20stroke-width=%273%27/%3E%3C/g%3E%3C/g%3E%3Cg%20class=%27b%27%3E%3Cg%20class=%27f%27%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%28-1%200%200%201%2064%200%29%27/%3E%3C/g%3E%3C/g%3E%3Cg%20class=%27c%27%3E%3Cg%20class=%27f%27%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%281%200%200%20-1%200%2064%29%27/%3E%3C/g%3E%3C/g%3E%3Cg%20class=%27d%27%3E%3Cg%20class=%27f%27%3E%3Cuse%20href=%27%23l%27%20transform=%27rotate%28180%2032%2032%29%27/%3E%3C/g%3E%3C/g%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cg%20stroke=%27%23fff%27%20stroke-width=%2711%27%3E%3Cpath%20id=%27p%27%20d=%27M12%2024v27M12%2033a9%209%200%201%201%200%202%27/%3E%3Cpath%20id=%27e%27%20d=%27M37%2033h15c0-14-17-13-16%200%200%2011%2011%2012%2016%206%27/%3E%3C/g%3E%3Cuse%20href=%27%23p%27%20stroke=%27%232a893d%27%20stroke-width=%275.5%27/%3E%3Cuse%20href=%27%23e%27%20stroke=%27%23d6006c%27%20stroke-width=%275.5%27/%3E%3C/g%3E%3C/svg%3E";
   img.alt = "";
-  img.style.cssText = "position:fixed;left:0;top:0;width:48px;height:48px;z-index:1400;pointer-events:none;opacity:.5";
+  img.style.cssText = "position:fixed;left:0;top:0;width:63px;height:63px;z-index:1400;pointer-events:none;opacity:.5";
   document.body.appendChild(img);
   let shown = false;
   try { const v = localStorage.getItem("pe-float"); if (v) shown = v === "on"; } catch (e) { }
@@ -68,13 +68,32 @@
   document.addEventListener("dblclick", e => { if (e.target.closest(".pe-cl")) window.peFloatToggle(); });
   scan(document);
   setInterval(() => scan(document), 1000);
+  /* 도망갈 때 작은 잎 흘리기 ("움직임 줄이기" 설정이면 생략) */
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let leafAt = 0;
+  const leaf = t => {
+    if (!shown || calm.matches || t - leafAt < 90) return;
+    leafAt = t;
+    const s = document.createElement("div");
+    if (!s.animate) return;
+    s.textContent = "🍀";
+    s.setAttribute("aria-hidden", "true");
+    s.className = "pe-leaf";
+    s.style.cssText = "position:fixed;left:0;top:0;font-size:14px;line-height:1;z-index:1399;pointer-events:none;user-select:none;opacity:0";
+    document.body.appendChild(s);
+    s.animate([
+      { transform: "translate(" + (x + 16) + "px," + (y + 20) + "px) rotate(0deg)", opacity: .8 },
+      { transform: "translate(" + (x + 16 + Math.random() * 30 - 15) + "px," + (y + 70) + "px) rotate(220deg)", opacity: 0 }
+    ], { duration: 900 }).onfinish = () => s.remove();
+  };
   const step = t => {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     const near = dist(x, y) < far(), gap = Math.hypot(tx - x, ty - y);
     if (gap < 4 || dist(tx, ty) < far()) pick();
     const d = Math.hypot(tx - x, ty - y), v = Math.min(d, (near ? 600 : 70) * dt);
     if (d > 0) { x += (tx - x) / d * v; y += (ty - y) / d * v; }
-    img.style.transform = "translate(" + x + "px," + (y - Math.abs(Math.sin(t / 250)) * 8) + "px)";
+    if (near && v > 1) leaf(t);
+    img.style.transform = "translate(" + (x - 7.5) + "px," + (y - 7.5 - Math.abs(Math.sin(t / 250)) * 8) + "px)";
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
