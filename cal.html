@@ -54,8 +54,13 @@ window.NEWMM_HOLIDAY_CUSTOM = {
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
+    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
+    "", // DB2: 비워 두면 DB2를 만들지 않음
+    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
+    "", // DB4: 비워 두면 DB4를 만들지 않음
+    "", // DB5: 비워 두면 만들지 않음
+    "", // DB6: 비워 두면 만들지 않음
+    "" // DB7: 비워 두면 만들지 않음
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
@@ -10899,6 +10904,7 @@ document.addEventListener("keydown", e => {
 document.getElementById("resetAll").addEventListener("click", async () => {
     if (!confirm("타이머 목표 시각을 기본값으로 되돌릴까요?\\n\\n(되돌릴 수 없어요)"))
         return;
+    if (window.parent.peFloatReset) window.parent.peFloatReset(); // 떠다니는 클로버도 기본값(꺼짐)으로
     const clearMemo = memoAll.value !== "" && confirm("메모도 함께 비울까요?\\n\\n[확인] 메모도 비우기\\n[취소] 메모는 그대로 두기");
     /* 확인이 끝나기 전에는 화면·설정을 바꾸지 않아요: DB 연결과 저장(PC 모드는 브라우저 저장)이 확인된 뒤에만 초기화 */
     const resetBtn = document.getElementById("resetAll");
@@ -11796,7 +11802,7 @@ const MAX_WAIT_MS = 30000;
     let bar = null, cur = null, curEd = null, mute = false, raf = 0, seen = null; // seen: 막대를 이미 보여 준 개체(표·그림·녹음 패널·파일 칩). 그 개체 안에서 계속 작업할 땐 다시 띄우지 않음
     function build() {
         const css = document.createElement("style");
-        css.textContent = ".wrapbar{position:fixed;z-index:9000;display:flex;align-items:center;gap:2px;padding:3px;background:var(--card,#fffefb);color:var(--ink,#1c1b19);border:1px solid var(--line,#d9d5cb);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);font:12px/1 sans-serif;user-select:none;-webkit-user-select:none}" +
+        css.textContent = ".wrapbar{position:fixed;z-index:1200;display:flex;align-items:center;gap:2px;padding:3px;background:var(--card,#fffefb);color:var(--ink,#1c1b19);border:1px solid var(--line,#d9d5cb);border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);font:12px/1 sans-serif;user-select:none;-webkit-user-select:none}" +
             ".wrapbar[hidden]{display:none}" +
             ".wrapbar .wbl{padding:0 6px 0 4px;color:var(--mute,#76726a);white-space:nowrap}" +
             ".wrapbar button{display:inline-flex;align-items:center;gap:4px;font:inherit;padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;cursor:pointer;white-space:nowrap}" +
@@ -12633,12 +12639,28 @@ dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(bu
         }
     }
     // 제목을 누르면 화면이 바뀌므로, 그보다 먼저 문서에서 가로채요
+    let clickTimer = 0; // 한 번 클릭 = 내려받기, 두 번 클릭 = 떠다니는 클로버 켜기/끄기
+    btn.style.touchAction = "manipulation";
+    btn.style.userSelect = "none";
     document.addEventListener("click", e => {
-        if (e.target !== btn)
+        if (!btn.contains(e.target))
             return;
         e.preventDefault();
         e.stopPropagation();
-        download();
+        if (clickTimer) {
+            clearTimeout(clickTimer);
+            clickTimer = 0;
+            if (window.parent.peFloatToggle)
+                window.parent.peFloatToggle();
+        }
+        else
+            clickTimer = setTimeout(() => { clickTimer = 0; download(); }, 350);
+    }, true);
+    document.addEventListener("dblclick", e => {
+        if (!btn.contains(e.target))
+            return;
+        e.preventDefault();
+        e.stopPropagation();
     }, true);
     btn.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -22791,7 +22813,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
   style.textContent = `
     .mm-box{box-sizing:border-box;width:min(420px,92vw);padding:18px;border:1px solid #bbb;border-radius:12px;background:#fff;color:#1c1b19;font:14px/1.6 sans-serif;box-shadow:0 10px 36px rgba(0,0,0,.3)}
     dialog.mm-box::backdrop{background:rgba(0,0,0,.4)}
-    div.mm-box{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147483647}
+    div.mm-box{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:1600}
     .mm-box h3{margin:0 0 6px;font-size:16px}
     .mm-box p{margin:0 0 10px}
     .mm-box select{width:100%;box-sizing:border-box;padding:7px;font:inherit}
@@ -22877,5 +22899,79 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
     choose();
   });
 })();</script>
+
+<script>
+/* 떠다니는 클로버: 마우스(터치)에서 먼 곳에서만 움직이고, 클릭은 그대로 아래로 전달돼요 */
+(() => {
+  const SIZE = 48, img = document.createElement("img");
+  img.src = "data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2064%2064%27%3E%3Cpath%20id=%27l%27%20d=%27M31%2031C17%2034%203%2030%203%2020C3%2013%208%2011%2013%2013C11%208%2013%203%2020%203C30%203%2034%2017%2031%2031Z%27%20fill=%27%23def4be%27%20stroke=%27%232a893d%27%20stroke-width=%273%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%28-1%200%200%201%2064%200%29%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27matrix%281%200%200%20-1%200%2064%29%27/%3E%3Cuse%20href=%27%23l%27%20transform=%27rotate%28180%2032%2032%29%27/%3E%3Cg%20fill=%27none%27%20stroke-linecap=%27round%27%20stroke-linejoin=%27round%27%3E%3Cg%20stroke=%27%23fff%27%20stroke-width=%2711%27%3E%3Cpath%20id=%27p%27%20d=%27M12%2024v27M12%2033a9%209%200%201%201%200%202%27/%3E%3Cpath%20id=%27e%27%20d=%27M37%2033h15c0-14-17-13-16%200%200%2011%2011%2012%2016%206%27/%3E%3C/g%3E%3Cuse%20href=%27%23p%27%20stroke=%27%232a893d%27%20stroke-width=%275.5%27/%3E%3Cuse%20href=%27%23e%27%20stroke=%27%23d6006c%27%20stroke-width=%275.5%27/%3E%3C/g%3E%3C/svg%3E";
+  img.alt = "";
+  img.style.cssText = "position:fixed;left:0;top:0;width:48px;height:48px;z-index:1400;pointer-events:none;opacity:.5";
+  document.body.appendChild(img);
+  let shown = false;
+  try { const v = localStorage.getItem("pe-float"); if (v) shown = v === "on"; } catch (e) { }
+  img.style.display = shown ? "" : "none";
+  window.peFloatReset = () => {
+    shown = false;
+    img.style.display = "none";
+    try { localStorage.removeItem("pe-float"); } catch (e) { }
+  };
+  window.peFloatToggle = () => {
+    shown = !shown;
+    img.style.display = shown ? "" : "none";
+    try { localStorage.setItem("pe-float", shown ? "on" : "off"); } catch (e) { }
+  };
+  let x = innerWidth - SIZE - 12, y = innerHeight - SIZE - 12, tx = x, ty = y, mx = -9999, my = -9999, last = 0;
+  const far = () => Math.min(260, Math.hypot(innerWidth, innerHeight) * .35);
+  const dist = (px, py) => Math.hypot(px + SIZE / 2 - mx, py + SIZE / 2 - my);
+  const pathDist = (px, py) => {
+    let d = 1e9;
+    for (let i = 1; i <= 10; i++) d = Math.min(d, dist(x + (px - x) * i / 10, y + (py - y) * i / 10));
+    return d;
+  };
+  const pick = () => {
+    let best = -1;
+    for (let i = 0; i < 40; i++) {
+      const px = Math.random() * Math.max(0, innerWidth - SIZE), py = Math.random() * Math.max(0, innerHeight - SIZE);
+      const d = dist(x, y) < far() ? dist(px, py) : pathDist(px, py);
+      if (d > best) { best = d; tx = px; ty = py; }
+      if (d >= far()) break;
+    }
+  };
+  const watch = (win, frame) => {
+    const move = e => {
+      let ox = 0, oy = 0;
+      for (let f = frame; f; f = f.ownerDocument.defaultView.frameElement) {
+        const r = f.getBoundingClientRect(); ox += r.left; oy += r.top;
+      }
+      mx = e.clientX + ox; my = e.clientY + oy;
+    };
+    win.document.addEventListener("pointermove", move, { capture: true, passive: true });
+    win.document.addEventListener("pointerdown", move, { capture: true, passive: true });
+  };
+  const seen = new WeakSet();
+  const scan = doc => doc.querySelectorAll("iframe").forEach(f => {
+    try {
+      const d = f.contentDocument;
+      if (!d) return;
+      if (!seen.has(d)) { seen.add(d); watch(f.contentWindow, f); }
+      scan(d);
+    } catch (e) { }
+  });
+  watch(window, null);
+  scan(document);
+  setInterval(() => scan(document), 1000);
+  const step = t => {
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    const near = dist(x, y) < far(), gap = Math.hypot(tx - x, ty - y);
+    if (gap < 4 || dist(tx, ty) < far()) pick();
+    const d = Math.hypot(tx - x, ty - y), v = Math.min(d, (near ? 600 : 70) * dt);
+    if (d > 0) { x += (tx - x) / d * v; y += (ty - y) / d * v; }
+    img.style.transform = "translate(" + x + "px," + (y - Math.abs(Math.sin(t / 250)) * 8) + "px)";
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})();
+</script>
 </body>
 </html>
