@@ -5,6 +5,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>미니 바코드 3×3</title>
+<link rel="icon" type="image/png" href="guide/imge_head.png">
 <style>
 :root{--bg:#f3f1ec;--ink:#1c1b19;--mute:#76726a;--line:#d9d5cb;--card:#fffefb;--mfg:#2b8a3e;--ok:#2e7d32;--err:#b3261e;--link:#1a5fd0;--wk:#ffe08a;--wkb:#d9a400;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#17161a;--ink:#ecebe6;--mute:#8d8a82;--line:#34322f;--card:#1e1d21;--mfg:#4cc764;--ok:#81c784;--err:#ff8a80;--link:#8ab8ff;--wk:#6b5200;--wkb:#d4a91c}}
@@ -153,13 +154,13 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_barcode.html";
 const DB_DOWNLOAD_URLS = [
-    "", // DB1
-    "", // DB2
-    "", // DB3
-    "", // DB4
-    "", // DB5
-    "", // DB6
-    "" // DB7
+    "guide/guide_barcode.html", // DB1
+    "guide/guide_barcode.html", // DB2
+    "guide/guide_barcode.html", // DB3
+    "guide/guide_barcode.html", // DB4
+    "guide/guide_barcode.html", // DB5
+    "guide/guide_barcode.html", // DB6
+    "guide/guide_barcode.html" // DB7
 ];
 /* 티커 닫기 버튼이 나오는 시간(분): 페이지를 연 뒤 이 시간이 지나면 X 버튼이 생기고, 눌러야 티커가 사라져요 (0 이면 티커를 표시하지 않음) */
 const TICKER_DURATION_MIN = 5;
@@ -4245,7 +4246,7 @@ dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(bu
     if (!h1)
         return;
     const css = document.createElement("style");
-    css.textContent = "header h1::before { display:none !important; } header h1 .dl-btn { display:inline-block; vertical-align:middle; width:20px; height:24px; margin:-4px 0 -4px -8px; padding:4px 8px; box-shadow:none; -webkit-tap-highlight-color:transparent; border:0; background:#339af0; background-clip:content-box; border-radius:0; cursor:pointer; box-sizing:border-box; position:relative; top:-1px; } header h1 .dl-btn:hover { background-color:#1c7ed6; }";
+    css.textContent = "header h1::before { display:none !important; } header h1 .dl-btn { display:inline-block; vertical-align:middle; width:28px; height:28px; margin:-6px 6px -6px -4px; padding:0; box-shadow:none; -webkit-tap-highlight-color:transparent; border:0; background:url(guide/imge_head.png) center/contain no-repeat; border-radius:0; cursor:pointer; box-sizing:border-box; position:relative; top:-1px; } header h1 .dl-btn:hover { filter:brightness(.92); }";
     document.head.appendChild(css);
     const btn = document.createElement("button");
     btn.type = "button";
