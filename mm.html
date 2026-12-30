@@ -14307,14 +14307,14 @@ function changed(node){var ed=node.closest('[contenteditable=true]');if(ed)ed.di
 function options(tb,a,b,old){
  var oc=old?JSON.parse(old.getAttribute('data-chart')):null;
  var r1=Math.min(a.parentNode.rowIndex,b.parentNode.rowIndex),r2=Math.max(a.parentNode.rowIndex,b.parentNode.rowIndex);
- var c1=Math.min(a.cellIndex,b.cellIndex),c2=Math.max(a.cellIndex,b.cellIndex),sample=tb.rows[r2],cols=[],x=0;
- for(var i=c2;i>=c1;i--){if(isNaN(num(sample.cells[i])))x=i;else cols.unshift(i);}
+ var c1=Math.min(a.cellIndex,b.cellIndex),c2=Math.max(a.cellIndex,b.cellIndex),cols=numCols(tb,r1,r2,c1,c2),x=0;
+ for(var i=c2;i>=c1;i--){if(cols.indexOf(i)===-1)x=i;}
  if(!cols.length){alert('선택한 영역에 숫자가 없어요');return;}
  var m=box(),type=el('select'),pos=el('select'),checks=[];
  Object.keys(TYPES).forEach(function(k){var o=el('option',TYPES[k]);o.value=k;type.appendChild(o);});
  [['below','표 아래'],['right','표 오른쪽']].forEach(function(p){var o=el('option',p[1]);o.value=p[0];pos.appendChild(o);});
  if(oc){type.value=oc.type;m.append('종류',type);}else m.append('종류',type,'위치',pos);
- cols.forEach(function(i){var l=el('label'),k=el('input');k.type='checkbox';k.checked=true;k.value=i;l.append(k,txt(tb.rows[r1].cells[i])||'열'+(i+1));checks.push(k);m.appendChild(l);});
+ cols.forEach(function(i){var l=el('label'),k=el('input');k.type='checkbox';k.checked=true;k.value=i;l.append(k,txt(tb.rows[isNaN(num(tb.rows[r1].cells[i]))?r1:0].cells[i])||'열'+(i+1));checks.push(k);m.appendChild(l);});
  m.append(el('button',old?'적용':'그리기',function(){
   var pick=checks.filter(function(k){return k.checked;}).map(function(k){return Number(k.value);});
   if(type.value==='candle'){if(4>pick.length){alert('캔들은 시가·고가·저가·종가 4개 열이 필요해요');return;}pick=pick.slice(0,5);}
@@ -14366,8 +14366,33 @@ function refresh(){D.querySelectorAll('img[data-chart]').forEach(function(img){
   var url=draw(tb,c);if(url&&url!==img.getAttribute('src')){img.src=url;changed(img);}}catch(err){console.warn(err);}
 });}
 new MutationObserver(function(){clearTimeout(timer);timer=setTimeout(refresh,300);}).observe(D.body,{subtree:true,childList:true,characterData:true});
+function cellOf(node){var e=node&&(node.nodeType===1?node:node.parentNode);return e?e.closest('td,th'):null;}
+function selected(){
+ var m=window.cfSel&&window.cfSel();
+ if(m&&m.length>1)return Array.from(m);
+ var s=getSelection();if(!s.rangeCount||s.isCollapsed)return null;
+ var a=cellOf(s.anchorNode),b=cellOf(s.focusNode);return a&&b&&a!==b?[a,b]:null;
+}
+function numCols(tb,r1,r2,c1,c2){
+ var out=[];for(var i=c1;c2>=i;i++){var hit=0;for(var r=r1;r2>=r;r++){if(!isNaN(num(tb.rows[r].cells[i])))hit++;}
+  if(hit>=2&&hit>=(r2-r1)/2)out.push(i);}
+ return out;
+}
+function usable(cells){
+ if(!cells)return false;var a=cells[0],b=cells[cells.length-1],tb=a.closest('table');
+ if(!tb||!a.isConnected||cells.some(function(c){return c.closest('table')!==tb;}))return false;
+ var r=[a.parentNode.rowIndex,b.parentNode.rowIndex],c=[a.cellIndex,b.cellIndex];
+ return numCols(tb,Math.min(r[0],r[1]),Math.max(r[0],r[1]),Math.min(c[0],c[1]),Math.max(c[0],c[1])).length>0;
+}
+var saved=null,opener=D.getElementById('tblBtn');
+if(opener)opener.addEventListener('pointerdown',function(){saved=selected();},true);
+function start(){
+ var cells=selected()||saved;saved=null;
+ if(!usable(cells)){begin();return;}
+ stop();options(cells[0].closest('table'),cells[0],cells[cells.length-1]);
+}
 var menu=D.getElementById('tblPop');
-if(menu){var btn=el('button','그래프',function(){menu.hidden=true;setTimeout(begin,0);});btn.type='button';btn.title='표의 영역을 골라 그래프를 그려요';menu.appendChild(btn);}
+if(menu){var btn=el('button','그래프',function(){menu.hidden=true;setTimeout(start,0);});btn.type='button';btn.title='표의 영역을 골라 그래프를 그려요';menu.appendChild(btn);}
 })();
 `,
     /* editorHooks */
