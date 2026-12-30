@@ -3740,10 +3740,12 @@ function data(tb,c){
 function type2(c){return c.type2||(c.type==='bar'?'line':'bar');}
 var BASE={up:'#d6336c',down:'#1c64d9',bg:'#ffffff',grid:'#dddddd',axis:'#555555',legend:'#333333'};
 function color(c,k){return (c.colors&&c.colors[k])||BASE[k];}
+function title(c,key,def){return (c.names&&c.names[key])||def;}
 function seriesColor(c,k){return (c.colors&&c.colors['s'+c.cols[k]])||COL[k%6];}
 function find(img,c){var q='table[data-cid="'+c.id+'"]',ed=img.closest('[contenteditable]');return (ed&&ed.querySelector(q))||D.querySelector(q);}
 function draw(tb,c){
  var d=data(tb,c),n=d.rows.length;if(!n)return '';
+ d.names=d.names.map(function(t,k){return title(c,c.cols[k],t);});
  var candle=c.type==='candle'&&d.names.length>=4,t2=type2(c);
  var med=d.names.map(function(_,k){var a=d.rows.map(function(o){return Math.abs(o.v[k]);}).filter(function(x){return x>0;}).sort(function(p,q){return p-q;});return a.length?a[Math.floor(a.length/2)]:0;});
  var side=med.map(function(m,k){if(candle&&4>=k)return k===4?1:0;return m>0&&med[0]>0&&(m>med[0]*5||med[0]>m*5)?1:0;});
@@ -3784,7 +3786,7 @@ function draw(tb,c){
   g.fillRect(X(i)-w/2,Y(Math.max(a[0],a[3]),0),w,Math.max(2,Math.abs(Y(a[0],0)-Y(a[3],0))));});
  series.forEach(function(k){if(kind(k)==='line')plot(k);});
  g.textAlign='left';var lx=L;
- if(candle){g.fillStyle=color(c,'legend');var head='캔들 ('+d.names.slice(0,4).join(', ')+')';g.fillText(head,lx,30);lx+=g.measureText(head).width+24;}
+ if(candle){g.fillStyle=color(c,'legend');var head=title(c,'candle','캔들 ('+d.names.slice(0,4).join(', ')+')');g.fillText(head,lx,30);lx+=g.measureText(head).width+24;}
  var ly=22;series.forEach(function(k){var name=d.names[k]+(side[k]?' (오른쪽 축)':'');g.fillStyle=seriesColor(c,k);if(lx+g.measureText(name).width>W-10){lx=L;ly+=22;}g.fillText(name,lx,ly);lx+=g.measureText(name).width+24;});
  return cv.toDataURL('image/png');
 }
@@ -3809,6 +3811,7 @@ function options(tb,a,b,old){
   var c={id:cid,type:type.value,r1:r1,r2:r2===tb.rows.length-1?-1:r2,cols:pick,x:x};
   if(oc&&oc.type2)c.type2=oc.type2;
   if(oc&&oc.colors)c.colors=oc.colors;
+  if(oc&&oc.names)c.names=oc.names;
   var url=draw(tb,c);if(!url){alert('그릴 값이 없어요');return;}
   if(old){old.src=url;old.alt=TYPES[c.type]+' 그래프';old.setAttribute('data-chart',JSON.stringify(c));m.remove();changed(old);return;}
   var img=el('img');img.src=url;img.setAttribute('width','480');img.alt=TYPES[c.type]+' 그래프';img.setAttribute('data-chart',JSON.stringify(c));
@@ -3840,17 +3843,29 @@ function colorTools(img,tb,c){
  d.names.forEach(function(name,k){if(!(candle&&4>k))items.push(['s'+c.cols[k],name,k]);});
  items.push(['bg','배경'],['grid','눈금선'],['axis','축 글자']);
  if(candle)items.push(['legend','캔들 제목']);
- row.append(el('b','색상'));
+ var heads=data(tb,c).names;
+ row.append(el('b','색상·제목'));
+ if(candle)row.append(titleBox('candle','캔들 ('+heads.slice(0,4).join(', ')+')'));
  items.forEach(function(it){
-  var key=it[0],l=el('label'),p=el('input');p.type='color';
+  var key=it[0],l=el('span'),p=el('input');p.type='color';
   p.value=it.length>2?seriesColor(c,it[2]):color(c,key);
   p.style.cssText='width:30px;height:24px;padding:0;border:0;background:none;vertical-align:middle;cursor:pointer';
-  l.append(p,' '+it[1]);row.appendChild(l);
+  if(it.length>2)l.append(p,' ',titleBox(c.cols[it[2]],heads[it[2]]));
+  else l.append(p,' '+it[1]);
+  row.appendChild(l);
   function set(){c.colors=c.colors||{};c.colors[key]=p.value;return apply(img,tb,c);}
   p.oninput=set;p.onchange=function(){if(set())changed(img);};
  });
+ row.append(el('button','제목 초기화',function(e){e.stopPropagation();delete c.names;if(apply(img,tb,c))changed(img);unlink.remove();unlink=null;panel(img);}));
  row.append(el('button','색상 초기화',function(e){e.stopPropagation();delete c.colors;if(apply(img,tb,c))changed(img);unlink.remove();unlink=null;panel(img);}));
  unlink.appendChild(row);
+ function titleBox(key,def){
+  var q=el('input');q.type='text';q.value=title(c,key,def);q.placeholder=def;q.title='그래프에 보이는 제목 (비우면 표의 제목)';
+  q.style.cssText='width:'+(key==='candle'?220:90)+'px;font:inherit;vertical-align:middle';
+  function set(){c.names=c.names||{};var v=q.value.trim();if(v&&v!==def)c.names[key]=v;else delete c.names[key];return apply(img,tb,c);}
+  q.oninput=set;q.onchange=function(){if(set())changed(img);};
+  return q;
+ }
 }
 function panel(img){
  var c=JSON.parse(img.getAttribute('data-chart')),tb=find(img,c);
