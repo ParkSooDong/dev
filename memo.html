@@ -5,6 +5,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>메모장</title>
+<link rel="icon" type="image/png" href="guide/imge_head.png">
 <style>
   :root { --bg: #f3f1ec; }
   @media (prefers-color-scheme: dark) { :root { --bg: #17161a; } }
@@ -69,12 +70,12 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
 const PC_DOWNLOAD_URL = "guide/guide_memo.html";
 const DB_DOWNLOAD_URLS = [
     "guide/new_clover.jpg", // DB1
-    "", // DB2
-    "", // DB3
-    "", // DB4
-    "", // DB5
-    "", // DB6
-    "" // DB7
+    "guide/guide_memo.html", // DB2
+    "guide/guide_memo.html", // DB3
+    "guide/guide_memo.html", // DB4
+    "guide/guide_memo.html", // DB5
+    "guide/guide_memo.html", // DB6
+    "guide/guide_memo.html" // DB7
 ];
 /* 티커 닫기 버튼이 나오는 시간(분): 페이지를 연 뒤 이 시간이 지나면 X 버튼이 생기고, 눌러야 티커가 사라져요 (0 이면 티커를 표시하지 않음) */
 const TICKER_DURATION_MIN = 5;
@@ -4331,7 +4332,7 @@ dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(bu
     if (!h1)
         return;
     const css = document.createElement("style");
-    css.textContent = "header h1::before { display:none !important; } header h1 .dl-btn { display:inline-block; vertical-align:middle; width:20px; height:24px; margin:-4px 0 -4px -8px; padding:4px 8px; box-shadow:none; -webkit-tap-highlight-color:transparent; border:0; background:#339af0; background-clip:content-box; border-radius:0; cursor:pointer; box-sizing:border-box; position:relative; top:-1px; } header h1 .dl-btn:hover { background-color:#1c7ed6; }";
+    css.textContent = "header h1::before { display:none !important; } header h1 .dl-btn { display:inline-block; vertical-align:middle; width:28px; height:28px; margin:-6px 6px -6px -4px; padding:0; box-shadow:none; -webkit-tap-highlight-color:transparent; border:0; background:url(guide/imge_head.png) center/contain no-repeat; border-radius:0; cursor:pointer; box-sizing:border-box; position:relative; top:-1px; } header h1 .dl-btn:hover { filter:brightness(.92); }";
     document.head.appendChild(css);
     const btn = document.createElement("button");
     btn.type = "button";
