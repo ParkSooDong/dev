@@ -89,7 +89,9 @@ const TICKER_URL = "guide/notice_ticker.html";
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 상단 티커 동작 =====
    - 티커 파일의 <div class="post"> 하나가 게시물 1개 (아래에 있을수록 최신, 처음에는 맨 마지막 게시물 표시)
-   - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음 */
+   - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음
+   - 링크가 아닌 곳을 클릭(터치)하면 지금 게시물이 팝업으로 뜨고, 팝업 바깥을 누르거나 Esc 를 누르면 닫힘
+   - 팝업에서도 ↑/↓ 키, 위/아래 끌기로 게시물 넘기기 (내용이 길어 스크롤되면, 끝까지 스크롤한 뒤 끌 때 넘어감) */
 (() => {
     const duration = TICKER_DURATION_MIN * 60000, started = Date.now();
     if (!(duration > 0)) return;
@@ -98,6 +100,8 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         + "#ticker>div{display:flex;width:max-content;will-change:transform}#ticker>div>span{flex:none;padding-right:80px}#ticker p,#ticker div div,#ticker h1,#ticker h2,#ticker h3,#ticker ul,#ticker ol,#ticker li{display:inline;margin:0 8px 0 0;padding:0;font-size:inherit}#ticker br{display:none}#ticker a{color:inherit;text-decoration:underline;cursor:pointer;-webkit-user-drag:none}"
         + (bc ? "body{padding-top:calc(var(--tk-h) + 8px + env(safe-area-inset-top,0px))!important}#mslot.max #stage{top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}"
               : "#host{padding-top:calc(var(--tk-h) + env(safe-area-inset-top,0px))!important}");
+    st.textContent += "#ticker{cursor:pointer}#ticker-back{position:fixed;inset:0;z-index:1000;display:flex;justify-content:center;align-items:flex-start;padding:calc(var(--tk-h) + 14px + env(safe-area-inset-top,0px)) 12px 12px;box-sizing:border-box;background:rgba(0,0,0,.25)}"
+        + "#ticker-pop{box-sizing:border-box;width:min(640px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:4px 18px;border:1px solid rgba(128,128,128,.45);border-radius:12px;background:var(--bg,#fff);color:var(--ink,#222);box-shadow:0 10px 32px rgba(0,0,0,.3);font:15px/1.7 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;cursor:auto;user-select:text;-webkit-user-select:text}#ticker-pop a{color:inherit;text-decoration:underline;cursor:pointer}";
     document.head.appendChild(st);
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
@@ -121,6 +125,7 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     };
     const stop = () => {
         if (done) return;
+        closePop();
         done = true;
         box.remove(); st.remove();
         removeEventListener("resize", build);
@@ -195,11 +200,11 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     /* ----- 게시물 넘기기 ----- */
     const show = i => {
         if (done || i < 0 || i >= posts.length) return; /* 처음·마지막에서는 더 넘어가지 않아요 */
-        at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)";
+        at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)"; if (back) fill();
     };
     const go = step => show(at + step);
     const onKey = e => {
-        if (done || !hover || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+        if (done || (!hover && !back) || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); e.stopImmediatePropagation(); /* 티커 위에서는 화면 스크롤·달력 이동 대신 게시물을 넘겨요 */
         if (!e.repeat) go(e.key === "ArrowUp" ? -1 : 1);
     };
@@ -212,6 +217,51 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     };
     watchKeys(window);
     box.addEventListener("pointerenter", () => watchKeys(window));
+    /* ----- 클릭하면 팝업 ----- */
+    let back = null, before = null;
+    const closePop = () => {
+        if (!back) return;
+        back.remove(); back = null;
+        if (before && before.isConnected) before.focus({ preventScroll: true });
+    };
+    const fill = () => {
+        const pop = back.firstChild;
+        pop.textContent = ""; nodes.forEach(n => pop.appendChild(n.cloneNode(true)));
+        pop.scrollTop = 0; pop.style.touchAction = pop.scrollHeight > pop.clientHeight + 1 ? "pan-y pinch-zoom" : "pinch-zoom"; /* 짧은 글은 끌어도 화면이 움직이지 않아요 */
+        pop.focus({ preventScroll: true });
+    };
+    /* 팝업 안에서 위/아래 끌기: 스크롤할 것이 남아 있으면 스크롤, 끝에 닿아 있으면 게시물 넘기기 */
+    const swipeable = pop => {
+        let from = null;
+        pop.addEventListener("touchstart", e => {
+            const t = e.touches[0];
+            from = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, top: pop.scrollTop <= 1, end: pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 1 } : null;
+        }, { passive: true });
+        pop.addEventListener("touchcancel", () => { from = null; });
+        pop.addEventListener("touchend", e => {
+            if (!from) return;
+            const dx = e.changedTouches[0].clientX - from.x, dy = e.changedTouches[0].clientY - from.y;
+            const ok = Math.abs(dy) >= 24 && Math.abs(dy) > Math.abs(dx) && (dy < 0 ? from.end : from.top);
+            from = null;
+            if (ok) { e.preventDefault(); go(dy < 0 ? -1 : 1); }
+        });
+    };
+    const openPop = () => {
+        if (done || back || !nodes.length) return;
+        const pop = document.createElement("div");
+        back = document.createElement("div"); back.id = "ticker-back";
+        pop.id = "ticker-pop"; pop.tabIndex = -1; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "알림 내용");
+        back.appendChild(pop); swipeable(pop);
+        back.addEventListener("touchmove", e => { if (e.target === back) e.preventDefault(); }, { passive: false });
+        back.addEventListener("click", e => {
+            const link = e.target.closest("a");
+            if (e.target === back) closePop();
+            else if (link && link.protocol === "https:" && link.hostname === "script.google.com") setTimeout(closePop); /* 메일 창이 가려지지 않게 닫아요 */
+        });
+        before = document.activeElement; hover = false; document.body.appendChild(back); fill();
+    };
+    box.addEventListener("click", e => { if (!e.defaultPrevented && !e.target.closest("a,button")) openPop(); });
+    addEventListener("keydown", e => { if (back && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closePop(); } }, true);
     const frame = now => {
         if (done) return;
         if (Date.now() - started >= duration) showClose();
@@ -25389,7 +25439,7 @@ window.NEWMM_SHARED_SCRIPTS.imageEditor = "/* ===== 그림: 크기 조절 / 도�
 
   // 티커의 '개발자에게 메일 보내기' 링크를 눌렀을 때 동작
   document.addEventListener("click", e => {
-    const link = e.target.closest && e.target.closest("#ticker a");
+    const link = e.target.closest && e.target.closest("#ticker a, #ticker-pop a");
     if (!link || e.defaultPrevented || link.href !== URL_MAIL) return;
     e.preventDefault();
     choose();
