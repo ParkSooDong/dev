@@ -15586,9 +15586,9 @@ timer=setInterval(()=>hook(window),1000);setTimeout(()=>hook(window),0);
 f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;
 f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;background:transparent;color-scheme:normal;pointer-events:none;z-index:1450";
 f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
-/* 아래 날짜에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
-const SHEEP_DAYS=["2027-1-1","2027-1-2","2027-2-6","2027-2-7"],t=new Date();
-if(SHEEP_DAYS.includes(t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate()))window.peSheepToggle()})();
+/* 2027.01.01~01.10, 02.01~02.10 에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
+const t=new Date();
+if(t.getFullYear()===2027&&t.getMonth()<2&&t.getDate()<=10)window.peSheepToggle()})();
 </script>
 </body>
 </html>
