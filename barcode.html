@@ -168,11 +168,8 @@ const TICKER_DURATION_MIN = 5;
 const TICKER_URL = "guide/notice_ticker.html";
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 상단 티커 동작 =====
-   - 티커 파일의 <div class="post"> 하나가 게시물 1개 (처음에는 게시 기간 안의 게시물 중 시작일이 가장 최근인 것을 표시, Up/Down 으로는 지난 게시물도 볼 수 있고 시작일이 오늘보다 뒤인 글은 안 보임)
-   - 게시물 맨 앞에 😊20261231 (그날 하루) 또는 😊20270101-20270105 (기간) 로 적으면 "😊 2026년 12월 31일 목요일 알림" 처럼 보임 (기간은 시작일로 표시). 날짜는 이 기기의 날짜 기준
-   - 지금 게시 중인 글이 없으면 <div class="post common"> (공통 문구) 를 표시. 날짜를 적지 않았거나 잘못 적은 게시물은 보이지 않음
+   - 티커 파일의 <div class="post"> 하나가 게시물 1개 (아래에 있을수록 최신, 처음에는 맨 마지막 게시물 표시)
    - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음
-   - 오른쪽의 →/← 버튼을 누르면 흐르는 방향이 바뀜
    - 링크가 아닌 곳을 클릭(터치)하면 지금 게시물이 팝업으로 뜨고, 팝업 바깥을 누르거나 Esc 를 누르면 닫힘
    - 팝업에서도 ↑/↓ 키, 위/아래 끌기로 게시물 넘기기 (내용이 길어 스크롤되면, 끝까지 스크롤한 뒤 끌 때 넘어감) */
 (() => {
@@ -189,7 +186,6 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
     const BASE_SPEED = 70; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
-    let all = null, common = [], shownDay = 0; /* 파일의 모든 게시물 / 걸러낸 기준 날짜 */
     let posts = [], at = 0, nodes = [], period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0, done = false;
     const build = () => {
         track.textContent = ""; period = 0;
@@ -198,18 +194,6 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         period = add().getBoundingClientRect().width;
         for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add().querySelectorAll("a").forEach(a => { a.tabIndex = -1; });
     };
-    /* ----- 흐르는 방향 바꾸기 버튼 (X 자리 왼쪽) ----- */
-    const dirBtn = document.createElement("button");
-    dirBtn.type = "button";
-    dirBtn.style.cssText = "position:absolute;right:36px;bottom:0;width:36px;height:var(--tk-h);padding:0;border:0;border-left:1px solid rgba(128,128,128,.35);background:var(--bg);color:inherit;font:14px/1 system-ui,sans-serif;cursor:pointer";
-    const syncDir = () => { /* 화살표 = 누르면 흘러갈 방향 */
-        const label = keep > 0 ? "오른쪽으로 흐르게 하기" : "왼쪽으로 흐르게 하기";
-        dirBtn.textContent = keep > 0 ? "→" : "←"; dirBtn.title = label; dirBtn.setAttribute("aria-label", label);
-    };
-    syncDir();
-    dirBtn.addEventListener("click", () => { keep = -keep; hover = false; syncDir(); });
-    dirBtn.addEventListener("pointerenter", () => { hover = false; clearTimeout(idle); }); /* 버튼 위에서는 멈추지 않아 바뀐 방향이 바로 보여요 */
-    ["pointerdown", "pointermove", "pointerup"].forEach(t => dirBtn.addEventListener(t, e => e.stopPropagation()));
     let closeBtn = null;
     const showClose = () => {
         if (done || closeBtn) return;
@@ -259,32 +243,10 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         }));
         linkify(d);
         const items = Array.from(d.body.querySelectorAll(".post"));
-        const nodesOf = p => Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
-        const TAG = /😊\s*(\d{8})(?:\s*[-~]\s*(\d{8}))?(?!\d)/;
-        const toDate = v => { const t = new Date(+v.slice(0, 4), v.slice(4, 6) - 1, +v.slice(6)); return t.getDate() === +v.slice(6) && t.getMonth() === v.slice(4, 6) - 1 ? t : null; };
-        /* "😊20261231" → "😊 2026년 12월 31일 목요일 알림" */
-        const retitle = p => {
-            const walker = d.createTreeWalker(p, NodeFilter.SHOW_TEXT);
-            while (walker.nextNode()) {
-                const node = walker.currentNode, m = node.textContent.match(TAG), t = m && toDate(m[1]);
-                if (!t) continue;
-                node.textContent = node.textContent.replace(TAG, "😊 " + t.getFullYear() + "년 " + (t.getMonth() + 1) + "월 " + t.getDate() + "일 " + "일월화수목금토"[t.getDay()] + "요일 알림");
-                return;
-            }
-        };
-        const every = items.length ? items : [d.body];
-        common = every.filter(p => p.classList.contains("common")).map(nodesOf).filter(list => list.length);
-        all = every.filter(p => !p.classList.contains("common"))
-            .map(p => {
-                const m = p.textContent.match(TAG);
-                let from = 0, to = 0;
-                if (m && toDate(m[1]) && toDate(m[2] || m[1])) { from = +m[1]; to = +(m[2] || m[1]); retitle(p); }
-                else if (!items.length) to = 99999999; /* .post 가 없는 파일은 통째로 항상 표시 */
-                return { from, to, list: nodesOf(p) };
-            })
-            .filter(p => p.list.length)
-            .sort((p, q) => p.from - q.from); /* 시작일순 (같은 날짜는 파일에 적은 순서) */
-        if (!done) publish();
+        posts = (items.length ? items : [d.body]) /* .post 가 없으면 파일 전체가 게시물 1개 */
+            .map(p => Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())))
+            .filter(list => list.length);
+        if (!done) show(posts.length - 1);
     }).catch(e => console.warn("ticker", TICKER_URL, e));
     let downX = 0, downY = 0, dragged = false;
     const vertical = e => { const dy = Math.abs(e.clientY - downY); return dy > 8 && dy > Math.abs(e.clientX - downX); };
@@ -306,43 +268,21 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         const d = e.clientX - anchor, n = Math.abs(d);
         live = n < 10 ? 0 : (n < 80 ? 40 : n < 200 ? 160 : 320) * (d < 0 ? 1 : -1); /* 왼쪽으로 움직이면 왼쪽으로 흘러요 */
         if (e.pointerType === "mouse" && e.target.closest("a")) live = 0; /* 링크 위에서는 멈춰서 누를 수 있게 해요 */
-        if (live) { keep = live; syncDir(); }
+        if (live) keep = live;
         clearTimeout(idle);
         idle = setTimeout(() => { anchor = e.clientX; live = 0; }, 350);
     });
     box.addEventListener("click", e => { if (dragged) e.preventDefault(); dragged = false; }, true); /* 밀었을 때는 링크를 열지 않아요 */
     let held = false; /* 키보드(Tab)로 링크를 고른 동안은 그 링크를 보이게 하고 멈춰요 */
-    box.addEventListener("focusin", e => { if (e.target.matches("a:focus-visible")) { held = true; x = e.target.getBoundingClientRect().left - track.getBoundingClientRect().left; track.style.transform = "translateX(" + (-x) + "px)"; box.scrollLeft = 0; } });
+    box.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) { held = true; x = e.target.getBoundingClientRect().left - track.getBoundingClientRect().left; track.style.transform = "translateX(" + (-x) + "px)"; box.scrollLeft = 0; } });
     box.addEventListener("focusout", () => { held = false; });
     box.addEventListener("scroll", () => { box.scrollLeft = 0; });
     /* ----- 게시물 넘기기 ----- */
     const show = i => {
         if (done || i < 0 || i >= posts.length) return; /* 처음·마지막에서는 더 넘어가지 않아요 */
-        at = i; nodes = posts[i]; x = 0; held = false; if (!dirBtn.isConnected) box.appendChild(dirBtn); build(); track.style.transform = "translateX(0px)"; if (back) fill();
+        at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)"; if (back) fill();
     };
     const go = step => show(at + step);
-    /* ----- 게시 기간 ----- */
-    const todayKey = () => { const n = new Date(); return n.getFullYear() * 10000 + (n.getMonth() + 1) * 100 + n.getDate(); };
-    const publish = () => {
-        if (done || !all) return;
-        shownDay = todayKey();
-        /* Up/Down 으로는 시작일이 오늘까지인 글(지난 글 포함)을 넘기고, 처음에는 게시 중인 글을 보여요 */
-        const past = all.filter(p => p.to > 0 && p.from <= p.to && p.from <= shownDay);
-        let start = -1;
-        past.forEach((p, i) => { if (p.to >= shownDay) start = i; });
-        posts = past.map(p => p.list);
-        if (start < 0) { /* 게시 중인 글이 없으면 공통 문구를 맨 끝(가장 최신 자리)에 둬요 */
-            let list = common[0];
-            if (!list) {
-                const p = document.createElement("p");
-                p.textContent = "😊 알림 내용이 존재하지 않습니다.";
-                p.style.cssText = "color:green;font-weight:bold";
-                list = [p];
-            }
-            start = posts.push(list) - 1;
-        }
-        show(start);
-    };
     const onKey = e => {
         if (done || (!hover && !back) || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); e.stopImmediatePropagation(); /* 티커 위에서는 화면 스크롤·달력 이동 대신 게시물을 넘겨요 */
@@ -405,7 +345,6 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     const frame = now => {
         if (done) return;
         if (Date.now() - started >= duration) showClose();
-        if (all && todayKey() !== shownDay) publish(); /* 켜 둔 채 날짜가 바뀌면 다시 골라요 */
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
         if (period > 0 && !held) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
         requestAnimationFrame(frame);
@@ -4578,7 +4517,7 @@ dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(bu
         }
     }
     // 제목을 누르면 화면이 바뀌므로, 그보다 먼저 문서에서 가로채요
-    let clickTimer = 0; // 한 번 클릭 = 내려받기, 두 번 클릭 = 떠다니는 클로버 켜기/끄기
+    let clickTimer = 0, clicks = 0; // 한 번 클릭 = 내려받기, 두 번 클릭 = 떠다니는 클로버 켜기/끄기
     btn.style.touchAction = "manipulation";
     btn.style.userSelect = "none";
     document.addEventListener("click", e => {
@@ -4586,14 +4525,7 @@ dbBtns.forEach(button => button.addEventListener("click", () => pickDb(Number(bu
             return;
         e.preventDefault();
         e.stopPropagation();
-        if (clickTimer) {
-            clearTimeout(clickTimer);
-            clickTimer = 0;
-            if (window.parent.peFloatToggle)
-                window.parent.peFloatToggle();
-        }
-        else
-            clickTimer = setTimeout(() => { clickTimer = 0; download(); }, 350);
+        clearTimeout(clickTimer); clicks++; clickTimer = setTimeout(() => { const n = clicks; clicks = 0; clickTimer = 0; if (n === 1) download(); else if (n === 2) { if (window.parent.peFloatToggle) window.parent.peFloatToggle(); } else if (window.top.peSheepToggle) window.top.peSheepToggle(); }, 450);
     }, true);
     document.addEventListener("dblclick", e => {
         if (!btn.contains(e.target))
@@ -15608,6 +15540,23 @@ window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",
   };
   requestAnimationFrame(step);
 })();
+</script>
+<script>
+/* 제목 아이콘 세 번 클릭: guide/sheep_2027.html 을 최상위에 겹쳐 보여줘요(클릭·입력은 아래 화면으로 통과). 다시 세 번 클릭하면 닫아요. */
+(()=>{let f=null,timer=0;
+/* 메모 화면(안쪽 프레임)의 마우스 위치를 양에게 알려 줘요 */
+const send=(x,y)=>{if(f&&f.contentWindow)f.contentWindow.postMessage({peMouse:[x,y]},"*")};
+const hook=w=>{try{if(!w.document.__peHook){w.document.__peHook=true;const on=e=>{let x=e.clientX,y=e.clientY,c=w;while(c!==window){const r=c.frameElement.getBoundingClientRect();x+=r.left;y+=r.top;c=c.parent}send(x,y)};
+w.document.addEventListener("pointermove",on,true);w.document.addEventListener("pointerdown",on,true)}
+for(let i=0;i<w.frames.length;i++)if(!f||w.frames[i]!==f.contentWindow)hook(w.frames[i])}catch(e){}};
+window.peSheepToggle=()=>{if(f){f.remove();f=null;clearInterval(timer);return}
+timer=setInterval(()=>hook(window),1000);setTimeout(()=>hook(window),0);
+f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;
+f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;background:transparent;color-scheme:normal;pointer-events:none;z-index:2147483647";
+f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
+/* 아래 날짜에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
+const SHEEP_DAYS=["2027-1-1","2027-1-2","2027-2-6","2027-2-7"],t=new Date();
+if(SHEEP_DAYS.includes(t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate()))window.peSheepToggle()})();
 </script>
 </body>
 </html>
