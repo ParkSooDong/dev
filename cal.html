@@ -92,6 +92,7 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
    - 게시물 맨 앞에 😊20261231 (그날 하루) 또는 😊20270101-20270105 (기간) 로 적으면 "😊 2026년 12월 31일 목요일 알림" 처럼 보임 (기간은 시작일로 표시). 날짜는 이 기기의 날짜 기준
    - 지금 게시 중인 글이 없으면 <div class="post common"> (공통 문구) 를 표시. 날짜를 적지 않았거나 잘못 적은 게시물은 보이지 않음
    - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음
+   - 오른쪽의 →/← 버튼을 누르면 흐르는 방향이 바뀜
    - 링크가 아닌 곳을 클릭(터치)하면 지금 게시물이 팝업으로 뜨고, 팝업 바깥을 누르거나 Esc 를 누르면 닫힘
    - 팝업에서도 ↑/↓ 키, 위/아래 끌기로 게시물 넘기기 (내용이 길어 스크롤되면, 끝까지 스크롤한 뒤 끌 때 넘어감) */
 (() => {
@@ -117,6 +118,18 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         period = add().getBoundingClientRect().width;
         for (let i = Math.ceil(box.clientWidth / Math.max(1, period)); i > 0; i--) add().querySelectorAll("a").forEach(a => { a.tabIndex = -1; });
     };
+    /* ----- 흐르는 방향 바꾸기 버튼 (X 자리 왼쪽) ----- */
+    const dirBtn = document.createElement("button");
+    dirBtn.type = "button";
+    dirBtn.style.cssText = "position:absolute;right:36px;bottom:0;width:36px;height:var(--tk-h);padding:0;border:0;border-left:1px solid rgba(128,128,128,.35);background:var(--bg);color:inherit;font:14px/1 system-ui,sans-serif;cursor:pointer";
+    const syncDir = () => { /* 화살표 = 누르면 흘러갈 방향 */
+        const label = keep > 0 ? "오른쪽으로 흐르게 하기" : "왼쪽으로 흐르게 하기";
+        dirBtn.textContent = keep > 0 ? "→" : "←"; dirBtn.title = label; dirBtn.setAttribute("aria-label", label);
+    };
+    syncDir();
+    dirBtn.addEventListener("click", () => { keep = -keep; hover = false; syncDir(); });
+    dirBtn.addEventListener("pointerenter", () => { hover = false; clearTimeout(idle); }); /* 버튼 위에서는 멈추지 않아 바뀐 방향이 바로 보여요 */
+    ["pointerdown", "pointermove", "pointerup"].forEach(t => dirBtn.addEventListener(t, e => e.stopPropagation()));
     let closeBtn = null;
     const showClose = () => {
         if (done || closeBtn) return;
@@ -213,19 +226,19 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         const d = e.clientX - anchor, n = Math.abs(d);
         live = n < 10 ? 0 : (n < 80 ? 40 : n < 200 ? 160 : 320) * (d < 0 ? 1 : -1); /* 왼쪽으로 움직이면 왼쪽으로 흘러요 */
         if (e.pointerType === "mouse" && e.target.closest("a")) live = 0; /* 링크 위에서는 멈춰서 누를 수 있게 해요 */
-        if (live) keep = live;
+        if (live) { keep = live; syncDir(); }
         clearTimeout(idle);
         idle = setTimeout(() => { anchor = e.clientX; live = 0; }, 350);
     });
     box.addEventListener("click", e => { if (dragged) e.preventDefault(); dragged = false; }, true); /* 밀었을 때는 링크를 열지 않아요 */
     let held = false; /* 키보드(Tab)로 링크를 고른 동안은 그 링크를 보이게 하고 멈춰요 */
-    box.addEventListener("focusin", e => { if (e.target.matches(":focus-visible")) { held = true; x = e.target.getBoundingClientRect().left - track.getBoundingClientRect().left; track.style.transform = "translateX(" + (-x) + "px)"; box.scrollLeft = 0; } });
+    box.addEventListener("focusin", e => { if (e.target.matches("a:focus-visible")) { held = true; x = e.target.getBoundingClientRect().left - track.getBoundingClientRect().left; track.style.transform = "translateX(" + (-x) + "px)"; box.scrollLeft = 0; } });
     box.addEventListener("focusout", () => { held = false; });
     box.addEventListener("scroll", () => { box.scrollLeft = 0; });
     /* ----- 게시물 넘기기 ----- */
     const show = i => {
         if (done || i < 0 || i >= posts.length) return; /* 처음·마지막에서는 더 넘어가지 않아요 */
-        at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)"; if (back) fill();
+        at = i; nodes = posts[i]; x = 0; held = false; if (!dirBtn.isConnected) box.appendChild(dirBtn); build(); track.style.transform = "translateX(0px)"; if (back) fill();
     };
     const go = step => show(at + step);
     /* ----- 게시 기간 ----- */
