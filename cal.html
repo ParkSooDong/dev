@@ -164,9 +164,9 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         linkify(d);
         const items = Array.from(d.body.querySelectorAll(".post"));
         posts = (items.length ? items : [d.body]) /* .post 가 없으면 파일 전체가 게시물 1개 */
-            .map(p => Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())))
+            .map(p => Object.assign(Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())), { day: postDay(p) }))
             .filter(list => list.length);
-        if (!done) show(posts.length - 1);
+        if (!done) show(seek(posts.length - 1, -1));
     }).catch(e => console.warn("ticker", TICKER_URL, e));
     let downX = 0, downY = 0, dragged = false;
     const vertical = e => { const dy = Math.abs(e.clientY - downY); return dy > 8 && dy > Math.abs(e.clientX - downX); };
@@ -202,7 +202,10 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         if (done || i < 0 || i >= posts.length) return; /* 처음·마지막에서는 더 넘어가지 않아요 */
         at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)"; if (back) fill();
     };
-    const go = step => show(at + step);
+    const go = step => show(seek(at + step, step));
+    /* 게시물 날짜: data-date 속성이 있으면 그것, 없으면 본문에서 처음 나오는 연·월·일. 오늘보다 뒤면 건너뛰어요 */
+    function postDay(p) { const m = (p.getAttribute("data-date") || p.textContent).match(/(20\d\d)\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/); return m ? m[1] * 10000 + m[2] * 100 + Number(m[3]) : 0; }
+    function seek(i, step) { const t = new Date(), today = t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate(); while (i >= 0 && i < posts.length && posts[i].day > today) i += step; return i; }
     const onKey = e => {
         if (done || (!hover && !back) || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); e.stopImmediatePropagation(); /* 티커 위에서는 화면 스크롤·달력 이동 대신 게시물을 넘겨요 */
@@ -23273,7 +23276,7 @@ for(let i=0;i<w.frames.length;i++)if(!f||w.frames[i]!==f.contentWindow)hook(w.fr
 window.peSheepToggle=()=>{if(f){f.remove();f=null;clearInterval(timer);return}
 timer=setInterval(()=>hook(window),1000);setTimeout(()=>hook(window),0);
 f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;
-f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;background:transparent;color-scheme:normal;pointer-events:none;z-index:2147483647";
+f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;background:transparent;color-scheme:normal;pointer-events:none;z-index:1450";
 f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
 /* 아래 날짜에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
 const SHEEP_DAYS=["2027-1-1","2027-1-2","2027-2-6","2027-2-7"],t=new Date();
