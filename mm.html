@@ -25879,10 +25879,14 @@ window.peSheepToggle=()=>{if(f){f.remove();f=null;clearInterval(timer);return}
 timer=setInterval(()=>hook(window),1000);setTimeout(()=>hook(window),0);
 f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;
 f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;margin:0;background:transparent;color-scheme:normal;pointer-events:none;z-index:1450";
+/* 다크 모드: 프레임과 양 페이지의 color-scheme 이 다르면 브라우저가 프레임 배경을 불투명하게 칠하므로 맞춰 줘요 */
+f.onload=e=>{try{const el=e.target,d=el.contentDocument,m=d.querySelector('meta[name="color-scheme"]');
+let cs=el.contentWindow.getComputedStyle(d.documentElement).colorScheme;if(!cs||cs==="normal")cs=(m&&m.content)||"normal";
+el.style.colorScheme=cs;d.documentElement.style.background="transparent";if(d.body)d.body.style.background="transparent"}catch(x){}};
 f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
-/* 아래 날짜에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
-const SHEEP_DAYS=["2027-1-1","2027-1-2","2027-2-6","2027-2-7"],t=new Date();
-if(SHEEP_DAYS.includes(t.getFullYear()+"-"+(t.getMonth()+1)+"-"+t.getDate()))window.peSheepToggle()})();
+/* 2027.01.01~01.05, 02.05~02.10 에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
+const t=new Date(),m=t.getMonth(),d=t.getDate();
+if(t.getFullYear()===2027&&((m===0&&d<=5)||(m===1&&d>=5&&d<=10)))window.peSheepToggle()})();
 </script>
 </body>
 </html>
