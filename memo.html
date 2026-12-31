@@ -49,8 +49,13 @@
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app"        // DB2
+    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
+    "", // DB2: 비워 두면 DB2를 만들지 않음
+    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
+    "", // DB4: 비워 두면 DB4를 만들지 않음
+    "", // DB5: 비워 두면 만들지 않음
+    "", // DB6: 비워 두면 만들지 않음
+    "" // DB7: 비워 두면 만들지 않음
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
@@ -69,7 +74,7 @@ window.NEWMM_DB_PLACEHOLDERS = DB_URL_INPUTS.slice(0, 42).map(u => typeof u === 
    - 주의: 주소는 이 HTML 소스에 그대로 보여요. 비밀번호는 아이콘으로 받는 것만 막으니, 비밀 파일은 암호를 걸어 올려 주세요. */
 const PC_DOWNLOAD_URL = "guide/guide_memo.html";
 const DB_DOWNLOAD_URLS = [
-    "guide/new_clover.jpg", // DB1
+    "", // DB1
     "", // DB2
     "", // DB3
     "", // DB4
@@ -100,6 +105,14 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     document.head.appendChild(st);
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
+    /* 흐름 방향 전환 버튼 (티커 왼쪽 끝) */
+    const dirBtn = document.createElement("button");
+    dirBtn.type = "button"; dirBtn.textContent = "⇄"; dirBtn.title = "티커 방향 전환"; dirBtn.setAttribute("aria-label", "티커 방향 전환");
+    dirBtn.style.cssText = "position:absolute;left:0;bottom:0;width:36px;height:var(--tk-h);padding:0;border:0;border-right:1px solid rgba(128,128,128,.35);background:var(--bg);color:inherit;font:16px/1 system-ui,sans-serif;cursor:pointer;z-index:1";
+    ["pointerdown", "pointermove", "pointerup"].forEach(t => dirBtn.addEventListener(t, e => e.stopPropagation()));
+    dirBtn.addEventListener("click", e => { e.stopPropagation(); keep = -keep; live = keep; });
+    dirBtn.addEventListener("focusin", e => e.stopPropagation());
+    box.appendChild(dirBtn);
     const BASE_SPEED = 70; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
     let posts = [], at = 0, nodes = [], period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0, done = false;
     const build = () => {
