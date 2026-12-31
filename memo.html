@@ -3758,7 +3758,7 @@ var D=document, TYPES={candle:'캔들',bar:'막대',line:'꺾은선',area:'영�
 function num(c){var s=c?c.textContent.split(',').join('').trim():'';return s===''?NaN:Number(s);}
 function txt(c){return c?c.textContent.trim():'';}
 function el(tag,text,fn){var e=D.createElement(tag);if(text)e.textContent=text;if(fn)e.onclick=fn;return e;}
-function box(){var b=el('div');b.contentEditable='false';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:3000;background:var(--card,#fff);color:var(--ink,#222);border:1px solid #999;border-radius:10px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:max-content;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px';D.body.appendChild(b);return b;}
+function box(){var b=el('div');b.contentEditable='false';b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1250;background:var(--card,#fff);color:var(--ink,#222);border:1px solid #999;border-radius:10px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:max-content;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:14px';D.body.appendChild(b);return b;}
 function data(tb,c){
  var R=tb.rows,end=c.r2===-1?R.length-1:Math.min(c.r2,R.length-1),names=c.cols.map(function(i){return '열'+(i+1);}),rows=[],start=c.r1;
  var head=R[start]&&c.cols.every(function(i){return isNaN(num(R[start].cells[i]));});
