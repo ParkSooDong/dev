@@ -15590,9 +15590,9 @@ f.onload=e=>{try{const el=e.target,d=el.contentDocument,m=d.querySelector('meta[
 let cs=el.contentWindow.getComputedStyle(d.documentElement).colorScheme;if(!cs||cs==="normal")cs=(m&&m.content)||"normal";
 el.style.colorScheme=cs;d.documentElement.style.background="transparent";if(d.body)d.body.style.background="transparent"}catch(x){}};
 f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
-/* 2027.01.01~01.10, 02.01~02.10 에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
-const t=new Date();
-if(t.getFullYear()===2027&&t.getMonth()<2&&t.getDate()<=10)window.peSheepToggle()})();
+/* 2027.01.01~01.05, 02.05~02.10 에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
+const t=new Date(),m=t.getMonth(),d=t.getDate();
+if(t.getFullYear()===2027&&((m===0&&d<=5)||(m===1&&d>=5&&d<=10)))window.peSheepToggle()})();
 </script>
 </body>
 </html>
