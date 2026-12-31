@@ -52,8 +52,9 @@ const BIG=S.reduce((a,b)=>b.s>a.s?b:a),WORDS=['미발견','XY0-1-6','재진열',
 const mk=(p,h)=>{const g=document.createElementNS(NS,'g');g.innerHTML=h;p.append(g);return g};
 const shut=mk(BIG.body,'<g transform="rotate(-6 -15 -56)"><rect x="-44" y="-62" width="58" height="11" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/></g>');
 const lap=mk(BIG.body,'<path d="M128 62L146 20" stroke="#3b4352" stroke-width="9" stroke-linecap="round"/><path d="M126 60L142 23" stroke="#9fd8ff" stroke-width="3"/><rect x="78" y="60" width="54" height="8" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/>');
-const bubble=mk(flock,'<path d="M-72-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H10L0 42-10 26H-72a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z" fill="#fff" stroke="#333" stroke-width="3"/><text text-anchor="middle" y="10" font-size="38" fill="#222" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive"></text>'),word=bubble.querySelector('text');
-bubble.setAttribute('opacity',0);
+const BUBBLE='<path d="M-72-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H10L0 42-10 26H-72a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z" fill="#fff" stroke="#333" stroke-width="3"/><text text-anchor="middle" y="10" font-size="38" fill="#222" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive"></text>';
+/* 양마다 말풍선 하나. count: 다른 양들이 이어서 세는 숫자 */
+S.forEach(o=>{o.bubble=mk(flock,BUBBLE);o.word=o.bubble.querySelector('text');o.bubble.setAttribute('opacity',0);o.count=0});
 /* 총총 달리기 → 가볍게 두 번 뛰기 → 달리기 → 멈춰서 풀 뜯기 */
 const NEXT=['hop','run','graze','run'],DUR={run:()=>2.5+Math.random()*2.5,hop:()=>1.3,graze:()=>2+Math.random()*2};
 S.forEach((o,n)=>o.k=n%4);
@@ -69,7 +70,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(near){o.mode='run';o.t=0;o.dur=1.5;o.d=dx<0?-1:1;o.fear=1;o.y=Math.max(440,Math.min(645,o.y+(dy<0?-1:1)*140*dt))}
   o.fear=Math.max(0,(o.fear||0)-dt);
   o.op=(o.op??1)+((near?.12:1)-(o.op??1))*Math.min(1,dt*12);o.body.parentNode.setAttribute('opacity',o.op.toFixed(2));
-  if(o.t>o.dur){o.mode=NEXT[o.k++%4];o.t=0;o.dur=DUR[o.mode]();if(o===BIG&&o.mode==='graze')word.textContent=WORDS[Math.random()*WORDS.length|0]}
+  if(o.t>o.dur){o.mode=NEXT[o.k++%4];o.t=0;o.dur=DUR[o.mode]();if(o===BIG&&o.mode==='graze')o.word.textContent=WORDS[Math.random()*WORDS.length|0]}
   const run=o.mode==='run',hop=o.mode==='hop',eat=o.mode==='graze';
   o.speed+=((eat?0:1)-o.speed)*Math.min(1,dt*4);o.graze+=((eat?1:0)-o.graze)*Math.min(1,dt*3.5);
   o.x+=o.face*o.v*o.s*o.speed*(o.fear>0?3.2:1)*dt;if(o.x>1090)o.d=-1;if(o.x<110)o.d=1;
@@ -92,7 +93,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   A(o.eye,`translate(0 -26) scale(1 ${(now+o.s*3000)%3300<130?.12:1}) translate(0 26)`);
   A(o.sh,`translate(${o.x} ${o.y}) scale(${o.s*(1-bob/200)})`);
   if(o===BIG){lap.setAttribute('opacity',o.graze.toFixed(2));shut.setAttribute('opacity',(1-o.graze).toFixed(2));
-   A(bubble,`translate(${Math.max(90,Math.min(1110,o.x))} ${o.y-175*o.s})`);bubble.setAttribute('opacity',eat?(o.op*BUBBLE_ALPHA).toFixed(2):0)}
+  }
+  else if(eat){o.tick=(o.tick||0)+dt;if(o.tick>=.5){o.tick-=.5;o.count++}o.word.textContent=o.count}
+  A(o.bubble,`translate(${Math.max(90,Math.min(1110,o.x))} ${o.y-175*o.s})`);o.bubble.setAttribute('opacity',eat?(o.op*BUBBLE_ALPHA).toFixed(2):0);
  }
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
