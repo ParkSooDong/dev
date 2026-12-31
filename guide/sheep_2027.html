@@ -83,5 +83,27 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  }
  requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+</script><script>
+/* 양이 멈출 때마다 세기: 구름 말풍선 */
+const BUB=S.map(o=>{const g=document.createElementNS(NS,'g');
+ g.innerHTML='<g fill="#fff"><circle cx="-34" cy="0" r="22"/><circle cx="-12" cy="-14" r="27"/><circle cx="18" cy="-12" r="26"/><circle cx="37" cy="3" r="20"/><ellipse cy="8" rx="48" ry="23"/><circle cx="14" cy="42" r="7"/><circle cx="24" cy="56" r="4"/></g><text y="10" text-anchor="middle" font-size="38" font-weight="bold" fill="#e03131"></text>';
+ g.setAttribute('opacity',0);g.setAttribute('pointer-events','none');flock.appendChild(g);
+ return {o,g,t:g.querySelector('text'),on:false,k:0,e:0,n:0}});
+let prev=performance.now();
+function count(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;
+ for(const b of BUB){const o=b.o,on=o.mode==='graze';
+  if(on&&!b.on){b.k=0;b.e=0;b.n=0}
+  if(on){b.e+=dt;const n=1+Math.floor(b.e/.45);if(n!==b.n){b.n=n;b.t.textContent=n}}
+  b.on=on;b.k=Math.max(0,Math.min(1,b.k+(on?dt:-dt)*4));
+  const tick=on?Math.max(0,1-(b.e%.45)/.15):0,pop=b.k*(1+.12*tick);
+  A(b.g,`translate(${o.x} ${o.y-150*o.s-30+Math.sin(now/300+o.s*7)*4}) scale(${pop})`);
+  b.g.setAttribute('opacity',b.k)}
+ requestAnimationFrame(count)}
+requestAnimationFrame(count);
+</script><script>
+/* 노트북 든 양 (세 번째, 가장 큰 양) */
+{const L=document.createElementNS(NS,'g');
+ L.innerHTML='<rect x="-34" y="-91" width="46" height="34" rx="4" fill="#495057"/><rect x="-30" y="-87" width="38" height="26" rx="2" fill="#1864ab"/><path d="M-25 -81h16M-21 -75h22M-21 -69h12" stroke="#a5d8ff" stroke-width="2.5" stroke-linecap="round"/><path d="M-36 -58H14L22 -47H-42Z" fill="#ced4da" stroke="#868e96" stroke-width="1.5"/><path d="M-30 -54H12M-33 -51H15" stroke="#495057" stroke-width="1.5" stroke-dasharray="3 2"/>';
+ S[2].body.appendChild(L);}
 </script><script>if(location.hash==='#overlay'){for(const e of [document.documentElement,document.body])e.style.background='transparent';
 for(const e of document.querySelector('svg').children)if(e.id!=='flock'&&e.tagName!=='defs'&&e.tagName!=='text')e.style.display='none';}</script></body></html>
