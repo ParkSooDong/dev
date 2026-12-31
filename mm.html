@@ -54,9 +54,13 @@ window.NEWMM_HOLIDAY_CUSTOM = {
 // DB8 이상이 필요하면 아래 배열에 줄을 더 추가하세요(최대 42개).
 // 예: DB3만 사용하려면 ["", "", "https://실제-DB3-주소"]처럼 앞의 빈 자리를 유지하세요.
 const DB_URL_INPUTS = [
-  "https://parksoodong-memo-default-rtdb.asia-southeast1.firebasedatabase.app",    // DB1
-  "https://pesdee00-memo-default-rtdb.asia-southeast1.firebasedatabase.app",        // DB2
-  "https://pesdee01-mm-default-rtdb.asia-southeast1.firebasedatabase.app"            // DB3
+    "https://YOUR-PROJECT-default-rtdb.firebaseio.com", // DB1: 실제 주소로 교체
+    "", // DB2: 비워 두면 DB2를 만들지 않음
+    "", // DB3: DB3만 사용하려면 이 줄에 주소 입력
+    "", // DB4: 비워 두면 DB4를 만들지 않음
+    "", // DB5: 비워 두면 만들지 않음
+    "", // DB6: 비워 두면 만들지 않음
+    "" // DB7: 비워 두면 만들지 않음
 ];
 window.NEWMM_DB_URLS = Array.from({ length: Math.min(DB_URL_INPUTS.length, 42) }, (_, index) => {
     const url = typeof DB_URL_INPUTS[index] === "string"
@@ -89,7 +93,8 @@ const TICKER_DURATION_MIN = 5;
 const TICKER_URL = "guide/notice_ticker.html";
 window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
 /* ===== 상단 티커 동작 =====
-   - 티커 파일의 <div class="post"> 하나가 게시물 1개 (아래에 있을수록 최신, 처음에는 맨 마지막 게시물 표시)
+   - 티커 파일의 <div class="post"> 하나가 게시물 1개 (처음에는 오늘까지의 게시물 중 가장 최근 날짜를 표시)
+   - 게시물 앞의 [YYYY년 M월 D일 알림] 날짜가 오늘(이 기기의 날짜)보다 뒤면 그날이 될 때까지 보이지 않음. 날짜가 없는 게시물은 바로 위 게시물의 날짜를 따름
    - 마우스를 올린 상태에서 ↑(Up) = 직전, ↓(Down) = 다음 / 터치는 위로 끌기 = 직전, 아래로 끌기 = 다음
    - 링크가 아닌 곳을 클릭(터치)하면 지금 게시물이 팝업으로 뜨고, 팝업 바깥을 누르거나 Esc 를 누르면 닫힘
    - 팝업에서도 ↑/↓ 키, 위/아래 끌기로 게시물 넘기기 (내용이 길어 스크롤되면, 끝까지 스크롤한 뒤 끌 때 넘어감) */
@@ -107,6 +112,7 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     const box = document.createElement("div"), track = document.createElement("div");
     box.id = "ticker"; box.appendChild(track); document.body.prepend(box);
     const BASE_SPEED = 70; /* 기본 속도(px/초), 오른쪽 → 왼쪽 */
+    let all = null, shownDay = 0; /* 파일의 모든 게시물 / 걸러낸 기준 날짜 */
     let posts = [], at = 0, nodes = [], period = 0, x = 0, keep = BASE_SPEED, live = 0, hover = false, anchor = 0, idle = 0, last = 0, done = false;
     const build = () => {
         track.textContent = ""; period = 0;
@@ -164,10 +170,16 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         }));
         linkify(d);
         const items = Array.from(d.body.querySelectorAll(".post"));
-        posts = (items.length ? items : [d.body]) /* .post 가 없으면 파일 전체가 게시물 1개 */
-            .map(p => Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())))
-            .filter(list => list.length);
-        if (!done) show(posts.length - 1);
+        let day = 0;
+        all = (items.length ? items : [d.body]) /* .post 가 없으면 파일 전체가 게시물 1개 */
+            .map(p => {
+                const m = p.textContent.match(/\[\s*(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*알림\s*\]/);
+                if (m) day = m[1] * 10000 + m[2] * 100 + Number(m[3]);
+                return { day, list: Array.from(p.childNodes).filter(n => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim())) };
+            })
+            .filter(p => p.list.length)
+            .sort((p, q) => p.day - q.day); /* 날짜순 (같은 날짜는 파일에 적은 순서) */
+        if (!done) publish();
     }).catch(e => console.warn("ticker", TICKER_URL, e));
     let downX = 0, downY = 0, dragged = false;
     const vertical = e => { const dy = Math.abs(e.clientY - downY); return dy > 8 && dy > Math.abs(e.clientX - downX); };
@@ -204,6 +216,20 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
         at = i; nodes = posts[i]; x = 0; held = false; build(); track.style.transform = "translateX(0px)"; if (back) fill();
     };
     const go = step => show(at + step);
+    /* ----- 오늘까지의 알림만 ----- */
+    const todayKey = () => { const n = new Date(); return n.getFullYear() * 10000 + (n.getMonth() + 1) * 100 + n.getDate(); };
+    const publish = () => {
+        if (done || !all) return;
+        shownDay = todayKey();
+        posts = all.filter(p => p.day <= shownDay).map(p => p.list);
+        if (!posts.length) {
+            const p = document.createElement("p");
+            p.textContent = "😊 알림 내용이 존재하지 않습니다.";
+            p.style.cssText = "color:green;font-weight:bold";
+            posts = [[p]];
+        }
+        show(posts.length - 1);
+    };
     const onKey = e => {
         if (done || (!hover && !back) || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
         e.preventDefault(); e.stopImmediatePropagation(); /* 티커 위에서는 화면 스크롤·달력 이동 대신 게시물을 넘겨요 */
@@ -266,6 +292,7 @@ window.NEWMM_DOWNLOADS = { pc: PC_DOWNLOAD_URL, db: DB_DOWNLOAD_URLS };
     const frame = now => {
         if (done) return;
         if (Date.now() - started >= duration) showClose();
+        if (all && todayKey() !== shownDay) publish(); /* 켜 둔 채 날짜가 바뀌면 다시 골라요 */
         const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
         if (period > 0 && !held) { x = ((x + (hover ? live : keep) * dt) % period + period) % period; track.style.transform = "translateX(" + (-x) + "px)"; }
         requestAnimationFrame(frame);
