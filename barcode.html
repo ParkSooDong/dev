@@ -15574,7 +15574,7 @@ window.__BC_MAX__=function(on){if(on)midOff();$("mslot").classList.toggle("max",
 })();
 </script>
 <script>
-/* 제목 아이콘 세 번 클릭: guide/sheep_2027.html 을 최상위에 겹쳐 보여줘요(클릭·입력은 아래 화면으로 통과). 다시 세 번 클릭하면 닫아요. */
+/* 제목 아이콘 세 번 클릭: guide/sheep_2027_sbc.html 을 최상위에 겹쳐 보여줘요(클릭·입력은 아래 화면으로 통과). 다시 세 번 클릭하면 닫아요. */
 (()=>{let f=null,timer=0;
 /* 메모 화면(안쪽 프레임)의 마우스 위치를 양에게 알려 줘요 */
 const send=(x,y)=>{if(f&&f.contentWindow)f.contentWindow.postMessage({peMouse:[x,y]},"*")};
@@ -15589,7 +15589,7 @@ f.style.cssText="position:fixed;left:0;top:0;width:100%;height:100%;border:0;mar
 f.onload=e=>{try{const el=e.target,d=el.contentDocument,m=d.querySelector('meta[name="color-scheme"]');
 let cs=el.contentWindow.getComputedStyle(d.documentElement).colorScheme;if(!cs||cs==="normal")cs=(m&&m.content)||"normal";
 el.style.colorScheme=cs;d.documentElement.style.background="transparent";if(d.body)d.body.style.background="transparent"}catch(x){}};
-f.src="guide/sheep_2027.html#overlay";document.documentElement.appendChild(f)};
+f.src="guide/sheep_2027_sbc.html#overlay";document.documentElement.appendChild(f)};
 /* 2027.01.01~01.05, 02.05~02.10 에는 페이지를 열면 양이 기본으로 보여요 (세 번 클릭하면 닫혀요) */
 const t=new Date(),m=t.getMonth(),d=t.getDate();
 if(t.getFullYear()===2027&&((m===0&&d<=5)||(m===1&&d>=5&&d<=10)))window.peSheepToggle()})();
