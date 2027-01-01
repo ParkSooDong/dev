@@ -83,6 +83,8 @@ const LABEL=mk(VEST.wool,'<g fill="#fff" stroke="#2f343c" stroke-width="3" paint
 const zzz=mk(flock,'<g fill="#3b5bdb" stroke="#fff" stroke-width="4" paint-order="stroke" font-weight="bold"><text font-size="20">z</text><text font-size="27">z</text><text font-size="34">Z</text></g>');
 const ZS=[...zzz.querySelectorAll('text')];
 zzz.setAttribute('opacity',0);VEST.doze=0;VEST.k=0;
+/* 관리자 양과 z 글자는 맨 뒤에 그려서 다른 양을 가리지 않아요 */
+flock.prepend(VEST.body.parentNode,zzz);
 /* 조끼 양의 행동 순서(마지막이 졸기)와 조는 시간(초) */
 const VNEXT=['run','graze','run','doze'];DUR.doze=()=>4+Math.random()*3;
 const MS={x:-1e4,y:-1e4},SVG=document.querySelector('svg'),TXT=[...SVG.querySelectorAll(':scope>text')];
