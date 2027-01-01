@@ -40,7 +40,7 @@ const TPL=`<g class="hip" data-i="0" data-x="-38"><rect x="-5" y="-4" width="10"
 const A=(e,t)=>e.setAttribute('transform',t),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t);
 const K=(p,k)=>{for(let i=1;i<k.length;i++)if(p<=k[i][0]){const [a,u]=k[i-1],[b,v]=k[i];return lerp(u,v,sm((p-a)/(b-a)))}return k[k.length-1][1]};
 /* x, 발밑 y, 크기, 속도, 방향 */
-const S=[[640,450,.6,95,-1],[220,535,1.05,130,1],[930,575,1.2,115,-1],[520,640,.8,150,1],[390,495,.9,70,1]].map((c,n)=>{
+const S=[[690,560,.6,95,-1],[150,560,1.05,130,1],[960,560,1.2,115,-1],[530,560,.8,150,1],[340,560,.9,70,1]].map((c,n)=>{
  const g=document.createElementNS(NS,'g');g.innerHTML='<ellipse rx="86" ry="17" fill="url(#soft)"/><g>'+TPL+'</g>';flock.append(g);
  const q=s=>g.querySelector(s);
  return{x:c[0],y:c[1],s:c[2],v:c[3],d:c[4],face:c[4],mode:'run',t:n*.9,dur:3+n,step:n*.2,speed:1,graze:0,
@@ -95,11 +95,33 @@ let last=performance.now();
 /* 숫자 말풍선: 글자 폭에 맞춰 크기를 정해요 (좌우 여백 10) */
 function hug(o){const h=Math.max(20,o.word.getComputedTextLength()/2+10),r=8,x=h-r;
  o.bubble.querySelector('path').setAttribute('d',`M${-x}-20H${x}a${r} ${r} 0 0 1 ${r} ${r}V${18-r}a${r} ${r} 0 0 1-${r} ${r}H7L0 36-7 18H${-x}a${r} ${r} 0 0 1-${r}-${r}V${r-20}a${r} ${r} 0 0 1 ${r}-${r}z`)}
+/* 모든 양은 앞쪽 언덕 한 줄 위에서만 다녀요 (언덕 곡선을 따라 발 높이 계산) */
+function ground(x){let t,a=490,b=420,c=500;
+ if(x<700)t=Math.max(0,x/700);else{t=(700-Math.sqrt(Math.max(0,490000-800*(x-700))))/400;a=500;b=580;c=470}
+ return (1-t)*(1-t)*a+2*t*(1-t)*b+t*t*c+70}
+/* 언덕 위에 앞뒤로 여러 갈래 길. dy 가 클수록 앞쪽 길이에요. 관리자 양은 맨 뒷길(0)만 다녀요 */
+const LANES=[45,85,125],pick=()=>LANES[Math.random()*LANES.length|0];
+S.forEach((o,n)=>{o.dy=o.goal=o===VEST?0:LANES[n%3]});
+let order='';
+function paths(dt){
+ for(const o of S){
+  /* 가끔 다른 길로 갈아타요 (걷는 중에만) */
+  if(o!==VEST&&o.speed>.6&&Math.random()<dt*.15)o.goal=pick()}
+ /* 같은 길에서 가까워지면 돌아서지 않고 옆길로 비켜 가요 */
+ for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j];
+  if(a===VEST||b===VEST||Math.abs(a.x-b.x)>95*(a.s+b.s)+60||Math.abs(a.goal-b.goal)>=40)continue;
+  const m=a.speed>=b.speed?a:b,k=m===a?b:a;m.goal=k.goal<85?125:45}
+ for(const o of S){o.dy+=Math.max(-45*dt,Math.min(45*dt,(o.goal-o.dy)*Math.min(1,o.speed*2)));
+  o.y=Math.min(668,ground(o.x)-15+o.dy)}
+ /* 앞길에 있는 양을 앞에 그려요 */
+ const list=S.filter(o=>o!==VEST).sort((a,b)=>a.y-b.y),key=list.map(o=>S.indexOf(o)).join();
+ if(key!==order){order=key;for(const o of list)flock.insertBefore(o.body.parentNode,S[0].bubble)}}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const t of TXT){const b=t.getBBox(),over=MS.x>b.x-20&&MS.x<b.x+b.width+20&&MS.y>b.y-20&&MS.y<b.y+b.height+20;t.style.transition='opacity .2s';t.style.opacity=over?.1:1}
+ paths(dt);
  for(const o of S){o.t+=dt;
   const dx=o.x-MS.x,dy=o.y-68*o.s-MS.y,near=Math.hypot(dx,dy)<110*o.s+50;
-  if(near){o.mode='run';o.t=0;o.dur=1.5;o.d=dx<0?-1:1;o.fear=1;o.y=Math.max(440,Math.min(645,o.y+(dy<0?-1:1)*140*dt))}
+  if(near){o.mode='run';o.t=0;o.dur=1.5;o.d=dx<0?-1:1;o.fear=1;}
   o.fear=Math.max(0,(o.fear||0)-dt);
   o.op=(o.op??1)+((near?.12:1)-(o.op??1))*Math.min(1,dt*12);o.body.parentNode.setAttribute('opacity',o.op.toFixed(2));
   if(o.t>o.dur){o.mode=(o===VEST?VNEXT:NEXT)[o.k++%4];o.t=0;o.dur=DUR[o.mode]();if(o===BIG&&o.mode==='graze')say();
