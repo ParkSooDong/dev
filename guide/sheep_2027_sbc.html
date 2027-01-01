@@ -67,9 +67,11 @@ const FONT='font-size="38" text-anchor="middle" style="font-family:&quot;Nanum P
 BIG.half=190;
 BIG.bubble.innerHTML=`<path d="M-164-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H-34L-20 52-62 26H-164a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z" fill="#fff" stroke="#333" stroke-width="3"/><text x="-92" y="12" fill="#000" ${FONT}></text>`;
 /* 검정 말풍선은 멈출 때, 핑크 생각풍선은 이동 중에 문구를 새로 뽑아요 */
-function fill(g,list,max){const t=g.querySelector('text');t.textContent=list[Math.random()*list.length|0];
- t.removeAttribute('textLength');if(t.getComputedTextLength()>max){t.setAttribute('textLength',max);t.setAttribute('lengthAdjust','spacingAndGlyphs')}}
-const say=()=>fill(BIG.bubble,BLACK,156);
+const say=()=>{const t=BIG.bubble.querySelector('text');t.textContent=BLACK[Math.random()*BLACK.length|0];
+ /* 말풍선 폭을 글자 폭에 맞춰요 (좌우 여백 16, 꼬리 쪽 오른쪽 끝은 고정) */
+ const w=Math.max(90,t.getComputedTextLength()+32),x=-6-w;
+ BIG.bubble.querySelector('path').setAttribute('d',`M${x+14}-26H-20a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H-34L-20 52-62 26H${x+14}a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z`);
+ t.setAttribute('x',x+w/2);BIG.lo=w+16;BIG.hi=1190};
 /* 생각풍선 표시 시간(초)과 높이 */
 const THINK_SEC=3,THINK_Y=175;
 const THINK=mk(flock,`<g fill="#fff" stroke="#e83e8c" stroke-width="3"><path d="M40 22C4 30-2-14 30-18C30-46 74-52 92-36C112-56 158-46 156-20C192-18 190 26 154 24C144 48 106 44 96 32C80 50 44 44 40 22Z"/><circle cx="36" cy="46" r="8"/><circle cx="19" cy="60" r="5"/></g><text x="96" y="10" fill="#e83e8c" ${FONT}></text>`);THINK.setAttribute('opacity',0);
@@ -79,7 +81,7 @@ const think=()=>{BIG.think=THINK_SEC;const t=THINK.querySelector('text'),w=PINK[
  t.removeAttribute('textLength');t.removeAttribute('lengthAdjust');t.setAttribute('font-size',38);
  t.innerHTML=`<tspan>${w}</tspan>`;let lines=[w],wide=width();
  const p=w.split(' ');
- if(wide>220&&p.length>1){/* 너무 길면 두 줄: 두 줄 길이가 가장 비슷한 띄어쓰기에서 나눠요 */
+ if(wide>190&&p.length>1){/* 너무 길면 두 줄: 두 줄 길이가 가장 비슷한 띄어쓰기에서 나눠요 */
   const cut=p.slice(1).map((_,i)=>[p.slice(0,i+1).join(' '),p.slice(i+1).join(' ')]);
   lines=cut.sort((a,b)=>Math.max(a[0].length,a[1].length)-Math.max(b[0].length,b[1].length))[0];
   t.innerHTML=lines.map(s=>`<tspan>${s}</tspan>`).join('');wide=width()}
@@ -175,7 +177,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(o===BIG){lap.setAttribute('opacity',o.graze.toFixed(2));shut.setAttribute('opacity',(1-o.graze).toFixed(2));
   }
   else if(o!==VEST&&eat){o.tick+=dt;if(o.tick>=.5){o.tick-=.5;o.count++}if(o.word.textContent!=o.count){o.word.textContent=o.count;hug(o)}}
-  A(o.bubble,`translate(${Math.max(o.half||90,Math.min(1200-(o.half||90),o.x))} ${o.y-175*o.s})`);o.bubble.setAttribute('opacity',eat&&o!==VEST?(Math.min(1,o.op/SHEEP_ALPHA)*BUBBLE_ALPHA).toFixed(2):0);
+  A(o.bubble,`translate(${Math.max(o.lo||o.half||90,Math.min(o.hi||1200-(o.half||90),o.x))} ${o.y-175*o.s})`);o.bubble.setAttribute('opacity',eat&&o!==VEST?(Math.min(1,o.op/SHEEP_ALPHA)*BUBBLE_ALPHA).toFixed(2):0);
   if(o===BIG){/* 핑크 생각풍선: 이동 중에만 THINK_SEC 초 동안 (서서히 나타났다 사라져요) */
    o.think=rest?0:Math.max(0,(o.think||0)-dt);
    A(THINK,`translate(${Math.max(10,Math.min(1190-(THINK.right||190),o.x))} ${o.y-THINK_Y*o.s})`);
