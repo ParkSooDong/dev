@@ -76,6 +76,9 @@ function mouse(x,y){const m=SVG.getScreenCTM().inverse();MS.x=m.a*x+m.e;MS.y=m.d
 addEventListener('message',e=>{const p=e.data&&e.data.peMouse;if(p)mouse(p[0],p[1])});
 addEventListener('pointermove',e=>mouse(e.clientX,e.clientY));
 let last=performance.now();
+/* 숫자 말풍선: 글자 폭에 맞춰 크기를 정해요 (좌우 여백 10) */
+function hug(o){const h=Math.max(20,o.word.getComputedTextLength()/2+10),r=8,x=h-r;
+ o.bubble.querySelector('path').setAttribute('d',`M${-x}-20H${x}a${r} ${r} 0 0 1 ${r} ${r}V${18-r}a${r} ${r} 0 0 1-${r} ${r}H7L0 36-7 18H${-x}a${r} ${r} 0 0 1-${r}-${r}V${r-20}a${r} ${r} 0 0 1 ${r}-${r}z`)}
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  for(const t of TXT){const b=t.getBBox(),over=MS.x>b.x-20&&MS.x<b.x+b.width+20&&MS.y>b.y-20&&MS.y<b.y+b.height+20;t.style.transition='opacity .2s';t.style.opacity=over?.1:1}
  for(const o of S){o.t+=dt;
@@ -108,7 +111,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   A(o.sh,`translate(${o.x} ${o.y}) scale(${o.s*(1-bob/200)})`);
   if(o===BIG){lap.setAttribute('opacity',o.graze.toFixed(2));shut.setAttribute('opacity',(1-o.graze).toFixed(2));
   }
-  else if(eat){o.tick+=dt;if(o.tick>=.5){o.tick-=.5;o.count++}o.word.textContent=o.count}
+  else if(eat){o.tick+=dt;if(o.tick>=.5){o.tick-=.5;o.count++}if(o.word.textContent!=o.count){o.word.textContent=o.count;hug(o)}}
   A(o.bubble,`translate(${Math.max(o.half||90,Math.min(1200-(o.half||90),o.x))} ${o.y-175*o.s})`);o.bubble.setAttribute('opacity',eat?(o.op*BUBBLE_ALPHA).toFixed(2):0);
  }
  requestAnimationFrame(frame)}
