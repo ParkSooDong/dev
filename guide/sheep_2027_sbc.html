@@ -47,7 +47,7 @@ const S=[[690,560,.6,95,-1],[150,560,1.05,130,1],[960,560,1.2,115,-1],[530,560,.
  sh:g.children[0],body:g.children[1],legs:[...g.querySelectorAll('.hip')],neck:q('.neck'),ear:q('.ear'),tail:q('.tail'),wool:q('.wool'),eye:q('.eye')}});
 /* 가장 큰 양: 노트북(달릴 땐 등에 덮어서, 멈추면 앞에 펼쳐서)과 말풍선 */
 /* 말풍선 투명도 (1=불투명, 작을수록 투명) */
-const BUBBLE_ALPHA=.6;
+const BUBBLE_ALPHA=.45;
 const BIG=S.reduce((a,b)=>b.s>a.s?b:a);
 /* ▼ 문구는 여기에서 넣고 빼세요. 'A','B' 처럼 따옴표로 감싸고 쉼표로 구분해요 */
 /* 말풍선 (검정색) */
