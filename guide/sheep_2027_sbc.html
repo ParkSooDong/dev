@@ -48,8 +48,12 @@ const S=[[640,450,.6,95,-1],[220,535,1.05,130,1],[930,575,1.2,115,-1],[520,640,.
 /* 가장 큰 양: 노트북(달릴 땐 등에 덮어서, 멈추면 앞에 펼쳐서)과 말풍선 */
 /* 말풍선 투명도 (1=불투명, 작을수록 투명) */
 const BUBBLE_ALPHA=.6;
-const BIG=S.reduce((a,b)=>b.s>a.s?b:a),WORDS=['미발견','XY0-1-6','재진열','유일존',
- '자동 가용화','발주 정상','관리자 인계','진열 누락','배고프당~','집에 가고싶다.','행복해라', '꽃길만 걷자', '갓생 그 잡채', '알잘딱깔센', '중꺽마'];
+const BIG=S.reduce((a,b)=>b.s>a.s?b:a);
+/* ▼ 문구는 여기에서 넣고 빼세요. 'A','B' 처럼 따옴표로 감싸고 쉼표로 구분해요 */
+/* 말풍선 (검정색) */
+const BLACK=['미발견','XY0-1-6','재진열','유일존','자동 가용화','발주 정상','관리자 인계','진열 누락'];
+/* 생각풍선 (핑크색) */
+const PINK=['배고프당~','집에 가고싶다.','행복해라','꽃길만 걷자','갓생 그 잡채','알잘딱깔센','중꺽마'];
 const mk=(p,h)=>{const g=document.createElementNS(NS,'g');g.innerHTML=h;p.append(g);return g};
 const shut=mk(BIG.body,'<g transform="rotate(-6 -15 -56)"><rect x="-44" y="-62" width="58" height="11" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/></g>');
 const lap=mk(BIG.body,'<path d="M128 62L146 20" stroke="#3b4352" stroke-width="9" stroke-linecap="round"/><path d="M126 60L142 23" stroke="#9fd8ff" stroke-width="3"/><rect x="78" y="60" width="54" height="8" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/>');
@@ -58,7 +62,6 @@ const BUBBLE='<path d="M-72-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H10L0 4
 S.forEach(o=>{o.bubble=mk(flock,BUBBLE);o.word=o.bubble.querySelector('text');o.bubble.setAttribute('opacity',0);o.count=0;o.tick=0});
 /* 총총 달리기 → 가볍게 두 번 뛰기 → 달리기 → 멈춰서 풀 뜯기 */
 /* 노트북 양: 왼쪽은 말풍선(검정 문구), 오른쪽은 생각풍선(핑크 문구) */
-const CUT=WORDS.indexOf('진열 누락')+1,BLACK=WORDS.slice(0,CUT),PINK=WORDS.slice(CUT);
 const FONT='font-size="38" text-anchor="middle" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive"';
 BIG.half=190;
 BIG.bubble.innerHTML=`<path d="M-164-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H-34L-20 52-62 26H-164a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z" fill="#fff" stroke="#333" stroke-width="3"/><text x="-92" y="12" fill="#000" ${FONT}></text>`+
