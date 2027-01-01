@@ -76,12 +76,16 @@ const IDIOMS=`삼양개태 (三陽開泰)|겨울이 가고 봄이 오듯, 막혔
 const wrap=(t,n)=>t.split(' ').reduce((a,w)=>{const l=a[a.length-1];if(l&&(l+' '+w).length<=n)a[a.length-1]=l+' '+w;else a.push(w);return a},[]);
 const fit=(t,max)=>{t.removeAttribute('textLength');if(t.getComputedTextLength()>max){t.setAttribute('textLength',max);t.setAttribute('lengthAdjust','spacingAndGlyphs')}};
 /* 노트북 양: 사자성어는 검정 말풍선, 단어는 핑크 생각풍선으로 동시에 (멈출 때마다 따로 랜덤) */
-function say(o){const [title,desc]=IDIOMS[Math.random()*IDIOMS.length|0],lines=wrap(desc,24),h=72+lines.length*23,top=26-h;
- const d=o.x<600?1:-1,cx=d*325; /* 생각풍선은 화면 가운데 쪽에 놓아요 */
- o.half=230;o.dur=7; /* 설명을 읽을 수 있게 7초 멈춰요 */
- o.bubble.innerHTML=`<rect x="-225" y="${top}" width="450" height="${h}" rx="18" fill="#fff" stroke="#333" stroke-width="3"/><path d="M-12 24.5L0 44 12 24.5" fill="#fff" stroke="#333" stroke-width="3"/><text text-anchor="middle" y="${top+44}" font-size="40" fill="#000" style="font-family:&quot;Nanum Pen Script&quot;,&quot;맑은 고딕&quot;,cursive">${title.replace(/\(.*\)/,h=>`<tspan font-size="32">${h}</tspan>`)}</text>`+lines.map((l,i)=>`<text text-anchor="middle" y="${top+73+i*23}" font-size="16" fill="#000" style="font-family:&quot;맑은 고딕&quot;,&quot;Malgun Gothic&quot;,sans-serif">${l}</text>`).join('')+
- `<g fill="#fff" stroke="#e83e8c" stroke-width="3"><path transform="translate(${cx-96} 0)" d="M40 22C4 30-2-14 30-18C30-46 74-52 92-36C112-56 158-46 156-20C192-18 190 26 154 24C144 48 106 44 96 32C80 50 44 44 40 22Z"/><circle cx="${d*268}" cy="48" r="8"/><circle cx="${d*244}" cy="61" r="6"/><circle cx="${d*222}" cy="71" r="4"/></g><text text-anchor="middle" x="${cx}" y="10" font-size="38" fill="#e83e8c" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive">${WORDS[Math.random()*WORDS.length|0]}</text>`;
- const t=o.bubble.querySelectorAll('text');fit(t[0],420);fit(t[t.length-1],136)}
+/* 말풍선을 왼쪽으로 옮기는 거리 (클수록 더 왼쪽) */
+const SHIFT=50;
+function say(o){const [title,desc]=IDIOMS[Math.random()*IDIOMS.length|0],lines=wrap(desc,24),h=53+lines.length*23,top=-24-h;
+ const d=o.x<600?1:-1,cx=d*100; /* 꼬리(x=0) 바로 옆. 숫자가 작을수록 더 가까워요 */ /* 생각풍선은 화면 가운데 쪽에 놓아요 */
+ o.half=280; /* 왼쪽으로 옮긴 만큼 화면 끝 여유를 둬요 */o.dur=7; /* 설명을 읽을 수 있게 7초 멈춰요 */
+ o.bubble.innerHTML=`<rect x="${-225-SHIFT}" y="${top}" width="450" height="${h}" rx="18" fill="#fff" stroke="#333" stroke-width="3"/><path d="M-12 -25.5L0 44 12 -25.5" fill="#fff" stroke="#333" stroke-width="3"/><text text-anchor="middle" x="${-SHIFT}" y="${top+36}" font-size="40" fill="#000" style="font-family:&quot;Nanum Pen Script&quot;,&quot;맑은 고딕&quot;,cursive">${title.replace(/\(.*\)/,h=>`<tspan font-size="30">${h}</tspan>`)}</text>`+lines.map((l,i)=>`<text text-anchor="middle" x="${-SHIFT}" y="${top+62+i*23}" font-size="16" fill="#000" style="font-family:&quot;맑은 고딕&quot;,&quot;Malgun Gothic&quot;,sans-serif">${l}</text>`).join('')+
+ `<g fill="#fff" stroke="#e83e8c" stroke-width="3"><path transform="translate(${cx} 20) scale(.8) translate(-94 0)" d="M40 22C4 30-2-14 30-18C30-46 74-52 92-36C112-56 158-46 156-20C192-18 190 26 154 24C144 48 106 44 96 32C80 50 44 44 40 22Z"/><circle cx="${d*36}" cy="52" r="7"/><circle cx="${d*23}" cy="64" r="5"/><circle cx="${d*13}" cy="73" r="3"/></g><text text-anchor="middle" x="${cx}" y="31" font-size="34" fill="#e83e8c" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive">${WORDS[Math.random()*WORDS.length|0]}</text>`;
+ const t=o.bubble.querySelectorAll('text');fit(t[0],420);fit(t[t.length-1],112);
+  /* 말풍선 폭을 가장 긴 줄에 맞춰요 (좌우 여백 16) */
+  const w=Math.max(...[...t].slice(0,-1).map(e=>e.getComputedTextLength()))+32,r=o.bubble.querySelector('rect');r.setAttribute('x',-w/2-SHIFT);r.setAttribute('width',w)}
 const BUBBLE='<path d="M-72-26h144a14 14 0 0 1 14 14v24a14 14 0 0 1-14 14H10L0 42-10 26H-72a14 14 0 0 1-14-14v-24a14 14 0 0 1 14-14z" fill="#fff" stroke="#333" stroke-width="3"/><text text-anchor="middle" y="10" font-size="38" fill="#222" style="font-family:&quot;Nanum Pen Script&quot;,&quot;나눔손글씨 펜&quot;,cursive"></text>';
 /* 양마다 말풍선 하나. count: 다른 양들이 멈춘 동안 세는 숫자 (멈출 때마다 1~10에서 시작) */
 S.forEach(o=>{o.bubble=mk(flock,BUBBLE);o.word=o.bubble.querySelector('text');o.bubble.setAttribute('opacity',0);o.count=0;o.tick=0;o.half=90;o.plain=BUBBLE});
