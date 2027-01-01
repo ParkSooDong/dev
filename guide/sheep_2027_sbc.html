@@ -52,9 +52,9 @@ const BUBBLE_ALPHA=.45;
 const BIG=S.reduce((a,b)=>b.s>a.s?b:a);
 /* ▼ 문구는 여기에서 넣고 빼세요. 'A','B' 처럼 따옴표로 감싸고 쉼표로 구분해요 */
 /* 말풍선 (검정색) */
-const BLACK=['미발견','XY0-1-6','재진열','유일존','자동 가용화','발주 정상','관리자 인계','진열 누락'];
+const BLACK=['미발견', '재진열', '부족 로케이션 미발견', '자동 가용화', '관리자 인계'];
 /* 생각풍선 (핑크색) */
-const PINK=['배고프당~','집에 가고싶다.','행복해라','꽃길만 걷자','갓생 그 잡채','알잘딱깔센','중꺽마'];
+const PINK=['행복해라', '꽃길만 걷자', '기록이 미래를 바꾼다'];
 const mk=(p,h)=>{const g=document.createElementNS(NS,'g');g.innerHTML=h;p.append(g);return g};
 const shut=mk(BIG.body,'<g transform="rotate(-6 -15 -56)"><rect x="-44" y="-62" width="58" height="11" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/></g>');
 const lap=mk(BIG.body,'<path d="M128 62L146 20" stroke="#3b4352" stroke-width="9" stroke-linecap="round"/><path d="M126 60L142 23" stroke="#9fd8ff" stroke-width="3"/><rect x="78" y="60" width="54" height="8" rx="3" fill="#8b95a5" stroke="#3b4352" stroke-width="2"/>');
